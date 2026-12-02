@@ -31,6 +31,7 @@ export function validate(schema, value, root = schema, path = "$") {
     const ok = schema.oneOf.filter((s) => validate(s, value, root, path).length === 0).length;
     if (ok !== 1) err(`matches ${ok} of the oneOf branches`);
   }
+  if (schema.not && validate(schema.not, value, root, path).length === 0) err("matches a forbidden pattern");
   if (schema.if) {
     const branch = validate(schema.if, value, root, path).length === 0 ? schema.then : schema.else;
     if (branch) errs.push(...validate(branch, value, root, path));

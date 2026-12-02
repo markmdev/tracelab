@@ -3,307 +3,1258 @@
   "$id": "tracelab-results",
   "title": "TRACELAB /results data",
   "type": "object",
-  "required": ["product", "install", "board", "stackup", "viaBarrels", "lids", "views", "checks", "trials", "aiLimits", "aiSpendUsd", "aiSpendCapUsd", "aiRelayRuns", "aiCallsTotal", "drc", "thermal", "gateA", "tests", "limits", "hud", "boards", "drcFiles"],
+  "required": [
+    "product",
+    "install",
+    "board",
+    "stackup",
+    "viaBarrels",
+    "lids",
+    "views",
+    "checks",
+    "trials",
+    "aiLimits",
+    "aiSpendUsd",
+    "aiSpendCapUsd",
+    "aiRelayRuns",
+    "aiCallsTotal",
+    "drc",
+    "thermal",
+    "gateA",
+    "tests",
+    "limits",
+    "hud",
+    "boards",
+    "drcFiles"
+  ],
   "additionalProperties": false,
   "properties": {
     "product": {
       "type": "object",
-      "required": ["name", "line", "event", "sdk", "emulator", "kicad", "model", "date", "licence"],
+      "required": [
+        "name",
+        "line",
+        "event",
+        "sdk",
+        "emulator",
+        "kicad",
+        "model",
+        "date",
+        "licence",
+        "repo",
+        "tag"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string" },
-        "line": { "type": "string" },
-        "event": { "type": "string" },
-        "sdk": { "type": "string" },
-        "emulator": { "type": "string" },
-        "kicad": { "type": "string", "pattern": "^KiCad \\d+\\.\\d+\\.\\d+$" },
-        "model": { "type": "string" },
-        "date": { "type": "string" },
-        "licence": { "type": "string" }
+        "name": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string"
+        },
+        "event": {
+          "type": "string"
+        },
+        "sdk": {
+          "type": "string"
+        },
+        "emulator": {
+          "type": "string"
+        },
+        "kicad": {
+          "type": "string",
+          "pattern": "^KiCad \\d+\\.\\d+\\.\\d+$"
+        },
+        "model": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "^v\\d+\\.\\d+\\.\\d+$"
+        }
       }
     },
     "install": {
       "type": "object",
-      "required": ["apkFile", "apkPath", "command"],
+      "required": [
+        "apkFile",
+        "apkReleaseUrl",
+        "apkSha256",
+        "apkBytes",
+        "commands"
+      ],
       "additionalProperties": false,
       "properties": {
-        "apkFile": { "type": "string", "pattern": "\\.apk$" },
-        "apkPath": { "type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9/._-]*\\.apk$" },
-        "command": { "type": "string", "minLength": 1 }
+        "apkFile": {
+          "type": "string",
+          "pattern": "^[a-z0-9._-]+\\.apk$"
+        },
+        "apkReleaseUrl": {
+          "type": "string",
+          "pattern": "^https://github\\.com/markmdev/tracelab/releases/download/v\\d+\\.\\d+\\.\\d+/[a-z0-9._-]+\\.apk$"
+        },
+        "apkSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "apkBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "commands": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^pico-cli app "
+          }
+        }
       }
     },
-    "board": { "type": "object", "required": ["name", "licence", "footprints", "segments", "vias", "copperLayers", "sha"] },
-    "stackup": { "type": "array" },
-    "viaBarrels": { "type": "integer" },
-    "lids": { "type": "array" },
+    "board": {
+      "type": "object",
+      "required": [
+        "name",
+        "licence",
+        "footprints",
+        "segments",
+        "vias",
+        "copperLayers",
+        "sha"
+      ]
+    },
+    "stackup": {
+      "type": "array"
+    },
+    "viaBarrels": {
+      "type": "integer"
+    },
+    "lids": {
+      "type": "array"
+    },
     "views": {
       "type": "object",
-      "required": ["clash", "retry"],
+      "required": [
+        "clash",
+        "retry"
+      ],
       "properties": {
-        "retry": { "type": "object", "required": ["exportSha"], "properties": { "exportSha": { "$ref": "#/$defs/hexPrefix" } } }
+        "retry": {
+          "type": "object",
+          "required": [
+            "exportSha"
+          ],
+          "properties": {
+            "exportSha": {
+              "$ref": "#/$defs/hexPrefix"
+            }
+          }
+        }
       }
     },
-    "checks": { "type": "object" },
-    "trials": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/trial" } },
+    "checks": {
+      "type": "object"
+    },
+    "trials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/trial"
+      }
+    },
     "aiLimits": {
       "type": "object",
-      "required": ["maxCallsPerTrial", "deadlineMs", "maxTokens"],
+      "required": [
+        "maxCallsPerTrial",
+        "deadlineMs",
+        "maxTokens"
+      ],
       "additionalProperties": false,
       "properties": {
-        "maxCallsPerTrial": { "type": "integer", "minimum": 1 },
-        "deadlineMs": { "type": "integer", "minimum": 1 },
-        "maxTokens": { "type": "integer", "minimum": 1 }
+        "maxCallsPerTrial": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "deadlineMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
-    "aiSpendUsd": { "type": "number", "minimum": 0 },
-    "aiSpendCapUsd": { "type": "number", "minimum": 0 },
-    "aiRelayRuns": { "type": "integer", "minimum": 0 },
-    "aiCallsTotal": { "type": "integer", "minimum": 0 },
+    "aiSpendUsd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "aiSpendCapUsd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "aiRelayRuns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "aiCallsTotal": {
+      "type": "integer",
+      "minimum": 0
+    },
     "drc": {
       "type": "object",
-      "required": ["command", "baselineNote", "refillNote"],
+      "required": [
+        "command",
+        "baselineNote",
+        "refillNote",
+        "matching"
+      ],
       "additionalProperties": false,
       "properties": {
-        "command": { "type": "string", "pattern": "^kicad-cli " },
-        "baselineNote": { "type": "string" },
-        "refillNote": { "type": "string" }
+        "command": {
+          "type": "string",
+          "pattern": "^kicad-cli "
+        },
+        "baselineNote": {
+          "type": "string"
+        },
+        "refillNote": {
+          "type": "string"
+        },
+        "matching": {
+          "type": "string"
+        }
       }
     },
     "thermal": {
       "type": "object",
-      "required": ["runsMs", "iterations", "p50Ms", "p95Ms", "maxMs", "budgetMs", "cases", "fixtures", "assumptions", "grid"],
+      "required": [
+        "board",
+        "workload",
+        "source",
+        "runsMs",
+        "iterations",
+        "p50Ms",
+        "p95Ms",
+        "maxMs",
+        "allConverged",
+        "budgetMs",
+        "cases",
+        "boards",
+        "fixtures",
+        "assumptions",
+        "grid"
+      ],
       "properties": {
-        "grid": { "type": "string" },
-        "runsMs": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0 } },
-        "iterations": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 } },
-        "p50Ms": { "type": "number" },
-        "p95Ms": { "type": "number" },
-        "maxMs": { "type": "number" },
-        "budgetMs": { "type": "number", "minimum": 1 },
+        "grid": {
+          "type": "string"
+        },
+        "runsMs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "iterations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "p50Ms": {
+          "type": "number"
+        },
+        "p95Ms": {
+          "type": "number"
+        },
+        "maxMs": {
+          "type": "number"
+        },
+        "budgetMs": {
+          "type": "number",
+          "minimum": 1
+        },
         "cases": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["id", "inputW", "peakRiseC", "iterations"],
+            "required": [
+              "id",
+              "label",
+              "amps",
+              "heatW",
+              "peakRiseC",
+              "iterations"
+            ],
+            "additionalProperties": false,
             "properties": {
-              "id": { "type": "string", "pattern": "^LC-\\d+(\\.\\d+)?A$" },
-              "inputW": { "type": "number" },
-              "peakRiseC": { "type": "number" },
-              "iterations": { "type": "integer" }
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "amps": {
+                "type": "number"
+              },
+              "heatW": {
+                "type": "number",
+                "minimum": 0
+              },
+              "peakRiseC": {
+                "type": "number"
+              },
+              "iterations": {
+                "type": "integer"
+              },
+              "residual": {
+                "type": "number"
+              },
+              "losses": {
+                "type": "array"
+              }
             }
           }
         },
-        "fixtures": { "type": "array", "items": { "type": "object", "required": ["name", "result"] } },
-        "assumptions": { "type": "object" }
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "result"
+            ]
+          }
+        },
+        "assumptions": {
+          "type": "object"
+        },
+        "board": {
+          "type": "string"
+        },
+        "workload": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^bench/[a-z0-9-]+\\.csv$"
+        },
+        "allConverged": {
+          "type": "boolean"
+        },
+        "boards": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "grid",
+              "unit",
+              "steps",
+              "heatW",
+              "peakRiseC",
+              "csv",
+              "runs",
+              "p50Ms",
+              "p95Ms",
+              "maxMs",
+              "allConverged"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "grid": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "heatW": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "peakRiseC": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "csv": {
+                "type": "string",
+                "pattern": "^bench/[a-z0-9-]+\\.csv$"
+              },
+              "runs": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "p50Ms": {
+                "type": "number"
+              },
+              "p95Ms": {
+                "type": "number"
+              },
+              "maxMs": {
+                "type": "number"
+              },
+              "allConverged": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
       }
     },
     "gateA": {
       "type": "object",
-      "required": ["coldLaunchMs", "coldBudgetMs", "fpsMedian", "frames", "inputToTransformP95Ms", "inputToNextFrameP95Ms", "moves", "thermalUpdateP95Ms", "thermalEdits", "rayProbes", "apkSha", "notRun"],
+      "required": [
+        "coldLaunchMs",
+        "coldBudgetMs",
+        "fpsMedian",
+        "frames",
+        "moveToPoseP95Ms",
+        "moveToEcsTickP95Ms",
+        "moves",
+        "loadChangeP95Ms",
+        "loadChanges",
+        "rayProbes",
+        "notRun"
+      ],
       "properties": {
-        "coldLaunchMs": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
-        "coldBudgetMs": { "type": "integer", "minimum": 1 },
-        "fpsMedian": { "type": "number" },
-        "frames": { "type": "integer" },
-        "inputToTransformP95Ms": { "type": "number" },
-        "inputToNextFrameP95Ms": { "type": "number" },
-        "moves": { "type": "integer" },
-        "thermalUpdateP95Ms": { "type": "number" },
-        "thermalEdits": { "type": "integer" },
-        "rayProbes": {
-          "type": "object",
-          "required": ["passed", "total", "worstDeltaMm", "toleranceMm"],
-          "properties": {
-            "passed": { "type": "integer" },
-            "total": { "type": "integer" },
-            "worstDeltaMm": { "type": "number" },
-            "toleranceMm": { "type": "number" }
+        "coldLaunchMs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0
           }
         },
-        "apkSha": { "$ref": "#/$defs/sha256" },
-        "notRun": { "type": "array", "items": { "type": "string" } }
+        "coldBudgetMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fpsMedian": {
+          "type": "number"
+        },
+        "frames": {
+          "type": "integer"
+        },
+        "moves": {
+          "type": "integer"
+        },
+        "rayProbes": {
+          "type": "object",
+          "required": [
+            "passed",
+            "total",
+            "worstDeltaMm",
+            "toleranceMm",
+            "scope"
+          ],
+          "properties": {
+            "passed": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            },
+            "worstDeltaMm": {
+              "type": "number"
+            },
+            "toleranceMm": {
+              "type": "number"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "notRun": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moveToPoseP95Ms": {
+          "type": "number"
+        },
+        "moveToEcsTickP95Ms": {
+          "type": "number"
+        },
+        "loadChangeP95Ms": {
+          "type": "number"
+        },
+        "loadChanges": {
+          "type": "integer"
+        }
       }
     },
-    "tests": { "type": "object", "required": ["total", "clashCases"] },
-    "limits": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
-    "hud": { "type": "object" },
-    "boards": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/board" } },
-    "drcFiles": { "type": "array", "items": { "$ref": "#/$defs/drcFile" } }
+    "tests": {
+      "type": "object",
+      "required": [
+        "total",
+        "clashCases"
+      ]
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "hud": {
+      "type": "object"
+    },
+    "boards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/board"
+      }
+    },
+    "drcFiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/drcFile"
+      }
+    }
   },
   "$defs": {
-    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "hexPrefix": { "type": "string", "pattern": "^[0-9a-f]{8,64}$" },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "hexPrefix": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8,64}$"
+    },
     "mmPair": {
       "type": "object",
-      "required": ["before", "after", "needs"],
+      "required": [
+        "before",
+        "after",
+        "needs"
+      ],
       "additionalProperties": false,
       "properties": {
-        "before": { "type": "number" },
-        "after": { "type": "number" },
-        "needs": { "type": "number" }
+        "before": {
+          "type": "number"
+        },
+        "after": {
+          "type": "number"
+        },
+        "needs": {
+          "type": "number"
+        }
       }
     },
     "pose": {
       "type": "object",
-      "required": ["x", "y", "rot"],
+      "required": [
+        "x",
+        "y",
+        "rot"
+      ],
       "additionalProperties": false,
       "properties": {
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "rot": { "type": "number" }
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "rot": {
+          "type": "number"
+        }
       }
     },
     "board": {
       "type": "object",
-      "required": ["id", "name", "author", "licence", "sourceUrl", "pending", "copperLayers", "footprints", "segments", "vias", "innerCopper", "note", "part", "fault", "repair", "images"],
+      "required": [
+        "id",
+        "name",
+        "author",
+        "licence",
+        "sourceUrl",
+        "pending",
+        "copperLayers",
+        "footprints",
+        "segments",
+        "vias",
+        "innerCopper",
+        "note",
+        "part",
+        "fault",
+        "repair",
+        "images"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "name": { "type": "string", "minLength": 1 },
-        "author": { "type": "string", "minLength": 1 },
-        "licence": { "type": "string", "minLength": 1 },
-        "sourceUrl": { "type": ["string", "null"], "pattern": "^https://github\\.com/[^\\s\"'<>]+$" },
-        "pending": { "type": "boolean" },
-        "copperLayers": { "type": "integer", "minimum": 1 },
-        "footprints": { "type": "integer", "minimum": 0 },
-        "segments": { "type": "integer", "minimum": 0 },
-        "vias": { "type": "integer", "minimum": 0 },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1
+        },
+        "licence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^https://github\\.com/[^\\s\"'<>]+$"
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "copperLayers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "footprints": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vias": {
+          "type": "integer",
+          "minimum": 0
+        },
         "innerCopper": {
-          "type": ["object", "null"],
-          "required": ["in1Segments", "in2Segments", "zones"],
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "in1Segments",
+            "in2Segments",
+            "zones"
+          ],
           "additionalProperties": false,
           "properties": {
-            "in1Segments": { "type": "integer", "minimum": 0 },
-            "in2Segments": { "type": "integer", "minimum": 0 },
-            "zones": { "type": ["integer", "null"], "minimum": 0 }
+            "in1Segments": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "in2Segments": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "zones": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
           }
         },
-        "note": { "type": ["string", "null"] },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "part": {
           "type": "object",
-          "required": ["ref", "description"],
+          "required": [
+            "ref",
+            "description"
+          ],
           "additionalProperties": false,
           "properties": {
-            "ref": { "type": "string", "minLength": 1 },
-            "description": { "type": "string", "minLength": 1 }
+            "ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         "fault": {
-          "type": ["object", "null"],
-          "required": ["lid", "rib", "closureMm", "planGapMm"],
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "lid",
+            "fixture",
+            "rib",
+            "ribAt",
+            "closureMm",
+            "planGapMm"
+          ],
           "additionalProperties": false,
           "properties": {
-            "lid": { "type": "string" },
-            "rib": { "type": "string" },
-            "closureMm": { "$ref": "#/$defs/mmPair" },
-            "planGapMm": { "$ref": "#/$defs/mmPair" }
+            "lid": {
+              "type": "string"
+            },
+            "rib": {
+              "type": "string",
+              "not": {
+                "pattern": "EMI"
+              }
+            },
+            "closureMm": {
+              "$ref": "#/$defs/mmPair"
+            },
+            "planGapMm": {
+              "$ref": "#/$defs/mmPair"
+            },
+            "fixture": {
+              "type": "string"
+            },
+            "ribAt": {
+              "type": "string"
+            }
           }
         },
         "repair": {
-          "type": ["object", "null"],
-          "required": ["pose", "source", "movedMm", "exportSha"],
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "pose",
+            "source",
+            "movedMm",
+            "exportSha"
+          ],
           "additionalProperties": false,
           "properties": {
-            "pose": { "$ref": "#/$defs/pose" },
-            "source": { "type": "string" },
-            "movedMm": { "type": "number", "minimum": 0 },
-            "exportSha": { "$ref": "#/$defs/sha256" }
+            "pose": {
+              "$ref": "#/$defs/pose"
+            },
+            "source": {
+              "type": "string"
+            },
+            "movedMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "exportSha": {
+              "$ref": "#/$defs/sha256"
+            }
           }
         },
         "images": {
-          "type": ["object", "null"],
-          "required": ["clash", "repaired", "caption"],
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "clash",
+            "repaired",
+            "caption"
+          ],
           "additionalProperties": false,
           "properties": {
-            "clash": { "type": "string", "pattern": "^img/[a-z0-9-]+\\.(png|webp|jpg)$" },
-            "repaired": { "type": "string", "pattern": "^img/[a-z0-9-]+\\.(png|webp|jpg)$" },
-            "caption": { "type": "string" }
+            "clash": {
+              "type": "string",
+              "pattern": "^img/[a-z0-9-]+\\.(png|webp|jpg)$"
+            },
+            "repaired": {
+              "type": "string",
+              "pattern": "^img/[a-z0-9-]+\\.(png|webp|jpg)$"
+            },
+            "caption": {
+              "type": "string"
+            }
           }
         }
       },
-      "if": { "properties": { "pending": { "const": false } } },
-      "then": { "properties": { "fault": { "type": "object" }, "repair": { "type": "object" } } },
-      "else": { "properties": { "fault": { "type": "null" }, "repair": { "type": "null" } } }
+      "if": {
+        "properties": {
+          "pending": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fault": {
+            "type": "object"
+          },
+          "repair": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "fault": {
+            "type": "null"
+          },
+          "repair": {
+            "type": "null"
+          }
+        }
+      }
     },
     "drcCounts": {
       "type": "object",
-      "required": ["byType", "unconnected"],
+      "required": [
+        "warnings",
+        "errors",
+        "unconnected",
+        "byType",
+        "exit"
+      ],
       "additionalProperties": false,
       "properties": {
-        "byType": { "type": "object" },
-        "unconnected": { "type": "integer", "minimum": 0 }
+        "warnings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unconnected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byType": {
+          "type": "object"
+        },
+        "exit": {
+          "enum": [
+            0,
+            5
+          ]
+        }
       }
     },
     "drcFile": {
       "type": "object",
-      "required": ["board", "id", "label", "file", "kind", "source", "pose", "loopMm", "exportSha", "refilledSha", "asExported", "refilled", "newFindings", "newUnconnected", "newTypes", "items", "exit", "note"],
+      "required": [
+        "board",
+        "id",
+        "label",
+        "kind",
+        "source",
+        "pose",
+        "loopMm",
+        "boardPath",
+        "links",
+        "exportSha",
+        "refilledSha",
+        "asExported",
+        "refilled",
+        "newFindings",
+        "newUnconnected",
+        "newItems",
+        "note"
+      ],
       "additionalProperties": false,
       "properties": {
-        "board": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-        "label": { "type": "string", "minLength": 1 },
-        "file": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+\\.kicad_pcb$" },
-        "kind": { "enum": ["baseline", "nearest-clear", "ai-repair", "negative-control"] },
-        "source": { "type": "string" },
-        "pose": { "type": "string" },
-        "loopMm": { "type": ["number", "null"] },
-        "exportSha": { "$ref": "#/$defs/sha256" },
-        "refilledSha": { "$ref": "#/$defs/sha256" },
-        "asExported": { "$ref": "#/$defs/drcCounts" },
-        "refilled": { "$ref": "#/$defs/drcCounts" },
-        "newFindings": { "type": ["integer", "null"], "minimum": 0 },
-        "newUnconnected": { "type": ["integer", "null"], "minimum": 0 },
-        "newTypes": { "type": "array", "items": { "type": "string" } },
-        "items": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
-        "exit": { "type": "integer" },
-        "note": { "type": ["string", "null"] }
+        "board": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "baseline",
+            "nearest-clear",
+            "ai-repair",
+            "negative-control"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "pose": {
+          "type": "string"
+        },
+        "loopMm": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "exportSha": {
+          "$ref": "#/$defs/sha256"
+        },
+        "refilledSha": {
+          "$ref": "#/$defs/sha256"
+        },
+        "asExported": {
+          "$ref": "#/$defs/drcCounts"
+        },
+        "refilled": {
+          "$ref": "#/$defs/drcCounts"
+        },
+        "newFindings": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "newUnconnected": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "boardPath": {
+          "type": "string",
+          "pattern": "^boards/[A-Za-z0-9._/-]+\\.kicad_pcb$"
+        },
+        "links": {
+          "type": "object",
+          "required": [
+            "board",
+            "drc",
+            "asExportedDrc",
+            "diff"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "board": {
+              "$ref": "#/$defs/repoLink"
+            },
+            "drc": {
+              "$ref": "#/$defs/repoLink"
+            },
+            "asExportedDrc": {
+              "$ref": "#/$defs/repoLink"
+            },
+            "diff": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/repoLink"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "newItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "severity",
+              "items",
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning"
+                ]
+              },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
       },
-      "if": { "properties": { "kind": { "const": "baseline" } } },
-      "then": { "properties": { "newFindings": { "type": "null" }, "newUnconnected": { "type": "null" } } },
-      "else": { "properties": { "newFindings": { "type": "integer" }, "newUnconnected": { "type": "integer" } } }
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "baseline"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "newFindings": {
+            "type": "null"
+          },
+          "newUnconnected": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "newFindings": {
+            "type": "integer"
+          },
+          "newUnconnected": {
+            "type": "integer"
+          }
+        }
+      }
     },
     "call": {
       "type": "object",
-      "required": ["call", "requestId", "providerMs", "verifierMs", "inTok", "outTok", "costUsd", "stop", "kind", "pose", "rationale", "fit", "ribGapMm", "checks", "loop"],
+      "required": [
+        "call",
+        "requestId",
+        "providerMs",
+        "verifierMs",
+        "inTok",
+        "outTok",
+        "costUsd",
+        "stop",
+        "kind",
+        "pose",
+        "rationale",
+        "fit",
+        "ribGapMm",
+        "checks",
+        "loop"
+      ],
       "properties": {
-        "call": { "type": "integer", "minimum": 1 },
-        "requestId": { "type": "string", "pattern": "…" },
-        "providerMs": { "type": "integer", "minimum": 0 },
-        "verifierMs": { "type": ["integer", "null"], "minimum": 0 },
-        "inTok": { "type": "integer", "minimum": 0 },
-        "outTok": { "type": "integer", "minimum": 0 },
-        "costUsd": { "type": "number", "minimum": 0 },
-        "stop": { "type": "string" },
-        "kind": { "enum": ["schema", "fit", "accepted"] },
-        "pose": { "oneOf": [{ "$ref": "#/$defs/pose" }, { "type": "null" }] },
-        "rationale": { "type": ["string", "null"] },
-        "fit": { "type": ["string", "null"] },
-        "ribGapMm": { "type": ["number", "null"] },
-        "checks": { "type": ["object", "null"] },
-        "loop": { "type": ["string", "null"] }
+        "call": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "…"
+        },
+        "providerMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verifierMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "inTok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outTok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "costUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stop": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "schema",
+            "fit",
+            "accepted"
+          ]
+        },
+        "pose": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/pose"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rationale": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ribGapMm": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "checks": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "loop": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       },
-      "if": { "properties": { "kind": { "const": "schema" } } },
-      "then": { "properties": { "pose": { "type": "null" } } },
-      "else": { "properties": { "pose": { "type": "object" }, "ribGapMm": { "type": "number" } } }
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "schema"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "pose": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "pose": {
+            "type": "object"
+          },
+          "ribGapMm": {
+            "type": "number"
+          }
+        }
+      }
     },
     "trial": {
       "type": "object",
-      "required": ["id", "lid", "goal", "totalMs", "proposalToExportMs", "exportMs", "costUsd", "accepted", "exportSha", "baseline", "displacementMm", "calls"],
+      "required": [
+        "id",
+        "lid",
+        "goal",
+        "totalMs",
+        "proposalToExportMs",
+        "exportMs",
+        "costUsd",
+        "accepted",
+        "exportSha",
+        "baseline",
+        "displacementMm",
+        "calls"
+      ],
       "properties": {
-        "id": { "type": "string" },
-        "lid": { "type": "string" },
-        "goal": { "type": "string" },
-        "totalMs": { "type": "integer", "minimum": 0 },
-        "proposalToExportMs": { "type": "integer", "minimum": 0 },
-        "exportMs": { "type": "number", "minimum": 0 },
-        "costUsd": { "type": "number", "minimum": 0 },
-        "accepted": { "type": "boolean" },
-        "exportSha": { "$ref": "#/$defs/sha256" },
-        "baseline": { "type": "object", "required": ["x", "y", "displacementMm"] },
-        "displacementMm": { "type": "number" },
-        "calls": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/call" } }
+        "id": {
+          "type": "string"
+        },
+        "lid": {
+          "type": "string"
+        },
+        "goal": {
+          "type": "string"
+        },
+        "totalMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "proposalToExportMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exportMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "costUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "exportSha": {
+          "$ref": "#/$defs/sha256"
+        },
+        "baseline": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "displacementMm"
+          ]
+        },
+        "displacementMm": {
+          "type": "number"
+        },
+        "calls": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/call"
+          }
+        }
       }
+    },
+    "repoLink": {
+      "type": "string",
+      "pattern": "^https://github\\.com/markmdev/tracelab/blob/v\\d+\\.\\d+\\.\\d+/(boards|kicad-drc)/[A-Za-z0-9._/-]+$"
     }
   }
 }

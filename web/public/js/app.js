@@ -18,9 +18,14 @@ function showError(err) {
 
 function wireShot() {
   const shot = document.getElementById("shot");
+  const imgs = { clash: shot.querySelector("img.a"), repaired: shot.querySelector("img.b") };
   shot.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
     shot.dataset.state = b.dataset.f;
     shot.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    for (const [state, img] of Object.entries(imgs)) {
+      if (state === b.dataset.f) img.removeAttribute("aria-hidden");
+      else img.setAttribute("aria-hidden", "true");
+    }
   }));
 }
 
@@ -29,15 +34,16 @@ function wireCopy() {
   const msg = document.getElementById("copyMsg");
   const code = document.getElementById("cmd");
   let reset;
+  const write = (text) => (navigator.clipboard?.writeText ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")));
   btn.addEventListener("click", () => {
     clearTimeout(reset);
-    navigator.clipboard.writeText(code.textContent).then(() => {
+    write(code.textContent).then(() => {
       btn.textContent = "Copied";
       msg.textContent = "";
       reset = setTimeout(() => { btn.textContent = "Copy"; }, 1600);
-    }, (err) => {
+    }, () => {
       getSelection().selectAllChildren(code);
-      msg.textContent = `Couldn’t reach the clipboard (${err.name}). The command is selected; press ⌘C.`;
+      msg.textContent = "Couldn’t copy automatically. The commands are selected, so use Copy from your keyboard or the Edit menu.";
     });
   });
 }
@@ -71,6 +77,7 @@ function wireChart(d) {
   const { runsMs, iterations } = d.thermal;
   const bars = [...svg.querySelectorAll(".bar")];
   let cur = -1;
+  if (matchMedia("(pointer: coarse)").matches) out.textContent = "Tap a bar for its run";
   const show = (i) => {
     cur = i;
     bars.forEach((b, k) => b.classList.toggle("hot", k === i));

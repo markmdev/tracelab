@@ -17,6 +17,12 @@ test("no local machine paths anywhere in web/", () => {
   for (const f of text) assert.ok(!src(f).includes(local), relative(web, f));
 });
 
+test("no local machine paths in bench/, tools/kicad/ or the DRC diffs", () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const extra = [...walk(join(root, "bench")), ...walk(join(root, "tools", "kicad")).filter((f) => !f.includes("__pycache__")), ...walk(join(root, "kicad-drc")).filter((f) => f.endsWith("diff-vs-baseline.json"))];
+  for (const f of extra) assert.ok(!src(f).includes(local), relative(root, f));
+});
+
 test("no external URLs in code except GitHub anchor hrefs", () => {
   const url = /https?:\/\/[^\s"'`)<>]+/g;
   for (const f of code) {

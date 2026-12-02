@@ -1,50 +1,67 @@
 {
   "kicad_version": "8.0.9",
+  "matching": "KiCad item UUIDs first; type, severity, description and item positions (0.001 mm) for any finding left over",
   "baseline": {
     "violations": 47,
+    "warnings": 38,
+    "errors": 9,
     "unconnected": 0,
     "by_type": {
+      "footprint_type_mismatch": 1,
+      "holes_co_located": 1,
+      "lib_footprint_issues": 22,
+      "silk_edge_clearance": 3,
       "silk_over_copper": 4,
       "solder_mask_bridge": 6,
       "starved_thermal": 2,
-      "text_height": 8,
-      "lib_footprint_issues": 22,
-      "holes_co_located": 1,
-      "footprint_type_mismatch": 1,
-      "silk_edge_clearance": 3
+      "text_height": 8
     }
   },
   "candidate": {
     "violations": 47,
+    "warnings": 38,
+    "errors": 9,
     "unconnected": 1,
     "by_type": {
+      "footprint_type_mismatch": 1,
+      "holes_co_located": 1,
+      "lib_footprint_issues": 22,
+      "silk_edge_clearance": 3,
       "silk_over_copper": 4,
       "solder_mask_bridge": 6,
       "starved_thermal": 2,
-      "text_height": 8,
-      "lib_footprint_issues": 22,
-      "holes_co_located": 1,
-      "footprint_type_mismatch": 1,
-      "silk_edge_clearance": 3
+      "text_height": 8
     }
+  },
+  "totals": {
+    "new_findings": 0,
+    "resolved_findings": 0,
+    "new_unconnected": 1,
+    "resolved_unconnected": 0
   },
   "new_findings": [],
   "resolved_findings": [],
   "new_unconnected": [
     {
+      "type": "unconnected_items",
+      "severity": "error",
+      "description": "Missing connection between items",
       "items": [
-        [
-          "PTH pad 1 [+5V] of C3",
-          122.5,
-          78.1
-        ],
-        [
-          "Track [+5V] on B.Cu, length 2.8363 mm",
-          122.53,
-          83.56
-        ]
+        {
+          "description": "PTH pad 1 [+5V] of C3",
+          "x": 122.5,
+          "y": 78.1,
+          "uuid": "88d2c4b8-79f2-4e8b-9f70-b7e0ed9c70f8"
+        },
+        {
+          "description": "Track [+5V] on B.Cu, length 2.8363 mm",
+          "x": 122.5296,
+          "y": 83.56,
+          "uuid": "3b686d17-1000-4762-ba31-589d599a3edf"
+        }
       ],
       "count": 1
     }
-  ]
+  ],
+  "resolved_unconnected": []
 }

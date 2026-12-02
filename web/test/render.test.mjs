@@ -76,14 +76,19 @@ test("pending boards say so and show no fault numbers", () => {
   assert.equal((html.match(/class="pendrow"/g) ?? []).length, unchecked);
 });
 
-test("hero count is the sum of new findings and only claims designs that were checked", () => {
-  assert.match(plain(renderPage(data)), /0 new DRC findings\. 7 repaired boards from 3 real KiCad 8 designs/);
+test("headline counts new findings only across the checked repairs", () => {
+  const exact = "0 new KiCad 8.0.9 findings across 7 checked repairs after zone refill.";
+  assert.ok(plain(renderPage(data)).includes(exact));
+  const extra = structuredClone(data);
+  extra.drcFiles.push({ ...structuredClone(extra.drcFiles.find((r) => r.kind === "negative-control")), id: "negative-control-extra" });
+  assert.ok(plain(renderPage(extra)).includes(exact));
+  const dirty = structuredClone(data);
+  dirty.drcFiles.find((r) => r.kind === "ai-repair").newFindings = 2;
+  assert.ok(plain(renderPage(dirty)).includes("2 new KiCad 8.0.9 findings across 7 checked repairs after zone refill."));
   const one = structuredClone(data);
   one.drcFiles = one.drcFiles.filter((r) => r.board === one.boards[0].id);
-  assert.match(plain(renderPage(one)), /0 new DRC findings\. 5 repaired boards from 1 of 3 real KiCad 8 designs/);
-  const d = structuredClone(data);
-  d.drcFiles.find((r) => r.kind === "ai-repair").newFindings = 2;
-  assert.match(plain(renderPage(d)), / 2 new DRC findings\./);
+  assert.ok(plain(renderPage(one)).includes("0 new KiCad 8.0.9 findings across 5 checked repairs after zone refill."));
+  assert.doesNotMatch(plain(renderPage(data)), /[Ee]very export|\bClean\b/);
 });
 
 test("negative controls report caught and not caught honestly", () => {

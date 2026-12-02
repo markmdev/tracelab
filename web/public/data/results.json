@@ -8,7 +8,9 @@
     "kicad": "KiCad 8.0.9",
     "model": "Claude Sonnet 5.5",
     "date": "2 Dec 2026",
-    "licence": "MIT"
+    "licence": "MIT",
+    "repo": "https://github.com/markmdev/tracelab",
+    "tag": "v1.0.0"
   },
   "board": {
     "name": "ESP32 Flight Controller Rev 2",
@@ -355,7 +357,7 @@
       "lid": "B",
       "goal": "Keep C3 as close as possible to the MP1584 output inductor L1 while clearing the Lid B rib.",
       "totalMs": 16228,
-      "proposalToExportMs": 16230,
+      "proposalToExportMs": 16231,
       "exportMs": 2.7,
       "costUsd": 0.032714,
       "accepted": true,
@@ -452,8 +454,9 @@
   "aiCallsTotal": 30,
   "drc": {
     "command": "kicad-cli pcb drc --format json --units mm --all-track-errors --severity-all --exit-code-violations",
-    "baselineNote": "Every baseline already carries warnings: lib_footprint_issues on every footprint (the footprint libraries are not installed on the DRC box), plus each upstream design's own silkscreen, thermal-spoke and text-height findings. kicad-cli exits 5 on all of them for that reason. Only findings the untouched baseline doesn't have count.",
-    "refillNote": "As-exported copies show stale-fill clearance and solder_mask_bridge findings. KiCad clears them on zone refill."
+    "baselineNote": "Every footprint warns that its library isn't installed on the DRC machine, and each design has its own silkscreen, thermal-spoke and text findings. kicad-cli exits 5 on all of them. A finding counts only if its baseline doesn't have it.",
+    "refillNote": "As-exported files carry stale zone fills, which show up as clearance and solder-mask-bridge findings. Refilling zones in KiCad clears the new ones. Each baseline keeps its own.",
+    "matching": "Findings are matched by KiCad item UUID. A finding without a stable UUID is matched by type, severity, description and position."
   },
   "thermal": {
     "grid": "64x64x4",
@@ -462,46 +465,46 @@
       0.836328
     ],
     "runsMs": [
-      6.3813,
-      8.0574,
-      6.8184,
-      6.6995,
-      6.7458,
-      6.6435,
-      6.6848,
-      6.9015,
-      6.4119,
-      6.2578,
-      6.322,
-      6.6336,
-      7.8435,
-      6.7092,
-      6.668,
-      6.651,
-      7.266,
-      6.726,
-      6.855,
-      6.4342,
-      6.291,
-      6.8387,
-      6.4769,
-      7.8315,
-      6.6769,
-      6.6579,
-      6.7474,
-      6.6965,
-      6.7973,
-      6.6816,
-      6.4603,
-      6.3624,
-      6.3574,
-      6.3414,
-      7.856,
-      6.7763,
-      7.2584,
-      6.7418,
-      6.7658,
-      6.7827
+      7.3082,
+      8.8703,
+      7.5664,
+      7.7308,
+      7.6108,
+      7.5381,
+      7.505,
+      7.3047,
+      6.9207,
+      7.1285,
+      7.1074,
+      7.1205,
+      8.7645,
+      6.9656,
+      7.1083,
+      7.2978,
+      7.4009,
+      7.4843,
+      7.5603,
+      6.9422,
+      6.9269,
+      7.0966,
+      7.146,
+      8.5169,
+      7.259,
+      7.3407,
+      7.2419,
+      7.3728,
+      7.2518,
+      7.3563,
+      6.9522,
+      6.6632,
+      6.8773,
+      6.7425,
+      8.2368,
+      7.0885,
+      7.3145,
+      7.1512,
+      6.8734,
+      7.1641
     ],
     "iterations": [
       17,
@@ -545,19 +548,20 @@
       18,
       18
     ],
-    "p50Ms": 6.7,
-    "p95Ms": 7.84,
-    "maxMs": 8.06,
+    "p50Ms": 7.2518,
+    "p95Ms": 8.5169,
+    "maxMs": 8.8703,
     "budgetMs": 120,
     "allConverged": true,
     "cases": [
       {
         "id": "LC-0.5A",
         "label": "Example load: 12 V in, 5 V at 0.5 A, 3.3 V at 0.30 A",
-        "inputW": 1.247,
+        "amps": 0.5,
+        "heatW": 1.247,
         "peakRiseC": 36.7,
         "iterations": 22,
-        "residual": 6.91573e-07,
+        "residual": 6.91573e-7,
         "losses": [
           {
             "ref": "U6",
@@ -584,10 +588,11 @@
       {
         "id": "LC-1.0A",
         "label": "Example load: 12 V in, 5 V at 1.0 A, 3.3 V at 0.30 A",
-        "inputW": 1.588,
+        "amps": 1,
+        "heatW": 1.588,
         "peakRiseC": 45.3,
         "iterations": 22,
-        "residual": 6.81492e-07,
+        "residual": 6.81492e-7,
         "losses": [
           {
             "ref": "U6",
@@ -614,10 +619,11 @@
       {
         "id": "LC-1.5A",
         "label": "Example load: 12 V in, 5 V at 1.5 A, 3.3 V at 0.30 A",
-        "inputW": 1.929,
+        "amps": 1.5,
+        "heatW": 1.929,
         "peakRiseC": 60.4,
         "iterations": 22,
-        "residual": 5.93718e-07,
+        "residual": 5.93718e-7,
         "losses": [
           {
             "ref": "U6",
@@ -688,7 +694,93 @@
         "#ccc282",
         "#cdc891"
       ]
-    }
+    },
+    "board": "esp32-fc-rev2",
+    "workload": "Warmed desktop JVM solver",
+    "source": "bench/thermal-benchmark-esp32-fc-rev2.csv",
+    "boards": [
+      {
+        "id": "esp32-fc-rev2",
+        "name": "ESP32 Flight Controller Rev 2",
+        "grid": "64x64x4",
+        "unit": "A",
+        "steps": [
+          0.5,
+          1,
+          1.5
+        ],
+        "heatW": [
+          1.247,
+          1.588,
+          1.929
+        ],
+        "peakRiseC": [
+          36.7,
+          45.3,
+          60.4
+        ],
+        "csv": "bench/thermal-benchmark-esp32-fc-rev2.csv",
+        "runs": 40,
+        "p50Ms": 7.2518,
+        "p95Ms": 8.5169,
+        "maxMs": 8.8703,
+        "allConverged": true
+      },
+      {
+        "id": "pico-ice",
+        "name": "pico-ice Rev 3",
+        "grid": "64x64x4",
+        "unit": "A",
+        "steps": [
+          0.1,
+          0.2,
+          0.3
+        ],
+        "heatW": [
+          0.447,
+          0.671,
+          0.905
+        ],
+        "peakRiseC": [
+          24.3,
+          38.4,
+          53.1
+        ],
+        "csv": "bench/thermal-benchmark-pico-ice.csv",
+        "runs": 40,
+        "p50Ms": 16.482,
+        "p95Ms": 21.9769,
+        "maxMs": 23.894,
+        "allConverged": true
+      },
+      {
+        "id": "ws2812-controller",
+        "name": "WS2812 Wi-Fi LED Controller",
+        "grid": "64x64x2",
+        "unit": "A",
+        "steps": [
+          1,
+          2,
+          3
+        ],
+        "heatW": [
+          0.5,
+          0.65,
+          0.9
+        ],
+        "peakRiseC": [
+          27.4,
+          30.9,
+          50.7
+        ],
+        "csv": "bench/thermal-benchmark-ws2812-controller.csv",
+        "runs": 40,
+        "p50Ms": 5.05,
+        "p95Ms": 6.1573,
+        "maxMs": 6.3111,
+        "allConverged": true
+      }
+    ]
   },
   "gateA": {
     "coldLaunchMs": [
@@ -699,24 +791,24 @@
     "coldBudgetMs": 3000,
     "fpsMedian": 60,
     "frames": 3625,
-    "inputToTransformP95Ms": 6.7,
-    "inputToNextFrameP95Ms": 16.2,
     "moves": 166,
-    "thermalUpdateP95Ms": 104,
-    "thermalEdits": 55,
     "rayProbes": {
       "passed": 12,
       "total": 12,
       "worstDeltaMm": 0,
-      "toleranceMm": 0.1
+      "toleranceMm": 0.1,
+      "scope": "Flight Controller · Lid B probe set"
     },
     "verifySteps": "21/21",
     "explodeCycles": "3/3",
-    "apkSha": "14c88c2708d5306bd668fc2cdf4cc189858a033c0ad04f6b0dd9269f50feb403",
     "notRun": [
       "3 real pointer drags",
       "3 unbroken mouse takes"
-    ]
+    ],
+    "moveToPoseP95Ms": 6.7,
+    "moveToEcsTickP95Ms": 16.2,
+    "loadChangeP95Ms": 104,
+    "loadChanges": 55
   },
   "tests": {
     "total": 63,
@@ -725,15 +817,16 @@
     "clashCases": "24/24"
   },
   "limits": [
-    "Negative controls are repaired exports with the new copper to one pad left out. KiCad catches all 4; a footprint moved without rerouting is not a reliable control, because stale copper can still overlap the moved pads.",
-    "The thermal overlay is an example load per board (assumed losses, no airflow). It is a model, not a measurement.",
+    "Negative controls are repaired exports with the new copper to one pad left out. KiCad catches all 4. A footprint moved without rerouting is not a reliable control, because stale copper can still overlap the moved pads.",
+    "The lids are TRACELAB benchmark fixtures modeled against the real boards, not their shipping enclosures. No EMI or manufacturing claim is made.",
+    "The thermal overlay is an example load per board (assumed component losses, no airflow). It is a model, not a measurement. It re-solves on board switch and load change, not while a part moves.",
     "Path budgets (+4.5 mm on the flight controller, +4.0 mm on pico-ice, +8.0 mm on the LED controller) are TRACELAB rules, not datasheet numbers.",
     "Parts with no known height show amber and “height unknown”, not clear. The LED controller's 1000 µF can is an assumed 8 × 11.5 mm.",
-    "The router moves copper on one layer with 45° segments and no new vias. On dense boards like pico-ice only small parts can move; its fault is an 0402 resistor under an EMI fence.",
-    "Pour connectivity is checked on a 25 µm raster before export; KiCad's own refill is the final word, and every export above went through it.",
-    "Numbers are from PICO Emulator 6.2.1, not a headset. Real pointer drags have not been run on screen.",
-    "Input to next frame (16.2 ms p95) times the 3D part. The side panels redraw on the frame after, so their numbers trail a drag by one frame.",
-    "The APK is 36 MB, over the 25 MB file limit for this site, so it ships with the submission instead of as a download here."
+    "The router moves copper on one layer with 45° segments and no new vias. On pico-ice only R25, an 0402 resistor, is editable in the benchmark.",
+    "Pour connectivity is checked on a 25 µm raster before export. KiCad's own refill is the final word, and every file above went through it.",
+    "Interaction numbers are from PICO Emulator 6.2.1 driven by accessibility moves, not a headset or real hand drags.",
+    "16.2 ms is an accessibility move to the next ECS tick. Panel updates are coalesced; rendered-frame timing wasn't measured.",
+    "The Flight Controller baseline is a cosmetic derivative of the upstream file, with one logo footprint removed."
   ],
   "hud": {
     "frame": [
@@ -817,8 +910,13 @@
   },
   "install": {
     "apkFile": "tracelab-debug.apk",
-    "apkPath": null,
-    "command": "pico-cli app install tracelab-debug.apk --replace"
+    "apkReleaseUrl": "https://github.com/markmdev/tracelab/releases/download/v1.0.0/tracelab-debug.apk",
+    "apkSha256": "14c88c2708d5306bd668fc2cdf4cc189858a033c0ad04f6b0dd9269f50feb403",
+    "apkBytes": 35884005,
+    "commands": [
+      "pico-cli app install tracelab-debug.apk --replace",
+      "pico-cli app launch com.tracelab.app"
+    ]
   },
   "boards": [
     {
@@ -826,7 +924,7 @@
       "name": "ESP32 Flight Controller Rev 2",
       "author": "Shazmeen Siddiqui",
       "licence": "MIT",
-      "sourceUrl": "https://github.com/shazmeenShz/ESP32-Flight-Controller",
+      "sourceUrl": "https://github.com/shazmeenShz/ESP32-Flight-Controller/blob/d6dfbbb90a5bd5004c119a9a1ffc37b7ca904f28/Rev2/KiCad/flight_controller_rev2.kicad_pcb",
       "pending": false,
       "copperLayers": 4,
       "footprints": 64,
@@ -837,14 +935,16 @@
         "in2Segments": 0,
         "zones": 0
       },
-      "note": "ESP32 flight controller with an MP1584 buck stage",
+      "note": "4-layer drone flight controller · MP1584 buck · ESP32 RF",
       "part": {
         "ref": "C3",
-        "description": "100 µF 16 V electrolytic, Ø6.3 × 5.8 mm"
+        "description": "C3 100 µF · aluminium electrolytic, body Ø6.3 mm, height 5.8 mm (+0.30 mm assumed tolerance)"
       },
       "fault": {
         "lid": "Lid B",
-        "rib": "wide rib at y 92.0",
+        "fixture": "TRACELAB benchmark lid",
+        "rib": "wide rib",
+        "ribAt": "y 92.0",
         "closureMm": {
           "before": -2.06,
           "after": 6.04,
@@ -863,7 +963,7 @@
           "rot": 0
         },
         "source": "Claude Sonnet 5.5 · trial 2 · call 3",
-        "movedMm": 3.91296,
+        "movedMm": 3.913,
         "exportSha": "b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875"
       },
       "images": {
@@ -895,7 +995,9 @@
       },
       "fault": {
         "lid": "Lid A",
-        "rib": "Slim lid · EMI fence at x 76.8",
+        "fixture": "TRACELAB benchmark lid",
+        "rib": "simulated fence",
+        "ribAt": "x 76.8",
         "closureMm": {
           "before": -0.81,
           "after": 3.04,
@@ -903,7 +1005,7 @@
         },
         "planGapMm": {
           "before": 0.17,
-          "after": 0.47,
+          "after": 0.48,
           "needs": 0.45
         }
       },
@@ -938,7 +1040,9 @@
       },
       "fault": {
         "lid": "Lid A",
-        "rib": "edge rib at y 71.0",
+        "fixture": "TRACELAB benchmark lid",
+        "rib": "edge rib",
+        "ribAt": "y 71.0",
         "closureMm": {
           "before": -2.36,
           "after": 3.64,
@@ -968,548 +1072,732 @@
       "board": "esp32-fc-rev2",
       "id": "baseline",
       "label": "Baseline · cosmetic derivative",
-      "file": "cosmetic/flight_controller_rev2.kicad_pcb",
       "kind": "baseline",
-      "source": "As designed",
+      "source": "Upstream file minus a logo footprint",
       "pose": "207.57, 90.63",
       "loopMm": null,
+      "boardPath": "boards/esp32-fc-rev2/derived/cosmetic/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/cosmetic/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/baseline/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/baseline/as-exported-drc.json",
+        "diff": null
+      },
       "exportSha": "6243d822dcfefebdd4d72b209324554e213af686fbbf760f1320818aafb4b01d",
       "refilledSha": "4f1d183354255896ba7f16eb1da18259c4c2edcfb5bc20a51075e10075488f1c",
       "asExported": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": null,
       "newUnconnected": null,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
-      "note": null
+      "newItems": [],
+      "note": "Not the untouched upstream file: the NextPCB logo footprint G*** (no pads, no copper) is removed."
     },
     {
       "board": "esp32-fc-rev2",
       "id": "repaired-lid-a",
       "label": "Repaired · Lid A",
-      "file": "repaired-lid-a/flight_controller_rev2.kicad_pcb",
       "kind": "nearest-clear",
       "source": "Nearest clear pose",
       "pose": "208.10, 88.30",
       "loopMm": 21.85,
+      "boardPath": "boards/esp32-fc-rev2/derived/repaired-lid-a/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/repaired-lid-a/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/repaired-lid-a/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/repaired-lid-a/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/repaired-lid-a/diff-vs-baseline.json"
+      },
       "exportSha": "e09a18d9746679af36b6dc781824a9da1812b4e5fa7f6b0b34f4d18863a2d9a3",
       "refilledSha": "81b43285ecfe2f6b5bfe737f1b0ee87a29f5a6d033241962d043f3d9a686a437",
       "asExported": {
+        "warnings": 64,
+        "errors": 5,
+        "unconnected": 0,
         "byType": {
-          "solder_mask_bridge": 1,
+          "clearance": 4,
           "lib_footprint_issues": 64,
-          "clearance": 4
+          "solder_mask_bridge": 1
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "esp32-fc-rev2",
       "id": "repaired-lid-b",
       "label": "Repaired · Lid B",
-      "file": "repaired-lid-b/flight_controller_rev2.kicad_pcb",
       "kind": "nearest-clear",
       "source": "Nearest clear pose",
       "pose": "208.10, 86.80",
       "loopMm": 23.35,
+      "boardPath": "boards/esp32-fc-rev2/derived/repaired-lid-b/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/repaired-lid-b/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/repaired-lid-b/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/repaired-lid-b/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/repaired-lid-b/diff-vs-baseline.json"
+      },
       "exportSha": "d1957c46bb0ad54914123bd7ccfd7023180f64b0cf1c2730025320ece103ffba",
       "refilledSha": "b338e1f742c9060f2a7ec39b065dd011334345164a8e2c3f64557015a5dc256c",
       "asExported": {
+        "warnings": 64,
+        "errors": 4,
+        "unconnected": 0,
         "byType": {
-          "solder_mask_bridge": 1,
+          "clearance": 3,
           "lib_footprint_issues": 64,
-          "clearance": 3
+          "solder_mask_bridge": 1
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "esp32-fc-rev2",
       "id": "live-trial-1",
-      "label": "Live AI trial 1 · Lid A",
-      "file": "live-trial-1/flight_controller_rev2.kicad_pcb",
+      "label": "AI trial 1 · Lid A",
       "kind": "ai-repair",
-      "source": "Claude Sonnet 5.5, call 3",
+      "source": "Claude Sonnet 5.5 · call 3",
       "pose": "208.20, 88.30",
       "loopMm": 21.89,
+      "boardPath": "boards/esp32-fc-rev2/derived/live-trial-1/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/live-trial-1/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-1/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-1/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-1/diff-vs-baseline.json"
+      },
       "exportSha": "692812bb2425a75e123449248b03780304c40a2ebc5d04ca5abe8f92087925c7",
       "refilledSha": "b71f7cfeb416c5a5407c616b2ed0164afdf88c2d65908b20fddb9b59db07dc7c",
       "asExported": {
+        "warnings": 64,
+        "errors": 6,
+        "unconnected": 0,
         "byType": {
-          "solder_mask_bridge": 1,
+          "clearance": 5,
           "lib_footprint_issues": 64,
-          "clearance": 5
+          "solder_mask_bridge": 1
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "esp32-fc-rev2",
       "id": "live-trial-2",
-      "label": "Live AI trial 2 · Lid B",
-      "file": "live-trial-2/flight_controller_rev2.kicad_pcb",
+      "label": "AI trial 2 · Lid B",
       "kind": "ai-repair",
-      "source": "Claude Sonnet 5.5, call 3",
+      "source": "Claude Sonnet 5.5 · call 3",
       "pose": "208.40, 86.80",
       "loopMm": 23.47,
+      "boardPath": "boards/esp32-fc-rev2/derived/live-trial-2/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/live-trial-2/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-2/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-2/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-2/diff-vs-baseline.json"
+      },
       "exportSha": "b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875",
       "refilledSha": "5a73d82f3d5e3c7030ea15521c0f1c1db7ec0a20fbc189bb2bd33f0c7fc02b62",
       "asExported": {
+        "warnings": 64,
+        "errors": 5,
+        "unconnected": 0,
         "byType": {
-          "solder_mask_bridge": 1,
+          "clearance": 4,
           "lib_footprint_issues": 64,
-          "clearance": 4
+          "solder_mask_bridge": 1
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "esp32-fc-rev2",
       "id": "live-trial-3",
-      "label": "Live AI trial 3 · Lid B",
-      "file": "live-trial-3/flight_controller_rev2.kicad_pcb",
+      "label": "AI trial 3 · Lid B",
       "kind": "ai-repair",
-      "source": "Claude Sonnet 5.5, call 3",
+      "source": "Claude Sonnet 5.5 · call 3",
       "pose": "208.30, 86.75",
       "loopMm": 23.48,
+      "boardPath": "boards/esp32-fc-rev2/derived/live-trial-3/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/live-trial-3/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-3/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-3/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/live-trial-3/diff-vs-baseline.json"
+      },
       "exportSha": "b853e09d5f8882b060a31a8d8a160177fea0e05d777b6df40cfd15c38d31edeb",
       "refilledSha": "09fa1421922370f33a6e8812ca7973a747cd14e1217856f7a337c1864454a2c9",
       "asExported": {
+        "warnings": 64,
+        "errors": 5,
+        "unconnected": 0,
         "byType": {
-          "solder_mask_bridge": 1,
+          "clearance": 4,
           "lib_footprint_issues": 64,
-          "clearance": 4
+          "solder_mask_bridge": 1
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 64,
+        "errors": 0,
+        "unconnected": 0,
         "byType": {
           "lib_footprint_issues": 64
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "esp32-fc-rev2",
       "id": "negative-control-lid-a",
       "label": "Negative control · Lid A",
-      "file": "negative-control-lid-a/flight_controller_rev2.kicad_pcb",
       "kind": "negative-control",
       "source": "Repaired export with the new copper to C3.1 left out",
       "pose": "208.10, 88.30",
       "loopMm": null,
+      "boardPath": "boards/esp32-fc-rev2/derived/negative-control-lid-a/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/negative-control-lid-a/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/negative-control-lid-a/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/negative-control-lid-a/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/negative-control-lid-a/diff-vs-baseline.json"
+      },
       "exportSha": "f47cfb8a301a5e0d36b01b18efd0102101a93efff634c4dd68e49330502fe99d",
       "refilledSha": "f8bc086e2e1b4c79639ca1356433ef0511070a2911628e4b83272817b2325332",
       "asExported": {
+        "warnings": 67,
+        "errors": 2,
+        "unconnected": 2,
         "byType": {
-          "solder_mask_bridge": 1,
-          "lib_footprint_issues": 64,
           "clearance": 1,
+          "lib_footprint_issues": 64,
+          "solder_mask_bridge": 1,
           "track_dangling": 3
         },
-        "unconnected": 2
+        "exit": 5
       },
       "refilled": {
+        "warnings": 67,
+        "errors": 0,
+        "unconnected": 2,
         "byType": {
           "lib_footprint_issues": 64,
           "track_dangling": 3
         },
-        "unconnected": 2
+        "exit": 5
       },
       "newFindings": 3,
       "newUnconnected": 2,
-      "newTypes": [
-        "track_dangling",
-        "track_dangling"
+      "newItems": [
+        {
+          "type": "track_dangling",
+          "severity": "warning",
+          "items": [
+            "Track [+5V] on F.Cu, length 0.9670 mm"
+          ],
+          "count": 2
+        },
+        {
+          "type": "track_dangling",
+          "severity": "warning",
+          "items": [
+            "Track [+5V] on F.Cu, length 4.9180 mm"
+          ],
+          "count": 1
+        },
+        {
+          "type": "unconnected_items",
+          "severity": "error",
+          "items": [
+            "Pad 1 [+5V] of C3 on F.Cu",
+            "Pad 1 [+5V] of C19 on F.Cu"
+          ],
+          "count": 1
+        },
+        {
+          "type": "unconnected_items",
+          "severity": "error",
+          "items": [
+            "Track [+5V] on F.Cu, length 4.9180 mm",
+            "Pad 1 [+5V] of C3 on F.Cu"
+          ],
+          "count": 1
+        }
       ],
-      "items": [
-        [
-          "Track [+5V] on F.Cu, length 0.9670 mm"
-        ],
-        [
-          "Track [+5V] on F.Cu, length 4.9180 mm"
-        ],
-        [
-          "Pad 1 [+5V] of C3 on F.Cu",
-          "Pad 1 [+5V] of C19 on F.Cu"
-        ],
-        [
-          "Track [+5V] on F.Cu, length 4.9180 mm",
-          "Pad 1 [+5V] of C3 on F.Cu"
-        ]
-      ],
-      "exit": 5,
       "note": null
     },
     {
       "board": "esp32-fc-rev2",
       "id": "negative-control-lid-b",
       "label": "Negative control · Lid B",
-      "file": "negative-control-lid-b/flight_controller_rev2.kicad_pcb",
       "kind": "negative-control",
       "source": "Repaired export with the new copper to C3.1 left out",
       "pose": "208.10, 86.80",
       "loopMm": null,
+      "boardPath": "boards/esp32-fc-rev2/derived/negative-control-lid-b/flight_controller_rev2.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/esp32-fc-rev2/derived/negative-control-lid-b/flight_controller_rev2.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/negative-control-lid-b/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/negative-control-lid-b/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/esp32-fc-rev2/negative-control-lid-b/diff-vs-baseline.json"
+      },
       "exportSha": "7891e1ff35d20e39b1208c87e5ed826e4206151d171d1622b47aa28e904397ea",
       "refilledSha": "41d2e3cd56e84ceebf29daa112f5e2ef152eecdb97b3bd8edbb507dbbde32e83",
       "asExported": {
+        "warnings": 67,
+        "errors": 2,
+        "unconnected": 2,
         "byType": {
-          "solder_mask_bridge": 1,
-          "lib_footprint_issues": 64,
           "clearance": 1,
+          "lib_footprint_issues": 64,
+          "solder_mask_bridge": 1,
           "track_dangling": 3
         },
-        "unconnected": 2
+        "exit": 5
       },
       "refilled": {
+        "warnings": 67,
+        "errors": 0,
+        "unconnected": 2,
         "byType": {
           "lib_footprint_issues": 64,
           "track_dangling": 3
         },
-        "unconnected": 2
+        "exit": 5
       },
       "newFindings": 3,
       "newUnconnected": 2,
-      "newTypes": [
-        "track_dangling",
-        "track_dangling"
+      "newItems": [
+        {
+          "type": "track_dangling",
+          "severity": "warning",
+          "items": [
+            "Track [+5V] on F.Cu, length 0.9670 mm"
+          ],
+          "count": 2
+        },
+        {
+          "type": "track_dangling",
+          "severity": "warning",
+          "items": [
+            "Track [+5V] on F.Cu, length 4.9180 mm"
+          ],
+          "count": 1
+        },
+        {
+          "type": "unconnected_items",
+          "severity": "error",
+          "items": [
+            "Pad 1 [+5V] of C19 on F.Cu",
+            "Pad 1 [+5V] of C3 on F.Cu"
+          ],
+          "count": 1
+        },
+        {
+          "type": "unconnected_items",
+          "severity": "error",
+          "items": [
+            "Track [+5V] on F.Cu, length 4.9180 mm",
+            "Pad 1 [+5V] of C3 on F.Cu"
+          ],
+          "count": 1
+        }
       ],
-      "items": [
-        [
-          "Track [+5V] on F.Cu, length 0.9670 mm"
-        ],
-        [
-          "Track [+5V] on F.Cu, length 4.9180 mm"
-        ],
-        [
-          "Pad 1 [+5V] of C19 on F.Cu",
-          "Pad 1 [+5V] of C3 on F.Cu"
-        ],
-        [
-          "Track [+5V] on F.Cu, length 4.9180 mm",
-          "Pad 1 [+5V] of C3 on F.Cu"
-        ]
-      ],
-      "exit": 5,
       "note": null
     },
     {
       "board": "pico-ice",
       "id": "baseline",
       "label": "Baseline · upstream file",
-      "file": "upstream/pico-ice.kicad_pcb",
       "kind": "baseline",
-      "source": "As designed",
+      "source": "Upstream file, untouched",
       "pose": "76.11, 101.58",
       "loopMm": null,
+      "boardPath": "boards/pico-ice/upstream/pico-ice.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/pico-ice/upstream/pico-ice.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/baseline/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/baseline/as-exported-drc.json",
+        "diff": null
+      },
       "exportSha": "71471afa7c6aea83338bfd1e36d463f3a8efba5c6cce07795d70bea1a53675b8",
       "refilledSha": "7322c30a48666a4b71c314a5c155c917dcfb18e26d5fb043c18d5666a084ac01",
       "asExported": {
+        "warnings": 114,
+        "errors": 10,
+        "unconnected": 0,
         "byType": {
-          "silk_over_copper": 13,
-          "starved_thermal": 8,
+          "footprint_type_mismatch": 2,
           "lib_footprint_issues": 101,
-          "footprint_type_mismatch": 2
+          "silk_over_copper": 13,
+          "starved_thermal": 8
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 114,
+        "errors": 12,
+        "unconnected": 0,
         "byType": {
-          "silk_over_copper": 13,
-          "starved_thermal": 10,
+          "footprint_type_mismatch": 2,
           "lib_footprint_issues": 101,
-          "footprint_type_mismatch": 2
+          "silk_over_copper": 13,
+          "starved_thermal": 10
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": null,
       "newUnconnected": null,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "pico-ice",
       "id": "repaired-lid-a",
       "label": "Repaired · Lid A",
-      "file": "repaired-lid-a/pico-ice.kicad_pcb",
       "kind": "nearest-clear",
       "source": "Nearest clear pose",
       "pose": "75.80, 101.70",
       "loopMm": 7.9,
+      "boardPath": "boards/pico-ice/derived/repaired-lid-a/pico-ice.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/pico-ice/derived/repaired-lid-a/pico-ice.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/repaired-lid-a/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/repaired-lid-a/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/repaired-lid-a/diff-vs-baseline.json"
+      },
       "exportSha": "9af12ee6414f5977c2d069940b3835637ff9bd32e5a373c64a65832d393a3d09",
       "refilledSha": "5721f5bc5e8c5dea60e2896b37240e4a71eee57247f31ce4e4c56d6b2df9ba47",
       "asExported": {
+        "warnings": 114,
+        "errors": 16,
+        "unconnected": 0,
         "byType": {
-          "silk_over_copper": 13,
-          "starved_thermal": 8,
-          "lib_footprint_issues": 101,
+          "clearance": 6,
           "footprint_type_mismatch": 2,
-          "clearance": 6
+          "lib_footprint_issues": 101,
+          "silk_over_copper": 13,
+          "starved_thermal": 8
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 114,
+        "errors": 12,
+        "unconnected": 0,
         "byType": {
-          "silk_over_copper": 13,
-          "starved_thermal": 10,
+          "footprint_type_mismatch": 2,
           "lib_footprint_issues": 101,
-          "footprint_type_mismatch": 2
+          "silk_over_copper": 13,
+          "starved_thermal": 10
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "pico-ice",
       "id": "negative-control-lid-a",
       "label": "Negative control · Lid A",
-      "file": "negative-control-lid-a/pico-ice.kicad_pcb",
       "kind": "negative-control",
       "source": "Repaired export with the new copper to R25.1 left out",
       "pose": "75.80, 101.70",
       "loopMm": null,
+      "boardPath": "boards/pico-ice/derived/negative-control-lid-a/pico-ice.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/pico-ice/derived/negative-control-lid-a/pico-ice.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/negative-control-lid-a/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/negative-control-lid-a/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/pico-ice/negative-control-lid-a/diff-vs-baseline.json"
+      },
       "exportSha": "4424987ee845e5c4ac3c075fc442a170e205f672df2ddf0b81f0293d60460eb5",
       "refilledSha": "e6d522295f26334174586128516027bf75ee9b5e0f2bef3e9aa3934067bbeecc",
       "asExported": {
+        "warnings": 114,
+        "errors": 14,
+        "unconnected": 1,
         "byType": {
-          "silk_over_copper": 13,
-          "starved_thermal": 8,
-          "lib_footprint_issues": 101,
+          "clearance": 4,
           "footprint_type_mismatch": 2,
-          "clearance": 4
+          "lib_footprint_issues": 101,
+          "silk_over_copper": 13,
+          "starved_thermal": 8
         },
-        "unconnected": 1
+        "exit": 5
       },
       "refilled": {
+        "warnings": 114,
+        "errors": 12,
+        "unconnected": 1,
         "byType": {
-          "silk_over_copper": 13,
-          "starved_thermal": 10,
+          "footprint_type_mismatch": 2,
           "lib_footprint_issues": 101,
-          "footprint_type_mismatch": 2
+          "silk_over_copper": 13,
+          "starved_thermal": 10
         },
-        "unconnected": 1
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 1,
-      "newTypes": [],
-      "items": [
-        [
-          "Track [/ICE_DONE] on B.Cu, length 0.8262 mm",
-          "Pad 1 [/ICE_DONE] of R25 on F.Cu"
-        ]
+      "newItems": [
+        {
+          "type": "unconnected_items",
+          "severity": "error",
+          "items": [
+            "Track [/ICE_DONE] on B.Cu, length 0.8262 mm",
+            "Pad 1 [/ICE_DONE] of R25 on F.Cu"
+          ],
+          "count": 1
+        }
       ],
-      "exit": 5,
       "note": null
     },
     {
       "board": "ws2812-controller",
       "id": "baseline",
       "label": "Baseline · upstream file",
-      "file": "upstream/WS2812Controller.kicad_pcb",
       "kind": "baseline",
-      "source": "As designed",
+      "source": "Upstream file, untouched",
       "pose": "122.53, 77.47",
       "loopMm": null,
+      "boardPath": "boards/ws2812-controller/upstream/WS2812Controller.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/ws2812-controller/upstream/WS2812Controller.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/baseline/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/baseline/as-exported-drc.json",
+        "diff": null
+      },
       "exportSha": "31d6cbbaee22e63e6eb2d76a59b484ae7100193ba779c24e3d5b0503fa294366",
       "refilledSha": "595afb246b19f5edf6bf760ba94934c1cabdeb008b77e617908ea9492e636ed3",
       "asExported": {
+        "warnings": 38,
+        "errors": 9,
+        "unconnected": 0,
         "byType": {
+          "footprint_type_mismatch": 1,
+          "holes_co_located": 1,
+          "lib_footprint_issues": 22,
+          "silk_edge_clearance": 3,
           "silk_over_copper": 4,
           "solder_mask_bridge": 6,
           "starved_thermal": 2,
-          "text_height": 8,
-          "lib_footprint_issues": 22,
-          "holes_co_located": 1,
-          "footprint_type_mismatch": 1,
-          "silk_edge_clearance": 3
+          "text_height": 8
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 38,
+        "errors": 9,
+        "unconnected": 0,
         "byType": {
+          "footprint_type_mismatch": 1,
+          "holes_co_located": 1,
+          "lib_footprint_issues": 22,
+          "silk_edge_clearance": 3,
           "silk_over_copper": 4,
           "solder_mask_bridge": 6,
           "starved_thermal": 2,
-          "text_height": 8,
-          "lib_footprint_issues": 22,
-          "holes_co_located": 1,
-          "footprint_type_mismatch": 1,
-          "silk_edge_clearance": 3
+          "text_height": 8
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": null,
       "newUnconnected": null,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "ws2812-controller",
       "id": "repaired-lid-a",
       "label": "Repaired · Lid A",
-      "file": "repaired-lid-a/WS2812Controller.kicad_pcb",
       "kind": "nearest-clear",
       "source": "Nearest clear pose",
       "pose": "122.50, 78.10",
       "loopMm": 8.13,
+      "boardPath": "boards/ws2812-controller/derived/repaired-lid-a/WS2812Controller.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/ws2812-controller/derived/repaired-lid-a/WS2812Controller.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/repaired-lid-a/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/repaired-lid-a/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/repaired-lid-a/diff-vs-baseline.json"
+      },
       "exportSha": "e74528c9fd78af44d0f3732dbfb6820a46ad161529cc6234cd779f00ff731aae",
       "refilledSha": "4233cb3e0ef4685bd7babd2a60edae0d26b5fcf04aeeed4c0b6f5ade65dffc39",
       "asExported": {
+        "warnings": 38,
+        "errors": 11,
+        "unconnected": 0,
         "byType": {
+          "clearance": 2,
+          "footprint_type_mismatch": 1,
+          "holes_co_located": 1,
+          "lib_footprint_issues": 22,
+          "silk_edge_clearance": 3,
           "silk_over_copper": 4,
           "solder_mask_bridge": 6,
           "starved_thermal": 2,
-          "text_height": 8,
-          "lib_footprint_issues": 22,
-          "holes_co_located": 1,
-          "footprint_type_mismatch": 1,
-          "silk_edge_clearance": 3,
-          "clearance": 2
+          "text_height": 8
         },
-        "unconnected": 0
+        "exit": 5
       },
       "refilled": {
+        "warnings": 38,
+        "errors": 9,
+        "unconnected": 0,
         "byType": {
+          "footprint_type_mismatch": 1,
+          "holes_co_located": 1,
+          "lib_footprint_issues": 22,
+          "silk_edge_clearance": 3,
           "silk_over_copper": 4,
           "solder_mask_bridge": 6,
           "starved_thermal": 2,
-          "text_height": 8,
-          "lib_footprint_issues": 22,
-          "holes_co_located": 1,
-          "footprint_type_mismatch": 1,
-          "silk_edge_clearance": 3
+          "text_height": 8
         },
-        "unconnected": 0
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 0,
-      "newTypes": [],
-      "items": [],
-      "exit": 5,
+      "newItems": [],
       "note": null
     },
     {
       "board": "ws2812-controller",
       "id": "negative-control-lid-a",
       "label": "Negative control · Lid A",
-      "file": "negative-control-lid-a/WS2812Controller.kicad_pcb",
       "kind": "negative-control",
       "source": "Repaired export with the new copper to C3.1 left out",
       "pose": "122.50, 78.10",
       "loopMm": null,
+      "boardPath": "boards/ws2812-controller/derived/negative-control-lid-a/WS2812Controller.kicad_pcb",
+      "links": {
+        "board": "https://github.com/markmdev/tracelab/blob/v1.0.0/boards/ws2812-controller/derived/negative-control-lid-a/WS2812Controller.kicad_pcb",
+        "drc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/negative-control-lid-a/refilled-drc.json",
+        "asExportedDrc": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/negative-control-lid-a/as-exported-drc.json",
+        "diff": "https://github.com/markmdev/tracelab/blob/v1.0.0/kicad-drc/ws2812-controller/negative-control-lid-a/diff-vs-baseline.json"
+      },
       "exportSha": "80436040bb350070dc270eab3a2a2f13b1c335f53615c510a48733a2ba4e11e8",
       "refilledSha": "192299d7c7dfcba9839a1f476f4253cb6a6797898ac1ea86abeadc086c30e00a",
       "asExported": {
+        "warnings": 38,
+        "errors": 11,
+        "unconnected": 1,
         "byType": {
+          "clearance": 2,
+          "footprint_type_mismatch": 1,
+          "holes_co_located": 1,
+          "lib_footprint_issues": 22,
+          "silk_edge_clearance": 3,
           "silk_over_copper": 4,
           "solder_mask_bridge": 6,
           "starved_thermal": 2,
-          "text_height": 8,
-          "lib_footprint_issues": 22,
-          "holes_co_located": 1,
-          "footprint_type_mismatch": 1,
-          "silk_edge_clearance": 3,
-          "clearance": 2
+          "text_height": 8
         },
-        "unconnected": 1
+        "exit": 5
       },
       "refilled": {
+        "warnings": 38,
+        "errors": 9,
+        "unconnected": 1,
         "byType": {
+          "footprint_type_mismatch": 1,
+          "holes_co_located": 1,
+          "lib_footprint_issues": 22,
+          "silk_edge_clearance": 3,
           "silk_over_copper": 4,
           "solder_mask_bridge": 6,
           "starved_thermal": 2,
-          "text_height": 8,
-          "lib_footprint_issues": 22,
-          "holes_co_located": 1,
-          "footprint_type_mismatch": 1,
-          "silk_edge_clearance": 3
+          "text_height": 8
         },
-        "unconnected": 1
+        "exit": 5
       },
       "newFindings": 0,
       "newUnconnected": 1,
-      "newTypes": [],
-      "items": [
-        [
-          "PTH pad 1 [+5V] of C3",
-          "Track [+5V] on B.Cu, length 2.8363 mm"
-        ]
+      "newItems": [
+        {
+          "type": "unconnected_items",
+          "severity": "error",
+          "items": [
+            "PTH pad 1 [+5V] of C3",
+            "Track [+5V] on B.Cu, length 2.8363 mm"
+          ],
+          "count": 1
+        }
       ],
-      "exit": 5,
       "note": null
     }
   ]

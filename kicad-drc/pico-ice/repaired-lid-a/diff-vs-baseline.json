@@ -1,26 +1,38 @@
 {
   "kicad_version": "8.0.9",
+  "matching": "KiCad item UUIDs first; type, severity, description and item positions (0.001 mm) for any finding left over",
   "baseline": {
     "violations": 126,
+    "warnings": 114,
+    "errors": 12,
     "unconnected": 0,
     "by_type": {
-      "silk_over_copper": 13,
-      "starved_thermal": 10,
+      "footprint_type_mismatch": 2,
       "lib_footprint_issues": 101,
-      "footprint_type_mismatch": 2
+      "silk_over_copper": 13,
+      "starved_thermal": 10
     }
   },
   "candidate": {
     "violations": 126,
+    "warnings": 114,
+    "errors": 12,
     "unconnected": 0,
     "by_type": {
-      "silk_over_copper": 13,
-      "starved_thermal": 10,
+      "footprint_type_mismatch": 2,
       "lib_footprint_issues": 101,
-      "footprint_type_mismatch": 2
+      "silk_over_copper": 13,
+      "starved_thermal": 10
     }
+  },
+  "totals": {
+    "new_findings": 0,
+    "resolved_findings": 0,
+    "new_unconnected": 0,
+    "resolved_unconnected": 0
   },
   "new_findings": [],
   "resolved_findings": [],
-  "new_unconnected": []
+  "new_unconnected": [],
+  "resolved_unconnected": []
 }

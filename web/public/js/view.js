@@ -7,15 +7,17 @@ const sec2 = (ms) => `${(ms / 1000).toFixed(2)} s`;
 const usd = (n) => `$${n.toFixed(4)}`;
 const pct = (v, lo, hi) => ((v - lo) / (hi - lo)) * 100;
 const plural = (n, one, many = `${one}s`) => (n === 1 ? one : many);
-const shaShort = (s) => `${s.slice(0, 8)}…${s.slice(-4)}`;
+const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
+const ms2 = (v) => `${v.toFixed(2)} ms`;
+const repoName = (url) => new URL(url).pathname.slice(1);
 
 const KIND = {
-  baseline: "Untouched baseline",
+  baseline: "Reference baseline",
   "nearest-clear": "Nearest-clear repair",
   "ai-repair": "AI repair",
   "negative-control": "Negative control"
 };
-const VERDICT = { ref: "Reference", clean: "Clean", dirty: "New findings", caught: "Caught", miss: "Not caught" };
+const VERDICT = { ref: "Reference", clean: "No new findings", dirty: "New findings", caught: "Caught", miss: "Not caught" };
 
 export function verdict(row) {
   if (row.kind === "baseline") return "ref";
@@ -34,6 +36,7 @@ export function summarize(d) {
   return {
     repairs,
     controls,
+    baselines: d.drcFiles.filter((r) => r.kind === "baseline"),
     newFindings: repairs.reduce((a, r) => a + r.newFindings, 0),
     newUnconnected: repairs.reduce((a, r) => a + r.newUnconnected, 0),
     caught: controls.filter((r) => verdict(r) === "caught").length,
@@ -53,29 +56,36 @@ function header(d) {
   </header>`;
 }
 
+export function headline(d, s) {
+  return `${s.newFindings} new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.`;
+}
+
 function hero(d, s, asset) {
   const b = s.heroBoard;
   const f = b.fault;
-  const designs = d.boards.length;
-  const from = s.designsChecked === designs ? `${designs} real KiCad 8 ${plural(designs, "design")}` : `${s.designsChecked} of ${designs} real KiCad 8 designs`;
+  const i = d.install;
   const controls = s.controls.length;
-  const caughtLine = controls ? ` Of the ${controls} ${plural(controls, "board")} we broke on purpose, KiCad caught ${s.caught}.${s.caught < controls ? " The miss is explained below." : ""}` : "";
+  const caughtLine = controls ? ` KiCad caught ${s.caught} of the ${controls} ${plural(controls, "board")} we broke on purpose.${s.caught < controls ? " The miss is explained below." : ""}` : "";
   return `<div class="hero">
     <div>
       <div class="eyebrow">${esc(d.product.kicad)} DRC · after zone refill</div>
-      <div class="zero"><div class="z num" data-k="hero-new">${s.newFindings}</div><h1>new DRC findings.<span>${s.repairs.length} repaired ${plural(s.repairs.length, "board")} from ${from}, reopened in ${esc(d.product.kicad)}.</span></h1></div>
-      <p class="lede">In the headset, TRACELAB moves a part out from under an enclosure rib, reroutes its copper and exports the board. <b>Every export went back through KiCad’s own rule check: ${s.newFindings} new findings, ${s.newUnconnected} new unconnected items.</b>${caughtLine}</p>
+      <div class="zero"><div class="z num" data-k="hero-new">${s.newFindings}</div><h1>new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} <span>across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.</span></h1></div>
+      <p class="lede">In the headset, TRACELAB moves a part out from under an enclosure rib, reroutes its copper and exports the board. <b>All ${d.drcFiles.length} exported files went through ${esc(d.product.kicad)}. The ${s.repairs.length} checked repairs add ${s.newFindings} ${plural(s.newFindings, "finding")} and ${s.newUnconnected} unconnected ${plural(s.newUnconnected, "item")} over their baselines.</b>${caughtLine}</p>
       <div class="cta">
-        ${d.install.apkPath ? `<a class="btn" href="${esc(asset(d.install.apkPath))}" download="${esc(d.install.apkFile)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK</a>` : ""}
-        <div class="sha">${esc(d.install.apkFile)}${d.install.apkPath ? "" : " · attached to the submission"}<br>sha256 ${esc(shaShort(d.gateA.apkSha))}</div>
+        <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK</a>
+        <a class="gh" href="${esc(d.product.repo)}">Source on GitHub</a>
       </div>
-      <div class="cmd"><code id="cmd">${esc(d.install.command)}</code><button type="button" id="copy">Copy</button></div>
+      <dl class="apk">
+        <div><dt>File</dt><dd>${esc(i.apkFile)} · ${mb(i.apkBytes)} <small>${int(i.apkBytes)} bytes</small></dd></div>
+        <div><dt>SHA-256</dt><dd class="mono">${esc(i.apkSha256.slice(0, 32))}<wbr>${esc(i.apkSha256.slice(32))}</dd></div>
+      </dl>
+      <div class="cmd"><pre><code id="cmd">${i.commands.map(esc).join("\n")}</code></pre><button type="button" id="copy">Copy</button></div>
       <p class="copy-msg" id="copyMsg" role="status"></p>
     </div>
     <figure>
       <div class="shot" id="shot" data-state="clash">
-        <img class="a" src="${esc(asset(b.images.clash))}" width="850" height="480" alt="${esc(b.part.ref)} under the ${esc(f.lid)} rib, shown red">
-        <img class="b" src="${esc(asset(b.images.repaired))}" width="850" height="480" alt="${esc(b.part.ref)} moved clear of the rib, shown green, with rerouted copper">
+        <img class="a" src="${esc(asset(b.images.clash))}" width="850" height="480" alt="${esc(b.part.ref)} under the ${esc(f.lid)} ${esc(f.rib)}, shown red">
+        <img class="b" src="${esc(asset(b.images.repaired))}" width="850" height="480" aria-hidden="true" alt="${esc(b.part.ref)} moved clear of the ${esc(f.rib)}, shown green, with rerouted copper">
         <div class="flip" role="group" aria-label="Before and after"><button type="button" aria-pressed="true" data-f="clash">Clash</button><button type="button" aria-pressed="false" data-f="repaired">Repaired</button></div>
         <div class="stag" data-for="clash"><i class="red"></i>${esc(f.lid)} · closes ${sgn(f.closureMm.before)} mm into ${esc(b.part.ref)}</div>
         <div class="stag" data-for="repaired"><i class="green"></i>Clear · ${sgn(f.planGapMm.after)} mm plan gap</div>
@@ -89,9 +99,9 @@ function kpis(d, s) {
   const t = d.thermal;
   const r = d.gateA.rayProbes;
   const items = [
-    [`${s.newFindings}`, "new KiCad DRC findings", `${s.repairs.length} of ${s.repairs.length} repaired exports · ${s.newUnconnected} new unconnected`, 100],
-    [`${t.p95Ms.toFixed(2)}<small>ms</small>`, "4-layer thermal solve, p95", `${t.runsMs.length} runs · ${t.budgetMs} ms budget`, (t.p95Ms / t.budgetMs) * 100],
-    [`${r.passed}<small>/${r.total}</small>`, "PICO ray probes agree", `worst difference ${r.worstDeltaMm.toFixed(3)} mm`, (r.passed / r.total) * 100],
+    [`${s.newFindings}`, "new KiCad findings", `across ${s.repairs.length} checked repairs · ${s.newUnconnected} new unconnected`, 100],
+    [`${t.p95Ms.toFixed(2)}<small>ms</small>`, "thermal solve, p95", `${esc(t.workload)} · ${t.runsMs.length} runs · ${t.budgetMs} ms budget`, (t.p95Ms / t.budgetMs) * 100],
+    [`${r.passed}<small>/${r.total}</small>`, "PICO ray probes agree", `${esc(r.scope)} · worst ${r.worstDeltaMm.toFixed(3)} mm`, (r.passed / r.total) * 100],
     [`${s.accepted}<small>/${d.trials.length}</small>`, "AI trials accepted", `each after a real rejection, under ${d.aiLimits.deadlineMs / 1000} s`, (s.accepted / d.trials.length) * 100]
   ];
   return `<div class="kpis">${items.map(([n, t1, sub, f]) => `<div class="kpi"><div class="n num">${n}</div><div class="dim"><i style="width:${f.toFixed(1)}%"></i></div><div class="t">${t1}</div><div class="s">${sub}</div></div>`).join("")}</div>`;
@@ -110,7 +120,7 @@ function boardCard(d, b) {
   const fault = b.pending
     ? `<div class="pend"><b>KiCad run pending</b><span>No fault planted or repair checked yet. Nothing on this card is estimated.</span></div>`
     : `<dl class="fault">
-        <div><dt>Planted fault</dt><dd>${esc(b.fault.lid)} · ${esc(b.fault.rib)}</dd></div>
+        <div><dt>Planted fault</dt><dd>${esc(b.fault.fixture)} · ${esc(b.fault.rib)} <small>${esc(b.fault.lid)} · at ${esc(b.fault.ribAt)}</small></dd></div>
         <div><dt>Z closure</dt><dd class="mono"><span class="red">${sgn(b.fault.closureMm.before)}</span> → <span class="green">${sgn(b.fault.closureMm.after)}</span> mm <small>needs ≥ ${sgn(b.fault.closureMm.needs)}</small></dd></div>
         <div><dt>XY plan gap</dt><dd class="mono"><span class="red">${sgn(b.fault.planGapMm.before)}</span> → <span class="green">${sgn(b.fault.planGapMm.after)}</span> mm <small>needs &gt; ${b.fault.planGapMm.needs.toFixed(2)}</small></dd></div>
         <div><dt>Repair pose</dt><dd class="mono">${b.repair.pose.x.toFixed(2)}, ${b.repair.pose.y.toFixed(2)}, ${b.repair.pose.rot}° <small>moved ${b.repair.movedMm.toFixed(2)} mm</small></dd></div>
@@ -137,46 +147,56 @@ function boardCard(d, b) {
 function boards(d) {
   const n = d.boards.length;
   return `<section class="sec" id="s-boards" aria-labelledby="s-boards-h">
-    ${sech("01 · BOARDS", `${n} real open-source ${plural(n, "board")}.`, "Each is a public KiCad 8 design. We plant an enclosure clash on one part, let TRACELAB move it and reroute its copper, then reopen the export in KiCad.", "s-boards")}
+    ${sech("01 · BOARDS", `${n} real open-source ${plural(n, "board")}.`, "Each is a public KiCad 8 design. A TRACELAB benchmark lid clashes with one part. TRACELAB moves it, reroutes its copper, and the export goes back to KiCad.", "s-boards")}
     <div class="bgrid">${d.boards.map((b) => boardCard(d, b)).join("")}</div>
   </section>`;
 }
+
+const COLS = 7;
+const findingLine = (f) => `${esc(f.severity)} · ${f.type === "unconnected_items" ? "unconnected" : esc(f.type)}${f.count > 1 ? ` × ${f.count}` : ""} · ${f.items.map(esc).join(" ↔ ")}`;
+const tally = (c) => `<span class="nw"><b>${int(c.warnings)}</b> ${plural(c.warnings, "warning")}</span> · <span class="nw"><b>${int(c.errors)}</b> ${plural(c.errors, "error")}</span><span class="sub">${c.unconnected} unconnected · exit ${c.exit}</span>`;
 
 function drcRow(r) {
   const v = verdict(r);
   const n = (x) => (x === null ? "–" : x);
   let detail = "";
-  if (v === "caught") {
-    const lines = r.items.map((pair, i) => `${esc(r.newTypes[i] ?? "unconnected")} · ${pair.map(esc).join(" ↔ ")}`);
-    detail = `<tr class="x" data-v="caught"><td colspan="6"><b>Caught, as intended. KiCad’s own words:</b><br>${lines.join("<br>")}</td></tr>`;
+  if (v === "caught" || v === "dirty") {
+    detail = `<tr class="x" data-v="${v}"><td colspan="${COLS}"><b>${v === "caught" ? "Caught, as intended." : "New findings."} KiCad’s own words:</b><br>${r.newItems.map(findingLine).join("<br>")}</td></tr>`;
   } else if (v === "miss") {
-    detail = `<tr class="x" data-v="miss"><td colspan="6"><b>An honest miss.</b>${r.note ? `<br>${esc(r.note)}` : ""}</td></tr>`;
+    detail = `<tr class="x" data-v="miss"><td colspan="${COLS}"><b>An honest miss.</b>${r.note ? `<br>${esc(r.note)}` : ""}</td></tr>`;
+  } else if (r.note) {
+    detail = `<tr class="x" data-v="${v}"><td colspan="${COLS}">${esc(r.note)}</td></tr>`;
   }
-  return `<tr data-v="${v}">
-    <td data-l="File"><b>${esc(r.label)}</b><code>${esc(r.file).replace(/\//g, "/<wbr>")}</code></td>
+  const links = [["drc", "DRC report"], ["diff", "Diff"]].filter(([k]) => r.links[k]).map(([k, t]) => `<a href="${esc(r.links[k])}">${t}</a>`).join("");
+  return `<tr data-v="${v}" data-row="${esc(r.board)}/${esc(r.id)}">
+    <td data-l="File"><b>${esc(r.label)}</b><a class="path" href="${esc(r.links.board)}"><code>${esc(r.boardPath).replace(/\//g, "/<wbr>")}</code></a><span class="lk">${links}</span></td>
     <td data-l="Kind">${KIND[r.kind]}<span>${esc(r.source)}</span></td>
+    <td data-l="After refill" class="tal">${tally(r.refilled)}</td>
     <td class="r big num" data-l="New findings">${n(r.newFindings)}</td>
     <td class="r big num" data-l="New unconnected">${n(r.newUnconnected)}</td>
     <td data-l="Verdict"><span class="res ${v}"><i></i>${VERDICT[v]}</span></td>
-    <td data-l="sha256"><code>${esc(r.exportSha.slice(0, 12))}</code></td>
+    <td data-l="Export sha256"><code title="${esc(r.exportSha)}">${esc(r.exportSha.slice(0, 12))}</code></td>
   </tr>${detail}`;
 }
 
 function drc(d, s) {
   const files = d.drcFiles.length;
+  const designs = new Set(d.drcFiles.map((r) => r.board)).size;
+  const name = (id) => d.boards.find((b) => b.id === id).name;
   const groups = d.boards.map((b) => {
     const rows = d.drcFiles.filter((r) => r.board === b.id);
-    const head = `<tr class="grp"><th colspan="6" scope="colgroup">${esc(b.name)}<span>${rows.length ? `${rows.length} ${plural(rows.length, "file")}` : "no files yet"}</span></th></tr>`;
-    return head + (rows.length ? rows.map(drcRow).join("") : `<tr class="pendrow"><td colspan="6">KiCad run pending</td></tr>`);
+    const head = `<tr class="grp"><th colspan="${COLS}" scope="colgroup">${esc(b.name)}<span>${rows.length ? `${rows.length} ${plural(rows.length, "file")}` : "no files yet"}</span></th></tr>`;
+    return head + (rows.length ? rows.map(drcRow).join("") : `<tr class="pendrow"><td colspan="${COLS}">KiCad run pending</td></tr>`);
   }).join("");
+  const counts = s.baselines.map((r) => `<li><span>${esc(name(r.board))}</span><span>${int(r.refilled.warnings)} ${plural(r.refilled.warnings, "warning")} · ${int(r.refilled.errors)} ${plural(r.refilled.errors, "error")} · exit ${r.refilled.exit}</span></li>`).join("");
   return `<section class="sec" id="s-drc" aria-labelledby="s-drc-h">
-    ${sech("02 · KICAD DRC", "Every export went back through KiCad.", `${files} ${plural(files, "file")} from ${s.designsChecked} ${plural(s.designsChecked, "design")} so far. Each was reopened in ${esc(d.product.kicad)}, zones refilled, and checked with every severity on. A finding counts only if the untouched baseline doesn’t have it.`, "s-drc")}
+    ${sech("02 · KICAD DRC", `All ${files} files went back through KiCad.`, `${files} ${plural(files, "file")} from ${designs} ${plural(designs, "design")}: ${s.baselines.length} baselines, ${s.repairs.length} checked repairs and ${s.controls.length} negative controls. Each was reopened in ${esc(d.product.kicad)}, zones refilled, and checked with every severity on. ${esc(d.drc.matching)}`, "s-drc")}
     <div class="tbl"><table class="drc">
-      <thead><tr><th scope="col">File</th><th scope="col">Kind</th><th scope="col" class="r">New findings</th><th scope="col" class="r">New unconnected</th><th scope="col">Verdict</th><th scope="col">sha256</th></tr></thead>
+      <thead><tr><th scope="col">File</th><th scope="col">Kind</th><th scope="col">After refill</th><th scope="col" class="r">New findings</th><th scope="col" class="r">New unconnected</th><th scope="col">Verdict</th><th scope="col">Export sha256</th></tr></thead>
       <tbody>${groups}</tbody>
     </table></div>
     <div class="fn">
-      <div><b>Why every baseline warns</b>${esc(d.drc.baselineNote)}</div>
+      <div><b>Baselines aren’t clean</b><ul class="bl">${counts}</ul>${esc(d.drc.baselineNote)}</div>
       <div><b>Why refill first</b>${esc(d.drc.refillNote)}</div>
       <div><b>The exact call</b><code>${esc(d.drc.command)}</code></div>
     </div>
@@ -353,8 +373,11 @@ export function chartBars(d) {
   return { max, W, y, bars, grid };
 }
 
+const steps = (b) => `${b.steps.join(" / ")} ${esc(b.unit)}`;
+
 function thermal(d) {
   const t = d.thermal;
+  const hb = d.boards.find((b) => b.id === t.board);
   const { max, W, y, bars, grid } = chartBars(d);
   const lines = [["p50", t.p50Ms], ["p95", t.p95Ms]];
   const peak = Math.max(...t.cases.map((c) => c.peakRiseC));
@@ -369,11 +392,11 @@ function thermal(d) {
     ["Left out", A.excluded]
   ];
   return `<section class="sec" id="s-thermal" aria-labelledby="s-thermal-h">
-    ${sech("05 · THERMAL", `The heat map solves in ${t.p95Ms.toFixed(2)} ms.`, `A 4-layer steady-state solve on a ${t.grid.replace(/x/g, " × ")} grid, using the board’s real copper and vias. Fast enough to follow your hand. It models an example load; it is not a measurement.`, "s-thermal")}
+    ${sech("05 · THERMAL", `A warmed solve takes ${ms2(t.p95Ms)} at p95.`, `${esc(t.workload)}: ${t.runsMs.length} solves of the ${esc(hb.name)}’s real copper and vias on a ${t.grid.replace(/x/g, " × ")} grid. In the headset the heat map re-solves when you switch boards or change the load step, not while a part moves. It models an example load; it isn’t a measurement.`, "s-thermal")}
     <div class="two">
       <div>
         <div class="chart">
-          <div class="ct"><b>${t.runsMs.length} warmed solves on the real board</b><span id="hov" aria-live="polite">Point at a bar for its run</span></div>
+          <div class="ct"><b>${t.runsMs.length} solves · ${esc(t.workload)}</b><span id="hov" aria-live="polite">Point at a bar for its run</span></div>
           <div class="lgd">${lines.reverse().map(([n, v]) => `<span><i class="${n}"></i>${n} ${v.toFixed(2)} ms</span>`).join("")}</div>
           <div class="plot">
             ${grid.map((g) => `<span class="gy" style="top:${y(g).toFixed(2)}%">${g}</span><i class="gl" style="top:${y(g).toFixed(2)}%"></i>`).join("")}
@@ -381,21 +404,28 @@ function thermal(d) {
             ${lines.map(([n, v]) => `<i class="pl ${n}" style="top:${y(v).toFixed(2)}%"></i>`).join("")}
           </div>
           <div class="cx"><span>run 1</span><span>ms per solve</span><span>run ${t.runsMs.length}</span></div>
+          <p class="csv">Source: <code>${esc(t.source)}</code></p>
         </div>
         <div class="budget">
           <div class="trk"><i style="width:${((t.p95Ms / t.budgetMs) * 100).toFixed(2)}%"></i></div>
           <div class="sc"><span>0</span><span>${t.budgetMs} ms budget</span></div>
           <p class="cp">p95 uses <b>${((t.p95Ms / t.budgetMs) * 100).toFixed(1)} %</b> of the ${t.budgetMs} ms budget. ${t.allConverged ? `All ${t.runsMs.length} runs converged.` : "Not every run converged."}</p>
         </div>
+        <table class="t per">
+          <caption>Every board · ${esc(t.workload)}</caption>
+          <thead><tr><th scope="col">Board</th><th scope="col">Load steps</th><th scope="col" class="r">p95 solve</th></tr></thead>
+          <tbody>${t.boards.map((b) => `<tr data-board="${esc(b.id)}"><td>${esc(b.name)}</td><td>${steps(b)}<span>+${b.peakRiseC.map((c) => c.toFixed(1)).join(" / +")} °C</span></td><td class="r">${ms2(b.p95Ms)}</td></tr>`).join("")}</tbody>
+        </table>
         <div class="list"><h4>Reference fixtures · ${t.fixtures.length} of ${t.fixtures.length}</h4><ul>${t.fixtures.map((f) => `<li><span>${esc(f.name)}</span><span>${esc(f.result)}</span></li>`).join("")}</ul></div>
       </div>
       <div>
         <div class="stat3"><div><span>p50</span><b class="num">${t.p50Ms.toFixed(2)}<small>ms</small></b></div><div><span>p95</span><b class="num">${t.p95Ms.toFixed(2)}<small>ms</small></b></div><div><span>max</span><b class="num">${t.maxMs.toFixed(2)}<small>ms</small></b></div></div>
         <table class="t">
-          <caption>Peak rise per example load</caption>
-          <thead><tr><th scope="col">5 V load</th><th scope="col" class="r">Input</th><th scope="col">Peak rise</th></tr></thead>
-          <tbody>${t.cases.map((c) => `<tr><td>${c.id.replace("LC-", "").replace("A", " A")}</td><td class="r">${c.inputW.toFixed(2)} W</td><td><span class="rise"><i style="width:${((c.peakRiseC / peak) * 100).toFixed(1)}%"></i></span>+${c.peakRiseC.toFixed(1)} °C</td></tr>`).join("")}</tbody>
+          <caption>${esc(hb.name)} · peak rise per example load</caption>
+          <thead><tr><th scope="col">5 V load</th><th scope="col" class="r">Modeled heat loss</th><th scope="col">Peak rise</th></tr></thead>
+          <tbody>${t.cases.map((c) => `<tr><td>${c.amps} A</td><td class="r">${c.heatW.toFixed(2)} W</td><td><span class="rise"><i style="width:${((c.peakRiseC / peak) * 100).toFixed(1)}%"></i></span>+${c.peakRiseC.toFixed(1)} °C</td></tr>`).join("")}</tbody>
         </table>
+        <p class="tnote">Modeled heat loss is the sum of the assumed component losses, not supply power.</p>
         <div class="list"><h4>Assumptions</h4><ul>${assume.map(([a, b]) => `<li><span>${a}</span><span>${esc(b)}</span></li>`).join("")}</ul></div>
       </div>
     </div>
@@ -409,19 +439,19 @@ function gate(d) {
   const under = g.coldLaunchMs.filter((m) => m < g.coldBudgetMs).length;
   const mini = [
     [`${g.fpsMedian} FPS`, `median over ${int(g.frames)} frames`],
-    [`${g.inputToTransformP95Ms} ms`, `input to transform, p95 of ${g.moves} moves`],
-    [`${g.inputToNextFrameP95Ms} ms`, "input to next rendered frame, p95"],
-    [`${g.thermalUpdateP95Ms} ms`, `heat map update, p95 of ${g.thermalEdits} edits`]
+    [`${g.moveToPoseP95Ms} ms`, `accessibility move to new pose and fit, p95 of ${g.moves} moves`],
+    [`${g.moveToEcsTickP95Ms} ms`, "accessibility move to next ECS tick (emulator p95)"],
+    [`${g.loadChangeP95Ms} ms`, `heat map after a load change, p95 of ${g.loadChanges} changes`]
   ];
   return `<section class="sec" id="s-gate" aria-labelledby="s-gate-h">
-    ${sech("06 · IN THE HEADSET", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. PICO’s own ray casts agree with our geometry engine on every probe. These are emulator numbers, not headset numbers.", "s-gate")}
+    ${sech("06 · IN THE HEADSET", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. Moves are driven by accessibility actions, not real hand or pointer drags. These are emulator numbers, not headset numbers.", "s-gate")}
     <div class="gate">
-      <div><h3>Ray probes vs Kotlin BVH</h3><div class="n num">${r.passed}<small>of ${r.total}</small></div><div class="probes" aria-hidden="true">${"<i></i>".repeat(r.passed)}${"<i class='off'></i>".repeat(r.total - r.passed)}</div><p>Worst difference ${r.worstDeltaMm.toFixed(3)} mm. Tolerance ${r.toleranceMm.toFixed(2)} mm.</p></div>
+      <div><h3>Ray probes vs Kotlin BVH</h3><div class="n num">${r.passed}<small>of ${r.total}</small></div><div class="probes" aria-hidden="true">${"<i></i>".repeat(r.passed)}${"<i class='off'></i>".repeat(r.total - r.passed)}</div><p>${esc(r.scope)}. Worst difference ${r.worstDeltaMm.toFixed(3)} mm. Tolerance ${r.toleranceMm.toFixed(2)} mm.</p></div>
       <div><h3>Cold launch, offline</h3><div class="n num">${(best / 1000).toFixed(1)}<small>s best</small></div>
         <table class="t launch"><thead><tr><th scope="col">Run</th><th scope="col">vs ${int(g.coldBudgetMs)} ms</th><th scope="col" class="r">ms</th></tr></thead>
         <tbody>${g.coldLaunchMs.map((m, i) => `<tr><td>${i + 1}</td><td><span class="lt"><i style="width:${((m / g.coldBudgetMs) * 100).toFixed(1)}%"></i></span></td><td class="r">${int(m)}</td></tr>`).join("")}</tbody></table>
         <p>${under} of ${g.coldLaunchMs.length} under the ${(g.coldBudgetMs / 1000).toFixed(1)} s budget, after clearing app data.</p></div>
-      <div><h3>Interaction</h3><div class="mini">${mini.map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("")}</div><p>Not run yet: ${g.notRun.map(esc).join(", ")}.</p></div>
+      <div><h3>Interaction</h3><div class="mini">${mini.map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("")}</div><p>Panel updates are coalesced, so rendered-frame lag wasn’t measured. Not run yet: ${g.notRun.map(esc).join(", ")}.</p></div>
     </div>
   </section>`;
 }
@@ -442,7 +472,7 @@ function footer(d) {
     <div><div class="k">Licence</div><div class="v">${esc(p.name)} · ${esc(p.licence)}</div></div>
     <div class="c-tools"><div class="k">Built and checked with</div><div class="v">${[p.kicad, p.sdk, p.emulator, p.model].map(esc).join(" · ")}</div></div>
     <div class="c-boards"><div class="k">Third-party boards</div><ul>${d.boards.map((b) => `<li>${b.sourceUrl ? `<a href="${esc(b.sourceUrl)}" rel="noopener">${esc(b.name)}</a>` : `<span>${esc(b.name)}</span>`}<em>${esc(b.author)} · ${esc(b.licence)}</em></li>`).join("")}</ul></div>
-    <div class="c-sha"><div class="k">APK sha256</div><div class="v mono">${esc(d.gateA.apkSha)}</div></div>
+    <div class="c-sha"><div class="k">APK sha256</div><div class="v mono">${esc(d.install.apkSha256)}</div><a class="repo" href="${esc(p.repo)}">${esc(repoName(p.repo))}</a></div>
   </footer>`;
 }
 

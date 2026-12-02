@@ -1,7 +1,10 @@
 {
   "kicad_version": "8.0.9",
+  "matching": "KiCad item UUIDs first; type, severity, description and item positions (0.001 mm) for any finding left over",
   "baseline": {
     "violations": 64,
+    "warnings": 64,
+    "errors": 0,
     "unconnected": 0,
     "by_type": {
       "lib_footprint_issues": 64
@@ -9,12 +12,21 @@
   },
   "candidate": {
     "violations": 64,
+    "warnings": 64,
+    "errors": 0,
     "unconnected": 0,
     "by_type": {
       "lib_footprint_issues": 64
     }
   },
+  "totals": {
+    "new_findings": 0,
+    "resolved_findings": 0,
+    "new_unconnected": 0,
+    "resolved_unconnected": 0
+  },
   "new_findings": [],
   "resolved_findings": [],
-  "new_unconnected": []
+  "new_unconnected": [],
+  "resolved_unconnected": []
 }

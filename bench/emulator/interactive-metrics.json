@@ -1,0 +1,29 @@
+{
+  "runSeconds": 62,
+  "moveEvents": 166,
+  "inputToTransformP95Ms": 6.7,
+  "inputToNextFrameP95Ms": 16.2,
+  "inputSamples": 166,
+  "fpsMedian": 60,
+  "frames": 3625,
+  "thermalUpdateP95Ms": 104,
+  "thermalEdits": 55,
+  "bars": {
+    "inputToTransformP95": {
+      "limitMs": 16.7,
+      "pass": true
+    },
+    "inputToNextFrameP95": {
+      "limitMs": 16.7,
+      "pass": true
+    },
+    "fpsMedian": {
+      "min": 50,
+      "pass": true
+    },
+    "thermalP95": {
+      "limitMs": 250,
+      "pass": true
+    }
+  }
+}

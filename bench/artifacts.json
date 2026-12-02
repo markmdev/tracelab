@@ -1,0 +1,1376 @@
+{
+  "boards": [
+    {
+      "id": "esp32-fc-rev2",
+      "title": "ESP32 Flight Controller Rev 2",
+      "kind": "4-layer drone flight controller · MP1584 buck · ESP32 RF",
+      "provenance": {
+        "author": "Shazmeen Siddiqui",
+        "licence": "MIT",
+        "repo": "https://github.com/shazmeenShz/ESP32-Flight-Controller",
+        "commit": "d6dfbbb90a5bd5004c119a9a1ffc37b7ca904f28",
+        "path": "Rev2/KiCad/flight_controller_rev2.kicad_pcb"
+      },
+      "upstream": {
+        "sha256": "3037e55623d61e58d3b73a73d017a89485bbea39819eb76cae2fa8c66919d090",
+        "version": "20240108",
+        "counts": {
+          "footprints": 65,
+          "segments": 993,
+          "vias": 45,
+          "copperLayers": 4,
+          "copperLayerNames": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "zones": 2,
+          "arcs": 0,
+          "nets": 88
+        },
+        "noOpExportByteIdentical": true
+      },
+      "working": {
+        "path": "boards/esp32-fc-rev2/derived/cosmetic/flight_controller_rev2.kicad_pcb",
+        "removed": [
+          "G***"
+        ],
+        "sha256": "6243d822dcfefebdd4d72b209324554e213af686fbbf760f1320818aafb4b01d",
+        "counts": {
+          "footprints": 64,
+          "segments": 993,
+          "vias": 45,
+          "copperLayers": 4,
+          "copperLayerNames": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "zones": 2,
+          "arcs": 0,
+          "nets": 88
+        },
+        "layers": [
+          {
+            "layer": "F.Cu",
+            "segments": 848,
+            "zones": 1,
+            "nets": 50
+          },
+          {
+            "layer": "In1.Cu",
+            "segments": 0,
+            "zones": 0,
+            "nets": 0
+          },
+          {
+            "layer": "In2.Cu",
+            "segments": 0,
+            "zones": 0,
+            "nets": 0
+          },
+          {
+            "layer": "B.Cu",
+            "segments": 145,
+            "zones": 1,
+            "nets": 18
+          }
+        ]
+      },
+      "editable": {
+        "ref": "C3",
+        "label": "C3 100 µF",
+        "package": "aluminium electrolytic, body Ø6.3 mm, height 5.8 mm (+0.30 mm assumed tolerance)"
+      },
+      "variants": [
+        {
+          "variant": "A",
+          "label": "Lid A · rib at y 93.0",
+          "planted": {
+            "status": "CLASH",
+            "nominalMarginMm": -1.2,
+            "worstCaseMarginMm": -1.86,
+            "planGapMm": -1.775
+          },
+          "plantedNominalMarginMm": -1.2,
+          "plantedWorstCaseMarginMm": -1.86,
+          "startPose": {
+            "x": 207.575,
+            "y": 90.625,
+            "rotation": 0
+          },
+          "baselinePose": {
+            "x": 208.1,
+            "y": 88.3,
+            "rotation": 0
+          },
+          "repairedFit": {
+            "status": "CLEAR",
+            "worstCaseMarginMm": 6.04,
+            "nominalMarginMm": 6.7,
+            "planGapMm": 0.55,
+            "governing": "lid plate 1"
+          },
+          "baselineSearch": {
+            "posesInBounds": 3782,
+            "fullEvaluations": 1,
+            "millis": 1306.37
+          },
+          "checks": [
+            {
+              "id": "FIT",
+              "pass": true,
+              "measured": "worst-case closure margin +6.04 mm (nominal +6.70 mm, needs ≥ +0.30)",
+              "details": [
+                "governing feature: lid plate 1",
+                "lateral gap to rib 0.550 mm (the body leaves the rib's shadow only when this exceeds 0.45 mm)",
+                "status: Clear"
+              ]
+            },
+            {
+              "id": "COPPER",
+              "pass": true,
+              "measured": "2 pads rerouted, 8 new segments, 0 dangling ends, 0 clearance violations",
+              "details": []
+            },
+            {
+              "id": "RULES",
+              "pass": true,
+              "measured": "0 courtyard overlaps, 0 silkscreen-over-pad conflicts, antenna keep-out clear",
+              "details": []
+            },
+            {
+              "id": "LOOP",
+              "pass": true,
+              "measured": "L1→C3 routed 21.85 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes",
+              "details": []
+            }
+          ],
+          "rerouted": {
+            "pads": 2,
+            "zonePads": [],
+            "routes": [
+              {
+                "pad": "C3.1",
+                "net": "+5V",
+                "layer": "F.Cu",
+                "widthMm": 0.6,
+                "anchor": [
+                  200.258,
+                  95.4048
+                ],
+                "anchorKind": "vertex 1 of branch",
+                "oldLengthMm": 19.3031,
+                "newLengthMm": 9.302,
+                "points": [
+                  [
+                    205.563,
+                    88.3
+                  ],
+                  [
+                    205.563,
+                    90.1003
+                  ],
+                  [
+                    200.258,
+                    95.4048
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.2",
+                "net": "GND",
+                "layer": "F.Cu",
+                "widthMm": 0.2,
+                "anchor": [
+                  201.255,
+                  98.47
+                ],
+                "anchorKind": "C16.2",
+                "oldLengthMm": 12.1065,
+                "newLengthMm": 14.0564,
+                "points": [
+                  [
+                    210.638,
+                    88.3
+                  ],
+                  [
+                    201.255,
+                    97.6825
+                  ],
+                  [
+                    201.255,
+                    98.47
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.2",
+                "net": "GND",
+                "layer": "F.Cu",
+                "widthMm": 0.2,
+                "anchor": [
+                  203.85,
+                  83.7
+                ],
+                "anchorKind": "tee on track",
+                "oldLengthMm": 8.85651,
+                "newLengthMm": 8.69338,
+                "points": [
+                  [
+                    210.638,
+                    88.3
+                  ],
+                  [
+                    206.038,
+                    83.7
+                  ],
+                  [
+                    203.85,
+                    83.7
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.1",
+                "net": "+5V",
+                "layer": "F.Cu",
+                "widthMm": 0.6,
+                "anchor": [
+                  199.692,
+                  84.37
+                ],
+                "anchorKind": "tee on track",
+                "oldLengthMm": 8.46947,
+                "newLengthMm": 7.49836,
+                "points": [
+                  [
+                    205.563,
+                    88.3
+                  ],
+                  [
+                    201.633,
+                    84.37
+                  ],
+                  [
+                    199.692,
+                    84.37
+                  ]
+                ]
+              }
+            ],
+            "removedSegments": 12,
+            "addedSegments": 8
+          },
+          "repairedExport": {
+            "path": "boards/esp32-fc-rev2/derived/repaired-lid-a/flight_controller_rev2.kicad_pcb",
+            "sha256": "e09a18d9746679af36b6dc781824a9da1812b4e5fa7f6b0b34f4d18863a2d9a3",
+            "reparsedFitStatus": "CLEAR",
+            "reparsedWorstCaseMarginMm": 6.04,
+            "touchedNetPartitionsPreserved": true,
+            "touchedNetDanglingEnds": 0,
+            "newlyIsolatedPads": [],
+            "untouchedRecordsByteIdentical": true
+          },
+          "negativeControl": {
+            "path": "boards/esp32-fc-rev2/derived/negative-control-lid-a/flight_controller_rev2.kicad_pcb",
+            "breaks": "repaired export with the rerouted copper to C3.1 left out",
+            "droppedPad": "C3.1",
+            "sha256": "f47cfb8a301a5e0d36b01b18efd0102101a93efff634c4dd68e49330502fe99d",
+            "touchedNetPartitionsPreserved": false,
+            "touchedNetDanglingEnds": 1,
+            "newlyIsolatedPads": [
+              "C3.1"
+            ]
+          }
+        },
+        {
+          "variant": "B",
+          "label": "Lid B · wide rib at y 92.0",
+          "planted": {
+            "status": "CLASH",
+            "nominalMarginMm": -1.4,
+            "worstCaseMarginMm": -2.06,
+            "planGapMm": -3.275
+          },
+          "plantedNominalMarginMm": -1.4,
+          "plantedWorstCaseMarginMm": -2.06,
+          "startPose": {
+            "x": 207.575,
+            "y": 90.625,
+            "rotation": 0
+          },
+          "baselinePose": {
+            "x": 208.1,
+            "y": 86.8,
+            "rotation": 0
+          },
+          "repairedFit": {
+            "status": "CLEAR",
+            "worstCaseMarginMm": 6.04,
+            "nominalMarginMm": 6.7,
+            "planGapMm": 0.55,
+            "governing": "lid plate 1"
+          },
+          "baselineSearch": {
+            "posesInBounds": 3782,
+            "fullEvaluations": 1,
+            "millis": 989.547
+          },
+          "checks": [
+            {
+              "id": "FIT",
+              "pass": true,
+              "measured": "worst-case closure margin +6.04 mm (nominal +6.70 mm, needs ≥ +0.30)",
+              "details": [
+                "governing feature: lid plate 1",
+                "lateral gap to rib 0.550 mm (the body leaves the rib's shadow only when this exceeds 0.45 mm)",
+                "status: Clear"
+              ]
+            },
+            {
+              "id": "COPPER",
+              "pass": true,
+              "measured": "2 pads rerouted, 8 new segments, 0 dangling ends, 0 clearance violations",
+              "details": []
+            },
+            {
+              "id": "RULES",
+              "pass": true,
+              "measured": "0 courtyard overlaps, 0 silkscreen-over-pad conflicts, antenna keep-out clear",
+              "details": []
+            },
+            {
+              "id": "LOOP",
+              "pass": true,
+              "measured": "L1→C3 routed 23.35 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes",
+              "details": []
+            }
+          ],
+          "rerouted": {
+            "pads": 2,
+            "zonePads": [],
+            "routes": [
+              {
+                "pad": "C3.1",
+                "net": "+5V",
+                "layer": "F.Cu",
+                "widthMm": 0.6,
+                "anchor": [
+                  200.258,
+                  95.4048
+                ],
+                "anchorKind": "vertex 1 of branch",
+                "oldLengthMm": 19.3031,
+                "newLengthMm": 10.802,
+                "points": [
+                  [
+                    205.563,
+                    86.8
+                  ],
+                  [
+                    205.563,
+                    90.1003
+                  ],
+                  [
+                    200.258,
+                    95.4048
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.2",
+                "net": "GND",
+                "layer": "F.Cu",
+                "widthMm": 0.2,
+                "anchor": [
+                  201.255,
+                  98.47
+                ],
+                "anchorKind": "C16.2",
+                "oldLengthMm": 12.1065,
+                "newLengthMm": 15.5564,
+                "points": [
+                  [
+                    210.638,
+                    86.8
+                  ],
+                  [
+                    201.255,
+                    96.1825
+                  ],
+                  [
+                    201.255,
+                    98.47
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.2",
+                "net": "GND",
+                "layer": "F.Cu",
+                "widthMm": 0.2,
+                "anchor": [
+                  203.85,
+                  83.7
+                ],
+                "anchorKind": "tee on track",
+                "oldLengthMm": 8.85651,
+                "newLengthMm": 8.07206,
+                "points": [
+                  [
+                    210.638,
+                    86.8
+                  ],
+                  [
+                    207.538,
+                    83.7
+                  ],
+                  [
+                    203.85,
+                    83.7
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.1",
+                "net": "+5V",
+                "layer": "F.Cu",
+                "widthMm": 0.6,
+                "anchor": [
+                  199.692,
+                  84.37
+                ],
+                "anchorKind": "tee on track",
+                "oldLengthMm": 8.46947,
+                "newLengthMm": 6.87704,
+                "points": [
+                  [
+                    205.563,
+                    86.8
+                  ],
+                  [
+                    202.122,
+                    86.8
+                  ],
+                  [
+                    199.692,
+                    84.37
+                  ]
+                ]
+              }
+            ],
+            "removedSegments": 12,
+            "addedSegments": 8
+          },
+          "repairedExport": {
+            "path": "boards/esp32-fc-rev2/derived/repaired-lid-b/flight_controller_rev2.kicad_pcb",
+            "sha256": "d1957c46bb0ad54914123bd7ccfd7023180f64b0cf1c2730025320ece103ffba",
+            "reparsedFitStatus": "CLEAR",
+            "reparsedWorstCaseMarginMm": 6.04,
+            "touchedNetPartitionsPreserved": true,
+            "touchedNetDanglingEnds": 0,
+            "newlyIsolatedPads": [],
+            "untouchedRecordsByteIdentical": true
+          },
+          "negativeControl": {
+            "path": "boards/esp32-fc-rev2/derived/negative-control-lid-b/flight_controller_rev2.kicad_pcb",
+            "breaks": "repaired export with the rerouted copper to C3.1 left out",
+            "droppedPad": "C3.1",
+            "sha256": "7891e1ff35d20e39b1208c87e5ed826e4206151d171d1622b47aa28e904397ea",
+            "touchedNetPartitionsPreserved": false,
+            "touchedNetDanglingEnds": 1,
+            "newlyIsolatedPads": [
+              "C3.1"
+            ]
+          }
+        }
+      ],
+      "thermal": {
+        "grid": "64x64x4",
+        "cellMm": [
+          1.05508,
+          0.836328
+        ],
+        "unit": "A",
+        "steps": [
+          0.5,
+          1,
+          1.5
+        ],
+        "cases": [
+          {
+            "id": "LC-0.5A",
+            "label": "Example load: 12 V in, 5 V at 0.5 A, 3.3 V at 0.30 A",
+            "inputW": 1.24691,
+            "peakRiseC": 36.717,
+            "iterations": 22,
+            "relativeResidual": 6.91573e-07,
+            "powerImbalance": 3.62718e-10,
+            "losses": [
+              {
+                "ref": "U6",
+                "watts": 0.184659,
+                "basis": "Remainder of an assumed 88 % buck efficiency at 0.5 A"
+              },
+              {
+                "ref": "D5",
+                "watts": 0.13125,
+                "basis": "Schottky 0.45 V × 0.5 A × (1 − D), D = 5/12, assumed"
+              },
+              {
+                "ref": "L1",
+                "watts": 0.025,
+                "basis": "22 µH DCR 0.10 Ω × I², assumed"
+              },
+              {
+                "ref": "U2",
+                "watts": 0.51,
+                "basis": "AMS1117 linear drop (5.0 − 3.3 V) × 0.30 A"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.396,
+                "basis": "ESP32 module average 120 mA at 3.3 V, assumed"
+              }
+            ]
+          },
+          {
+            "id": "LC-1.0A",
+            "label": "Example load: 12 V in, 5 V at 1.0 A, 3.3 V at 0.30 A",
+            "inputW": 1.58782,
+            "peakRiseC": 45.3271,
+            "iterations": 22,
+            "relativeResidual": 6.81492e-07,
+            "powerImbalance": 1.01767e-10,
+            "losses": [
+              {
+                "ref": "U6",
+                "watts": 0.319318,
+                "basis": "Remainder of an assumed 88 % buck efficiency at 1.0 A"
+              },
+              {
+                "ref": "D5",
+                "watts": 0.2625,
+                "basis": "Schottky 0.45 V × 1.0 A × (1 − D), D = 5/12, assumed"
+              },
+              {
+                "ref": "L1",
+                "watts": 0.1,
+                "basis": "22 µH DCR 0.10 Ω × I², assumed"
+              },
+              {
+                "ref": "U2",
+                "watts": 0.51,
+                "basis": "AMS1117 linear drop (5.0 − 3.3 V) × 0.30 A"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.396,
+                "basis": "ESP32 module average 120 mA at 3.3 V, assumed"
+              }
+            ]
+          },
+          {
+            "id": "LC-1.5A",
+            "label": "Example load: 12 V in, 5 V at 1.5 A, 3.3 V at 0.30 A",
+            "inputW": 1.92873,
+            "peakRiseC": 60.4375,
+            "iterations": 22,
+            "relativeResidual": 5.93718e-07,
+            "powerImbalance": 2.04998e-10,
+            "losses": [
+              {
+                "ref": "U6",
+                "watts": 0.403977,
+                "basis": "Remainder of an assumed 88 % buck efficiency at 1.5 A"
+              },
+              {
+                "ref": "D5",
+                "watts": 0.39375,
+                "basis": "Schottky 0.45 V × 1.5 A × (1 − D), D = 5/12, assumed"
+              },
+              {
+                "ref": "L1",
+                "watts": 0.225,
+                "basis": "22 µH DCR 0.10 Ω × I², assumed"
+              },
+              {
+                "ref": "U2",
+                "watts": 0.51,
+                "basis": "AMS1117 linear drop (5.0 − 3.3 V) × 0.30 A"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.396,
+                "basis": "ESP32 module average 120 mA at 3.3 V, assumed"
+              }
+            ]
+          }
+        ],
+        "benchmark": {
+          "runs": 40,
+          "warmStarted": true,
+          "p50Ms": 7.25183,
+          "p95Ms": 8.51692,
+          "maxMs": 8.87033,
+          "allConverged": true,
+          "csv": "thermal-benchmark-esp32-fc-rev2.csv"
+        },
+        "assumptions": {
+          "ambientC": 25,
+          "hTopWm2K": 10,
+          "hBottomWm2K": 10,
+          "kCopper": 385,
+          "kFr4InPlane": 0.8,
+          "kFr4Through": 0.3,
+          "platingMm": 0.025,
+          "edges": "insulated",
+          "excluded": "airflow, radiation, transients, junction temperatures, enclosure heatsinking"
+        }
+      }
+    },
+    {
+      "id": "pico-ice",
+      "title": "pico-ice Rev 3",
+      "kind": "4-layer iCE40 FPGA + RP2040 stick · populated In1/In2",
+      "provenance": {
+        "author": "tinyVision.ai",
+        "licence": "MIT",
+        "repo": "https://github.com/tinyvision-ai-inc/pico-ice",
+        "commit": "00e13360969d01fbb9663e4ea17f723c1a8e8400",
+        "path": "Board/Rev3/pico-ice.kicad_pcb"
+      },
+      "upstream": {
+        "sha256": "71471afa7c6aea83338bfd1e36d463f3a8efba5c6cce07795d70bea1a53675b8",
+        "version": "20240108",
+        "counts": {
+          "footprints": 101,
+          "segments": 1689,
+          "vias": 189,
+          "copperLayers": 4,
+          "copperLayerNames": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "zones": 9,
+          "arcs": 0,
+          "nets": 98
+        },
+        "noOpExportByteIdentical": true
+      },
+      "working": {
+        "path": "boards/pico-ice/upstream/pico-ice.kicad_pcb",
+        "removed": [],
+        "sha256": "71471afa7c6aea83338bfd1e36d463f3a8efba5c6cce07795d70bea1a53675b8",
+        "counts": {
+          "footprints": 101,
+          "segments": 1689,
+          "vias": 189,
+          "copperLayers": 4,
+          "copperLayerNames": [
+            "F.Cu",
+            "In1.Cu",
+            "In2.Cu",
+            "B.Cu"
+          ],
+          "zones": 9,
+          "arcs": 0,
+          "nets": 98
+        },
+        "layers": [
+          {
+            "layer": "F.Cu",
+            "segments": 787,
+            "zones": 4,
+            "nets": 91
+          },
+          {
+            "layer": "In1.Cu",
+            "segments": 11,
+            "zones": 1,
+            "nets": 2
+          },
+          {
+            "layer": "In2.Cu",
+            "segments": 273,
+            "zones": 3,
+            "nets": 26
+          },
+          {
+            "layer": "B.Cu",
+            "segments": 618,
+            "zones": 1,
+            "nets": 60
+          }
+        ]
+      },
+      "editable": {
+        "ref": "R25",
+        "label": "R25 27 Ω",
+        "package": "0402 chip resistor in the FPGA CDONE line, body 1.0 × 0.5 mm, height 0.55 mm"
+      },
+      "variants": [
+        {
+          "variant": "A",
+          "label": "Slim lid · EMI fence at x 76.8",
+          "planted": {
+            "status": "CLASH",
+            "nominalMarginMm": -0.4,
+            "worstCaseMarginMm": -0.81,
+            "planGapMm": 0.166282
+          },
+          "plantedNominalMarginMm": -0.4,
+          "plantedWorstCaseMarginMm": -0.81,
+          "startPose": {
+            "x": 76.1087,
+            "y": 101.583,
+            "rotation": 0
+          },
+          "baselinePose": {
+            "x": 75.8,
+            "y": 101.7,
+            "rotation": 0
+          },
+          "repairedFit": {
+            "status": "CLEAR",
+            "worstCaseMarginMm": 3.04,
+            "nominalMarginMm": 3.45,
+            "planGapMm": 0.475,
+            "governing": "lid plate 4"
+          },
+          "baselineSearch": {
+            "posesInBounds": 1050,
+            "fullEvaluations": 5,
+            "millis": 1544.67
+          },
+          "checks": [
+            {
+              "id": "FIT",
+              "pass": true,
+              "measured": "worst-case closure margin +3.04 mm (nominal +3.45 mm, needs ≥ +0.30)",
+              "details": [
+                "governing feature: lid plate 4",
+                "lateral gap to rib 0.475 mm (the body leaves the rib's shadow only when this exceeds 0.45 mm)",
+                "status: Clear"
+              ]
+            },
+            {
+              "id": "COPPER",
+              "pass": true,
+              "measured": "2 pads rerouted, 5 new segments, 0 dangling ends, 0 clearance violations",
+              "details": []
+            },
+            {
+              "id": "RULES",
+              "pass": true,
+              "measured": "0 courtyard overlaps, 0 silkscreen-over-pad conflicts, no RF module on this board",
+              "details": []
+            },
+            {
+              "id": "LOOP",
+              "pass": true,
+              "measured": "R25→U6 routed 7.90 mm (baseline 8.27, allowance +4.0); USB power-path copper unchanged: yes",
+              "details": []
+            }
+          ],
+          "rerouted": {
+            "pads": 2,
+            "zonePads": [],
+            "routes": [
+              {
+                "pad": "R25.1",
+                "net": "/ICE_DONE",
+                "layer": "F.Cu",
+                "widthMm": 0.1524,
+                "anchor": [
+                  72.0955,
+                  101.862
+                ],
+                "anchorKind": "via 63fb52e7",
+                "oldLengthMm": 3.91352,
+                "newLengthMm": 3.54156,
+                "points": [
+                  [
+                    75.29,
+                    101.7
+                  ],
+                  [
+                    74.79,
+                    102.2
+                  ],
+                  [
+                    72.4334,
+                    102.2
+                  ],
+                  [
+                    72.0955,
+                    101.862
+                  ]
+                ]
+              },
+              {
+                "pad": "R25.2",
+                "net": "/ICE_DONE_ADC0",
+                "layer": "F.Cu",
+                "widthMm": 0.1524,
+                "anchor": [
+                  77.4973,
+                  100.779
+                ],
+                "anchorKind": "via e5ee749b",
+                "oldLengthMm": 1.4937,
+                "newLengthMm": 1.5688,
+                "points": [
+                  [
+                    76.31,
+                    101.7
+                  ],
+                  [
+                    77.2309,
+                    100.779
+                  ],
+                  [
+                    77.4973,
+                    100.779
+                  ]
+                ]
+              }
+            ],
+            "removedSegments": 8,
+            "addedSegments": 5
+          },
+          "repairedExport": {
+            "path": "boards/pico-ice/derived/repaired-lid-a/pico-ice.kicad_pcb",
+            "sha256": "9af12ee6414f5977c2d069940b3835637ff9bd32e5a373c64a65832d393a3d09",
+            "reparsedFitStatus": "CLEAR",
+            "reparsedWorstCaseMarginMm": 3.04,
+            "touchedNetPartitionsPreserved": true,
+            "touchedNetDanglingEnds": 0,
+            "newlyIsolatedPads": [],
+            "untouchedRecordsByteIdentical": true
+          },
+          "negativeControl": {
+            "path": "boards/pico-ice/derived/negative-control-lid-a/pico-ice.kicad_pcb",
+            "breaks": "repaired export with the rerouted copper to R25.1 left out",
+            "droppedPad": "R25.1",
+            "sha256": "4424987ee845e5c4ac3c075fc442a170e205f672df2ddf0b81f0293d60460eb5",
+            "touchedNetPartitionsPreserved": false,
+            "touchedNetDanglingEnds": 0,
+            "newlyIsolatedPads": [
+              "R25.1"
+            ]
+          }
+        }
+      ],
+      "thermal": {
+        "grid": "64x64x4",
+        "cellMm": [
+          0.357187,
+          0.9525
+        ],
+        "unit": "A",
+        "steps": [
+          0.1,
+          0.2,
+          0.3
+        ],
+        "cases": [
+          {
+            "id": "USB-100.0mA",
+            "label": "Example load: USB 5 V, 100.0 mA through PTC1 and D5",
+            "inputW": 0.4465,
+            "peakRiseC": 24.26,
+            "iterations": 44,
+            "relativeResidual": 6.41468e-07,
+            "powerImbalance": 3.51036e-10,
+            "losses": [
+              {
+                "ref": "PTC1",
+                "watts": 0.005,
+                "basis": "Polyfuse MF-FSMF035X, 0.5 Ω × I², assumed"
+              },
+              {
+                "ref": "D5",
+                "watts": 0.035,
+                "basis": "Schottky 1N5819WS 0.35 V × I, assumed"
+              },
+              {
+                "ref": "U4",
+                "watts": 0.108,
+                "basis": "3.3 V LDO NCP115, (4.65 − 3.3 V) × 80 % of I, assumed"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.114,
+                "basis": "1.2 V LDO NCP115, 30 mA FPGA core, assumed"
+              },
+              {
+                "ref": "U6",
+                "watts": 0.102,
+                "basis": "iCE40UP5K core 30 mA + I/O 20 % of I, assumed"
+              },
+              {
+                "ref": "U3",
+                "watts": 0.0825,
+                "basis": "RP2040 at 25 mA, assumed"
+              }
+            ]
+          },
+          {
+            "id": "USB-200.0mA",
+            "label": "Example load: USB 5 V, 200.0 mA through PTC1 and D5",
+            "inputW": 0.6705,
+            "peakRiseC": 38.3916,
+            "iterations": 44,
+            "relativeResidual": 6.92540e-07,
+            "powerImbalance": 3.80611e-10,
+            "losses": [
+              {
+                "ref": "PTC1",
+                "watts": 0.02,
+                "basis": "Polyfuse MF-FSMF035X, 0.5 Ω × I², assumed"
+              },
+              {
+                "ref": "D5",
+                "watts": 0.07,
+                "basis": "Schottky 1N5819WS 0.35 V × I, assumed"
+              },
+              {
+                "ref": "U4",
+                "watts": 0.216,
+                "basis": "3.3 V LDO NCP115, (4.65 − 3.3 V) × 80 % of I, assumed"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.114,
+                "basis": "1.2 V LDO NCP115, 30 mA FPGA core, assumed"
+              },
+              {
+                "ref": "U6",
+                "watts": 0.168,
+                "basis": "iCE40UP5K core 30 mA + I/O 20 % of I, assumed"
+              },
+              {
+                "ref": "U3",
+                "watts": 0.0825,
+                "basis": "RP2040 at 25 mA, assumed"
+              }
+            ]
+          },
+          {
+            "id": "USB-300.0mA",
+            "label": "Example load: USB 5 V, 300.0 mA through PTC1 and D5",
+            "inputW": 0.9045,
+            "peakRiseC": 53.1457,
+            "iterations": 44,
+            "relativeResidual": 7.44560e-07,
+            "powerImbalance": 4.44393e-10,
+            "losses": [
+              {
+                "ref": "PTC1",
+                "watts": 0.045,
+                "basis": "Polyfuse MF-FSMF035X, 0.5 Ω × I², assumed"
+              },
+              {
+                "ref": "D5",
+                "watts": 0.105,
+                "basis": "Schottky 1N5819WS 0.35 V × I, assumed"
+              },
+              {
+                "ref": "U4",
+                "watts": 0.324,
+                "basis": "3.3 V LDO NCP115, (4.65 − 3.3 V) × 80 % of I, assumed"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.114,
+                "basis": "1.2 V LDO NCP115, 30 mA FPGA core, assumed"
+              },
+              {
+                "ref": "U6",
+                "watts": 0.234,
+                "basis": "iCE40UP5K core 30 mA + I/O 20 % of I, assumed"
+              },
+              {
+                "ref": "U3",
+                "watts": 0.0825,
+                "basis": "RP2040 at 25 mA, assumed"
+              }
+            ]
+          }
+        ],
+        "benchmark": {
+          "runs": 40,
+          "warmStarted": true,
+          "p50Ms": 16.482,
+          "p95Ms": 21.9769,
+          "maxMs": 23.894,
+          "allConverged": true,
+          "csv": "thermal-benchmark-pico-ice.csv"
+        },
+        "assumptions": {
+          "ambientC": 25,
+          "hTopWm2K": 10,
+          "hBottomWm2K": 10,
+          "kCopper": 385,
+          "kFr4InPlane": 0.8,
+          "kFr4Through": 0.3,
+          "platingMm": 0.025,
+          "edges": "insulated",
+          "excluded": "airflow, radiation, transients, junction temperatures, enclosure heatsinking"
+        }
+      }
+    },
+    {
+      "id": "ws2812-controller",
+      "title": "WS2812 Wi-Fi LED Controller",
+      "kind": "2-layer ESP-12F RF + 5 V LED power board",
+      "provenance": {
+        "author": "Matthias Kleine",
+        "licence": "MIT",
+        "repo": "https://github.com/klein0r/pcb-ws2812-wifi-controller",
+        "commit": "becf48ba00bd2d265ff2fd53a1c020a8aa84677a",
+        "path": "WS2812Controller.kicad_pcb"
+      },
+      "upstream": {
+        "sha256": "31d6cbbaee22e63e6eb2d76a59b484ae7100193ba779c24e3d5b0503fa294366",
+        "version": "20240108",
+        "counts": {
+          "footprints": 22,
+          "segments": 107,
+          "vias": 10,
+          "copperLayers": 2,
+          "copperLayerNames": [
+            "F.Cu",
+            "B.Cu"
+          ],
+          "zones": 2,
+          "arcs": 0,
+          "nets": 33
+        },
+        "noOpExportByteIdentical": true
+      },
+      "working": {
+        "path": "boards/ws2812-controller/upstream/WS2812Controller.kicad_pcb",
+        "removed": [],
+        "sha256": "31d6cbbaee22e63e6eb2d76a59b484ae7100193ba779c24e3d5b0503fa294366",
+        "counts": {
+          "footprints": 22,
+          "segments": 107,
+          "vias": 10,
+          "copperLayers": 2,
+          "copperLayerNames": [
+            "F.Cu",
+            "B.Cu"
+          ],
+          "zones": 2,
+          "arcs": 0,
+          "nets": 33
+        },
+        "layers": [
+          {
+            "layer": "F.Cu",
+            "segments": 91,
+            "zones": 1,
+            "nets": 14
+          },
+          {
+            "layer": "B.Cu",
+            "segments": 16,
+            "zones": 1,
+            "nets": 5
+          }
+        ]
+      },
+      "editable": {
+        "ref": "C3",
+        "label": "C3 1000 µF",
+        "package": "radial electrolytic, body Ø8 mm, height 11.5 mm assumed (8 × 11.5 mm can)"
+      },
+      "variants": [
+        {
+          "variant": "A",
+          "label": "Lid A · edge rib at y 71.0",
+          "planted": {
+            "status": "CLASH",
+            "nominalMarginMm": -1.5,
+            "worstCaseMarginMm": -2.36,
+            "planGapMm": -0.13
+          },
+          "plantedNominalMarginMm": -1.5,
+          "plantedWorstCaseMarginMm": -2.36,
+          "startPose": {
+            "x": 122.53,
+            "y": 77.47,
+            "rotation": 90
+          },
+          "baselinePose": {
+            "x": 122.5,
+            "y": 78.1,
+            "rotation": 90
+          },
+          "repairedFit": {
+            "status": "CLEAR",
+            "worstCaseMarginMm": 3.64,
+            "nominalMarginMm": 4.5,
+            "planGapMm": 0.5,
+            "governing": "lid plate 0"
+          },
+          "baselineSearch": {
+            "posesInBounds": 6222,
+            "fullEvaluations": 1,
+            "millis": 131.719
+          },
+          "checks": [
+            {
+              "id": "FIT",
+              "pass": true,
+              "measured": "worst-case closure margin +3.64 mm (nominal +4.50 mm, needs ≥ +0.30)",
+              "details": [
+                "governing feature: lid plate 0",
+                "lateral gap to rib 0.500 mm (the body leaves the rib's shadow only when this exceeds 0.45 mm)",
+                "status: Clear"
+              ]
+            },
+            {
+              "id": "COPPER",
+              "pass": true,
+              "measured": "1 pads rerouted, 4 new segments, 0 dangling ends, 0 clearance violations, 1 pads rejoin their pour on refill",
+              "details": []
+            },
+            {
+              "id": "RULES",
+              "pass": true,
+              "measured": "0 courtyard overlaps, 0 silkscreen-over-pad conflicts, antenna keep-out clear",
+              "details": []
+            },
+            {
+              "id": "LOOP",
+              "pass": true,
+              "measured": "F1→C3 routed 8.13 mm (baseline 8.79, allowance +8.0); 3.3 V rail copper unchanged: yes",
+              "details": []
+            }
+          ],
+          "rerouted": {
+            "pads": 1,
+            "zonePads": [
+              "C3.2"
+            ],
+            "routes": [
+              {
+                "pad": "C3.1",
+                "net": "+5V",
+                "layer": "F.Cu",
+                "widthMm": 1.5,
+                "anchor": [
+                  122.53,
+                  83.56
+                ],
+                "anchorKind": "tee on track",
+                "oldLengthMm": 6.09,
+                "newLengthMm": 5.47226,
+                "points": [
+                  [
+                    122.5,
+                    78.1
+                  ],
+                  [
+                    122.53,
+                    78.1296
+                  ],
+                  [
+                    122.53,
+                    83.56
+                  ]
+                ]
+              },
+              {
+                "pad": "C3.1",
+                "net": "+5V",
+                "layer": "B.Cu",
+                "widthMm": 1.5,
+                "anchor": [
+                  122.53,
+                  83.56
+                ],
+                "anchorKind": "tee on track",
+                "oldLengthMm": 6.09,
+                "newLengthMm": 5.47226,
+                "points": [
+                  [
+                    122.5,
+                    78.1
+                  ],
+                  [
+                    122.53,
+                    78.1296
+                  ],
+                  [
+                    122.53,
+                    83.56
+                  ]
+                ]
+              }
+            ],
+            "removedSegments": 2,
+            "addedSegments": 4
+          },
+          "repairedExport": {
+            "path": "boards/ws2812-controller/derived/repaired-lid-a/WS2812Controller.kicad_pcb",
+            "sha256": "e74528c9fd78af44d0f3732dbfb6820a46ad161529cc6234cd779f00ff731aae",
+            "reparsedFitStatus": "CLEAR",
+            "reparsedWorstCaseMarginMm": 3.64,
+            "touchedNetPartitionsPreserved": true,
+            "touchedNetDanglingEnds": 0,
+            "newlyIsolatedPads": [],
+            "untouchedRecordsByteIdentical": true
+          },
+          "negativeControl": {
+            "path": "boards/ws2812-controller/derived/negative-control-lid-a/WS2812Controller.kicad_pcb",
+            "breaks": "repaired export with the rerouted copper to C3.1 left out",
+            "droppedPad": "C3.1",
+            "sha256": "80436040bb350070dc270eab3a2a2f13b1c335f53615c510a48733a2ba4e11e8",
+            "touchedNetPartitionsPreserved": false,
+            "touchedNetDanglingEnds": 0,
+            "newlyIsolatedPads": [
+              "C3.1"
+            ]
+          }
+        }
+      ],
+      "thermal": {
+        "grid": "64x64x2",
+        "cellMm": [
+          0.771887,
+          0.558957
+        ],
+        "unit": "A",
+        "steps": [
+          1,
+          2,
+          3
+        ],
+        "cases": [
+          {
+            "id": "LED-1.0A",
+            "label": "Example load: 5 V LED strip at 1.0 A through F1",
+            "inputW": 0.5,
+            "peakRiseC": 27.4198,
+            "iterations": 24,
+            "relativeResidual": 9.03011e-07,
+            "powerImbalance": 2.52067e-10,
+            "losses": [
+              {
+                "ref": "F1",
+                "watts": 0.05,
+                "basis": "5 × 20 mm fuse, 0.05 Ω × I², assumed"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.136,
+                "basis": "AMS1117 (5.0 − 3.3 V) × 80 mA ESP-12F average, assumed"
+              },
+              {
+                "ref": "U2",
+                "watts": 0.264,
+                "basis": "ESP-12F average 80 mA at 3.3 V, assumed"
+              },
+              {
+                "ref": "U3",
+                "watts": 0.05,
+                "basis": "74AHCT125 at 10 mA, assumed"
+              }
+            ]
+          },
+          {
+            "id": "LED-2.0A",
+            "label": "Example load: 5 V LED strip at 2.0 A through F1",
+            "inputW": 0.65,
+            "peakRiseC": 30.9403,
+            "iterations": 23,
+            "relativeResidual": 5.90825e-07,
+            "powerImbalance": 1.36806e-09,
+            "losses": [
+              {
+                "ref": "F1",
+                "watts": 0.2,
+                "basis": "5 × 20 mm fuse, 0.05 Ω × I², assumed"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.136,
+                "basis": "AMS1117 (5.0 − 3.3 V) × 80 mA ESP-12F average, assumed"
+              },
+              {
+                "ref": "U2",
+                "watts": 0.264,
+                "basis": "ESP-12F average 80 mA at 3.3 V, assumed"
+              },
+              {
+                "ref": "U3",
+                "watts": 0.05,
+                "basis": "74AHCT125 at 10 mA, assumed"
+              }
+            ]
+          },
+          {
+            "id": "LED-3.0A",
+            "label": "Example load: 5 V LED strip at 3.0 A through F1",
+            "inputW": 0.9,
+            "peakRiseC": 50.7135,
+            "iterations": 23,
+            "relativeResidual": 4.83138e-07,
+            "powerImbalance": 1.05916e-09,
+            "losses": [
+              {
+                "ref": "F1",
+                "watts": 0.45,
+                "basis": "5 × 20 mm fuse, 0.05 Ω × I², assumed"
+              },
+              {
+                "ref": "U1",
+                "watts": 0.136,
+                "basis": "AMS1117 (5.0 − 3.3 V) × 80 mA ESP-12F average, assumed"
+              },
+              {
+                "ref": "U2",
+                "watts": 0.264,
+                "basis": "ESP-12F average 80 mA at 3.3 V, assumed"
+              },
+              {
+                "ref": "U3",
+                "watts": 0.05,
+                "basis": "74AHCT125 at 10 mA, assumed"
+              }
+            ]
+          }
+        ],
+        "benchmark": {
+          "runs": 40,
+          "warmStarted": true,
+          "p50Ms": 5.05004,
+          "p95Ms": 6.15729,
+          "maxMs": 6.31113,
+          "allConverged": true,
+          "csv": "thermal-benchmark-ws2812-controller.csv"
+        },
+        "assumptions": {
+          "ambientC": 25,
+          "hTopWm2K": 10,
+          "hBottomWm2K": 10,
+          "kCopper": 385,
+          "kFr4InPlane": 0.8,
+          "kFr4Through": 0.3,
+          "platingMm": 0.025,
+          "edges": "insulated",
+          "excluded": "airflow, radiation, transients, junction temperatures, enclosure heatsinking"
+        }
+      }
+    }
+  ]
+}

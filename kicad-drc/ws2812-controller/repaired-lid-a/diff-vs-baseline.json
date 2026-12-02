@@ -1,34 +1,46 @@
 {
   "kicad_version": "8.0.9",
+  "matching": "KiCad item UUIDs first; type, severity, description and item positions (0.001 mm) for any finding left over",
   "baseline": {
     "violations": 47,
+    "warnings": 38,
+    "errors": 9,
     "unconnected": 0,
     "by_type": {
+      "footprint_type_mismatch": 1,
+      "holes_co_located": 1,
+      "lib_footprint_issues": 22,
+      "silk_edge_clearance": 3,
       "silk_over_copper": 4,
       "solder_mask_bridge": 6,
       "starved_thermal": 2,
-      "text_height": 8,
-      "lib_footprint_issues": 22,
-      "holes_co_located": 1,
-      "footprint_type_mismatch": 1,
-      "silk_edge_clearance": 3
+      "text_height": 8
     }
   },
   "candidate": {
     "violations": 47,
+    "warnings": 38,
+    "errors": 9,
     "unconnected": 0,
     "by_type": {
+      "footprint_type_mismatch": 1,
+      "holes_co_located": 1,
+      "lib_footprint_issues": 22,
+      "silk_edge_clearance": 3,
       "silk_over_copper": 4,
       "solder_mask_bridge": 6,
       "starved_thermal": 2,
-      "text_height": 8,
-      "lib_footprint_issues": 22,
-      "holes_co_located": 1,
-      "footprint_type_mismatch": 1,
-      "silk_edge_clearance": 3
+      "text_height": 8
     }
+  },
+  "totals": {
+    "new_findings": 0,
+    "resolved_findings": 0,
+    "new_unconnected": 0,
+    "resolved_unconnected": 0
   },
   "new_findings": [],
   "resolved_findings": [],
-  "new_unconnected": []
+  "new_unconnected": [],
+  "resolved_unconnected": []
 }

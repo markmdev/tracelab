@@ -1,7 +1,10 @@
 {
   "kicad_version": "8.0.9",
+  "matching": "KiCad item UUIDs first; type, severity, description and item positions (0.001 mm) for any finding left over",
   "baseline": {
     "violations": 64,
+    "warnings": 64,
+    "errors": 0,
     "unconnected": 0,
     "by_type": {
       "lib_footprint_issues": 64
@@ -9,34 +12,60 @@
   },
   "candidate": {
     "violations": 67,
+    "warnings": 67,
+    "errors": 0,
     "unconnected": 2,
     "by_type": {
       "lib_footprint_issues": 64,
       "track_dangling": 3
     }
   },
+  "totals": {
+    "new_findings": 3,
+    "resolved_findings": 0,
+    "new_unconnected": 2,
+    "resolved_unconnected": 0
+  },
   "new_findings": [
     {
       "type": "track_dangling",
       "severity": "warning",
+      "description": "Track has unconnected end",
       "items": [
-        [
-          "Track [+5V] on F.Cu, length 0.9670 mm",
-          199.692,
-          84.37
-        ]
+        {
+          "description": "Track [+5V] on F.Cu, length 0.9670 mm",
+          "x": 199.692,
+          "y": 84.37,
+          "uuid": "0ce8b9e1-3b8c-4c80-9c34-dcad88e50a70"
+        }
       ],
-      "count": 2
+      "count": 1
     },
     {
       "type": "track_dangling",
       "severity": "warning",
+      "description": "Track has unconnected end",
       "items": [
-        [
-          "Track [+5V] on F.Cu, length 4.9180 mm",
-          195.34,
-          95.405
-        ]
+        {
+          "description": "Track [+5V] on F.Cu, length 0.9670 mm",
+          "x": 199.692,
+          "y": 84.37,
+          "uuid": "97688c98-975a-46c3-8dfb-ce9cc5382dd3"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "type": "track_dangling",
+      "severity": "warning",
+      "description": "Track has unconnected end",
+      "items": [
+        {
+          "description": "Track [+5V] on F.Cu, length 4.9180 mm",
+          "x": 195.34,
+          "y": 95.4048,
+          "uuid": "a108d401-efc8-4144-9e21-5818710077a9"
+        }
       ],
       "count": 1
     }
@@ -44,34 +73,45 @@
   "resolved_findings": [],
   "new_unconnected": [
     {
+      "type": "unconnected_items",
+      "severity": "error",
+      "description": "Missing connection between items",
       "items": [
-        [
-          "Pad 1 [+5V] of C19 on F.Cu",
-          201.175,
-          83.7
-        ],
-        [
-          "Pad 1 [+5V] of C3 on F.Cu",
-          205.562,
-          86.8
-        ]
+        {
+          "description": "Pad 1 [+5V] of C19 on F.Cu",
+          "x": 201.175,
+          "y": 83.7,
+          "uuid": "9629ff1d-c9b6-4f8e-8536-44dd97e5c446"
+        },
+        {
+          "description": "Pad 1 [+5V] of C3 on F.Cu",
+          "x": 205.5625,
+          "y": 86.8,
+          "uuid": "a53ed6af-0143-400c-98f8-433a64fe8cd3"
+        }
       ],
       "count": 1
     },
     {
+      "type": "unconnected_items",
+      "severity": "error",
+      "description": "Missing connection between items",
       "items": [
-        [
-          "Track [+5V] on F.Cu, length 4.9180 mm",
-          195.34,
-          95.405
-        ],
-        [
-          "Pad 1 [+5V] of C3 on F.Cu",
-          205.562,
-          86.8
-        ]
+        {
+          "description": "Track [+5V] on F.Cu, length 4.9180 mm",
+          "x": 195.34,
+          "y": 95.4048,
+          "uuid": "a108d401-efc8-4144-9e21-5818710077a9"
+        },
+        {
+          "description": "Pad 1 [+5V] of C3 on F.Cu",
+          "x": 205.5625,
+          "y": 86.8,
+          "uuid": "a53ed6af-0143-400c-98f8-433a64fe8cd3"
+        }
       ],
       "count": 1
     }
-  ]
+  ],
+  "resolved_unconnected": []
 }
