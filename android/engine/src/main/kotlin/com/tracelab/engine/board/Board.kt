@@ -168,13 +168,20 @@ class Zone(
 
 class StackLayer(val name: String, val type: String, val thicknessMm: Double)
 
-// WHY: boards saved without a (stackup) block use KiCad's built-in default: 35 µm copper, the rest split evenly between dielectrics.
-private fun defaultStackup(copper: List<String>, thickness: Double): List<StackLayer> {
-    val dielectric = (thickness - copper.size * Board.DEFAULT_COPPER_MM) / (copper.size - 1)
-    return copper.flatMapIndexed { i, name ->
+// WHY: boards saved without a (stackup) block use KiCad 8.0.9's BuildDefaultStackupList: 35 µm copper, 10 µm per enabled
+// solder mask, and the rest split evenly between dielectrics in whole nanometres.
+private fun defaultStackup(copper: List<String>, layers: Set<String>, thickness: Double): List<StackLayer> {
+    val masks = listOf("F.Mask" to "Top Solder Mask", "B.Mask" to "Bottom Solder Mask").filter { it.first in layers }
+    val remainingNm = nm(thickness) - copper.size * nm(Board.DEFAULT_COPPER_MM) - masks.size * nm(Board.DEFAULT_MASK_MM)
+    val dielectric = (remainingNm / maxOf(1, copper.size - 1)) / 1e6
+    val cores = copper.flatMapIndexed { i, name ->
         listOfNotNull(StackLayer(name, "copper", Board.DEFAULT_COPPER_MM), if (i < copper.size - 1) StackLayer("dielectric ${i + 1}", "core", dielectric) else null)
     }
+    fun mask(name: String) = masks.filter { it.first == name }.map { StackLayer(it.first, it.second, Board.DEFAULT_MASK_MM) }
+    return mask("F.Mask") + cores + mask("B.Mask")
 }
+
+private fun nm(mm: Double) = Math.round(mm * 1e6)
 
 class Board(val doc: SDocument) {
     val root: SList = doc.root
@@ -192,14 +199,13 @@ class Board(val doc: SDocument) {
     val stackup = ArrayList<StackLayer>()
 
     init {
-        copperLayers = root.list("layers")!!.children.filterIsInstance<SList>()
-            .filter { (it.string(1) ?: "").endsWith(".Cu") }
-            .map { it.string(1)!! }
+        val layerNames = root.list("layers")!!.children.filterIsInstance<SList>().mapNotNull { it.string(1) }
+        copperLayers = layerNames.filter { it.endsWith(".Cu") }
         nets = root.lists("net").associate { it.string(1)!!.toInt() to it.string(2)!! }
         root.list("setup")?.list("stackup")?.lists("layer")?.forEach { l ->
             stackup += StackLayer(l.string(1)!!, l.value("type") ?: "", l.doubleValue("thickness") ?: 0.0)
         }
-        if (stackup.isEmpty()) stackup += defaultStackup(copperLayers, thickness)
+        if (stackup.isEmpty()) stackup += defaultStackup(copperLayers, layerNames.toSet(), thickness)
         for (child in root.children) {
             if (child !is SList) continue
             when (child.head) {
@@ -340,6 +346,7 @@ class Board(val doc: SDocument) {
 
     companion object {
         const val DEFAULT_COPPER_MM = 0.035
+        const val DEFAULT_MASK_MM = 0.01
         fun parse(text: String) = Board(SDocument.parse(text))
 
         fun xy(n: SList) = Vec2(n.double(1)!!, n.double(2)!!)
