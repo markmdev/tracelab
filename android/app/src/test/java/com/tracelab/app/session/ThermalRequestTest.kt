@@ -10,6 +10,7 @@ class ThermalRequestTest {
     @Test
     fun aLoadChangeHidesThePeakUntilItsOwnSolveArrives() {
         val t = TestBench()
+        t.send(Command.Thermal(true))
         t.lanes.settle(t.lanes.heat)
         val low = t.state.thermal.peakRiseC
         assertNotNull(low)

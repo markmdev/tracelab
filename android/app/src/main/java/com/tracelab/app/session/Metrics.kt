@@ -6,9 +6,16 @@ class Metrics {
     val frameMillis = ArrayList<Double>()
     val thermalMillis = ArrayList<Double>()
     var moveEvents = 0
+    var longFrames = 0
+    var maxFrameMs = 0.0
 
     fun frame(deltaSeconds: Float) {
-        if (deltaSeconds > 0f) frameMillis += deltaSeconds * 1000.0
+        if (deltaSeconds > 0f) {
+            val ms = deltaSeconds * 1000.0
+            frameMillis += ms
+            if (ms > LONG_FRAME_MS) longFrames++
+            if (ms > maxFrameMs) maxFrameMs = ms
+        }
         if (frameMillis.size > MAX_FRAMES) frameMillis.subList(0, frameMillis.size - MAX_FRAMES).clear()
     }
 
@@ -18,6 +25,8 @@ class Metrics {
         frameMillis.clear()
         thermalMillis.clear()
         moveEvents = 0
+        longFrames = 0
+        maxFrameMs = 0.0
     }
 
     fun readback(): String {
@@ -29,6 +38,8 @@ class Metrics {
             "inputFrameP95Ms=${percentile(inputFrameMillis, 0.95)?.let { "%.1f".us(it) }.orEmpty()}",
             "fpsMedian=${fps?.let { "%.1f".us(it) }.orEmpty()}",
             "frames=${frameMillis.size}",
+            "longFrames=$longFrames",
+            "maxFrameMs=${"%.0f".us(maxFrameMs)}",
             "thermalP95Ms=${percentile(thermalMillis, 0.95)?.let { "%.0f".us(it) }.orEmpty()}",
             "thermalEdits=${thermalMillis.size}",
         ).joinToString("; ")
@@ -36,6 +47,7 @@ class Metrics {
 
     companion object {
         const val MAX_FRAMES = 7200
+        const val LONG_FRAME_MS = 100.0
 
         fun percentile(values: List<Double>, q: Double): Double? {
             if (values.isEmpty()) return null

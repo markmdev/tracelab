@@ -33,6 +33,7 @@ class TestLanes : Lanes {
     override val heat = HeldLane()
     override val mesh = HeldLane()
     override val ai = HeldLane()
+    override val search = HeldLane()
     private val main = ArrayDeque<() -> Unit>()
     private val delayed = ArrayList<() -> Unit>()
     val pendingReveals get() = delayed.size

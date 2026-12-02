@@ -9,7 +9,6 @@ import com.tracelab.engine.repair.CheckResult
 import com.tracelab.engine.repair.RepairVerdict
 import com.tracelab.engine.route.Landing
 import com.tracelab.engine.route.Violation
-import kotlin.math.abs
 
 data class CheckLine(val id: CheckId, val pass: Boolean?, val value: String, val subs: List<String>) {
     val label get() = id.name.lowercase().replaceFirstChar { it.uppercase() }
@@ -18,7 +17,6 @@ data class CheckLine(val id: CheckId, val pass: Boolean?, val value: String, val
 object CheckText {
     const val SUB_BUDGET = 40
 
-    private fun signed(v: Double, digits: Int = 2) = (if (v < 0) "−" else "+") + "%.${digits}f".us(abs(v))
 
     fun badge(verdict: RepairVerdict?): String? = when {
         verdict == null -> null
@@ -27,9 +25,9 @@ object CheckText {
         else -> verdict.checks.count { !it.pass }.let { if (it == 0) "4 of 4 pass" else "$it of 4 ${if (it == 1) "fails" else "fail"}" }
     }
 
-    fun lines(verdict: RepairVerdict?, fit: FitResult?, xyLimitMm: Double): List<CheckLine> {
+    fun lines(verdict: RepairVerdict?, fit: FitResult?, xyLimitMm: Double, unedited: Boolean): List<CheckLine> {
         val checks = verdict?.checks.orEmpty().associateBy { it.id }
-        return listOf(fit(checks[CheckId.FIT], fit, xyLimitMm), copper(checks[CheckId.COPPER], verdict), rules(checks[CheckId.RULES]), loop(checks[CheckId.LOOP]))
+        return listOf(fit(checks[CheckId.FIT], fit, xyLimitMm), if (unedited && verdict != null) original(checks[CheckId.COPPER]) else copper(checks[CheckId.COPPER], verdict), rules(checks[CheckId.RULES]), loop(checks[CheckId.LOOP]))
     }
 
     private fun fit(c: CheckResult?, fit: FitResult?, xyLimitMm: Double): CheckLine {
@@ -45,6 +43,8 @@ object CheckText {
             ),
         )
     }
+
+    private fun original(c: CheckResult?) = CheckLine(CheckId.COPPER, c?.pass, "Original copper intact", listOf("Unedited baseline · 0 new segments", "design tracks, nothing rerouted"))
 
     private fun copper(c: CheckResult?, verdict: RepairVerdict?): CheckLine {
         val r = verdict?.reroute

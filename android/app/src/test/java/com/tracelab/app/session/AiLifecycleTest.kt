@@ -1,5 +1,7 @@
 package com.tracelab.app.session
 
+import com.tracelab.app.content.CheckText
+import com.tracelab.app.content.trialLabel
 import com.tracelab.app.session.Workbench.Command
 import com.tracelab.engine.ai.ChatMessage
 import com.tracelab.engine.ai.ModelReply
@@ -100,6 +102,21 @@ class AiLifecycleTest {
         assertFalse(t.state.aiBusy)
         assertTrue(t.state.ai!!.status, t.state.ai!!.status.contains("local relay"))
         assertRecovers(t)
+    }
+
+    @Test
+    fun anOfflineTryLiveLeavesNoCheckStuckOnChecking() {
+        val port = ServerSocket(0).use { it.localPort }
+        val t = TestBench(live = { RelayTransport("http://127.0.0.1:$port") })
+        t.send(Command.TryLive)
+        t.finishAi()
+        assertFalse(t.state.aiBusy)
+        assertTrue(t.state.ai!!.needsRelay)
+        assertTrue(t.state.verified)
+        val lines = CheckText.lines(t.state.verdict.takeIf { t.state.verified }, t.state.liveFit, t.state.xyLimitMm, t.state.unedited)
+        assertEquals(4, lines.size)
+        lines.forEach { assertTrue("${it.id}: ${it.value}", it.pass != null && it.value != "Checking…") }
+        assertEquals("Live run", trialLabel(t.state.ai))
     }
 
     @Test

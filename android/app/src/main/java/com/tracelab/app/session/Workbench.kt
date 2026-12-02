@@ -44,6 +44,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.ceil
 
+enum class Cue { CLEAR, REJECT, SAVED }
+
 enum class AttemptKind(val tag: String) {
     SCHEMA("Schema reject"),
     OUT_OF_BOUNDS("Out of bounds"),
@@ -135,6 +137,7 @@ data class WorkbenchState(
     val ready: Boolean = false,
     val interactive: Boolean = false,
     val readyMs: Long? = null,
+    val checksMs: Long? = null,
     val loadingStep: String = "Parsing the KiCad 8 board",
     val spec: BoardSpec = Boards.ALL.first(),
     val counts: BoardCounts? = null,
@@ -142,6 +145,7 @@ data class WorkbenchState(
     val boardThicknessMm: Double = 0.0,
     val lid: LidVariant = Boards.ALL.first().lid(Boards.ALL.first().heroLid),
     val pose: Pose = Pose(0.0, 0.0, 0.0),
+    val startPose: Pose = Pose(0.0, 0.0, 0.0),
     val revision: Revision = Revision("", "", 0),
     val dragging: Boolean = false,
     val liveFit: FitResult? = null,
@@ -149,13 +153,14 @@ data class WorkbenchState(
     val verdict: RepairVerdict? = null,
     val verdictRevision: Revision? = null,
     val evaluating: Boolean = false,
+    val searching: Boolean = false,
     val poseSource: String = "As designed",
     val ai: AiRun? = null,
     val aiBusy: Boolean = false,
     val aiRunId: Int? = null,
     val nearest: NearestView? = null,
     val explode: Float = 0f,
-    val thermal: ThermalView = ThermalView(true, Boards.ALL.first().load.default, null, null, 0, 0, null, 25.0, 95.0, ""),
+    val thermal: ThermalView = ThermalView(false, Boards.ALL.first().load.default, null, null, 0, 0, null, 25.0, 95.0, ""),
     val boardEpoch: Int = 0,
     val probes: ProbeReport? = null,
     val export: ExportView? = null,
@@ -163,10 +168,11 @@ data class WorkbenchState(
     val relayUrl: String = DEFAULT_RELAY,
     val message: String? = null,
 ) {
+    val unedited get() = pose == startPose
     val verified get() = verdict != null && verdictRevision == revision
     val fitPass get() = verdict?.checks?.firstOrNull { it.id == CheckId.FIT }?.pass
     val repaired get() = verified && verdict?.pass == true
-    val exportReady get() = repaired && verdict?.reroute != null && !dragging && !aiBusy && !evaluating
+    val exportReady get() = repaired && verdict?.reroute != null && !dragging && !aiBusy && !evaluating && !searching
     val visibleExport get() = export?.takeIf { it.revision == revision }
     val stackupShown get() = ready && stackupVisible(explode, sheetOpen)
     val checksShown get() = ready && !sheetOpen && !stackupVisible(explode, sheetOpen)
@@ -236,6 +242,7 @@ class Workbench(
     private val thermalWanted = AtomicReference<ThermalRequest?>(null)
     @Volatile private var thermalSolved: ThermalRequest? = null
     @Volatile private var closed = false
+    private var heardPass: Boolean? = null
     private val loading = HashSet<String>()
     private var wanted = ""
     val metrics = Metrics()
@@ -252,6 +259,7 @@ class Workbench(
     val enclosure: Enclosure get() = verifier.scenario.enclosure
 
     var onStateChanged: (WorkbenchState) -> Unit = {}
+    var onCue: (Cue) -> Unit = {}
     var onPoseInput: (Pose, FitResult?) -> Unit = { _, _ -> }
 
     fun start() {
@@ -336,6 +344,7 @@ class Workbench(
         val model = b.thermalModel
         cancelAi(null)
         boardEpoch++
+        heardPass = null
         state = state.copy(
             ready = true,
             spec = spec,
@@ -344,16 +353,18 @@ class Workbench(
             boardThicknessMm = b.board.thickness,
             lid = lid,
             pose = start,
+            startPose = start,
             revision = nextRevision(spec, lid),
             dragging = false,
             xyLimitMm = b.xyLimitMm,
             verdict = null,
             verdictRevision = null,
             evaluating = false,
+            searching = false,
             poseSource = "As designed",
             ai = null,
             nearest = null,
-            thermal = ThermalView(true, spec.load.default, null, null, model?.nx ?: 0, model?.ny ?: 0, model?.problem?.inside, AMBIENT_C, b.maxC, spec.load.case(spec.load.default).label),
+            thermal = ThermalView(state.thermal.enabled, spec.load.default, null, null, model?.nx ?: 0, model?.ny ?: 0, model?.problem?.inside, AMBIENT_C, b.maxC, spec.load.case(spec.load.default).label),
             boardEpoch = boardEpoch,
             probes = null,
             export = null,
@@ -362,7 +373,7 @@ class Workbench(
         publishScene(b.board.tracks, start, null)
         state = state.copy(liveFit = quickFit(start))
         evaluate("As designed")
-        if (model != null) requestThermal(b, spec.load.default)
+        if (model != null && state.thermal.enabled) requestThermal(b, spec.load.default)
         onStateChanged(state)
     }
 
@@ -388,6 +399,12 @@ class Workbench(
         state = state.copy(interactive = true, readyMs = readyMs)
         Log.i(TAG, "STARTUP interactive $readyMs ms after process start")
         Boards.ALL.forEach { load(it, SystemClock.uptimeMillis()) }
+    }
+
+    fun markChecked(checksMs: Long) {
+        if (state.checksMs != null || !state.interactive) return
+        state = state.copy(checksMs = checksMs)
+        Log.i(TAG, "STARTUP checks shown $checksMs ms after process start")
     }
 
     fun send(command: Command) {
@@ -474,6 +491,7 @@ class Workbench(
             verdict = null,
             verdictRevision = null,
             evaluating = false,
+            searching = false,
             liveFit = fit ?: quickFit(p),
         )
         publishScene(current!!.board.tracks, p, null)
@@ -542,7 +560,14 @@ class Workbench(
         if (rev != state.revision || verdict.pose != state.pose || verdict.variant.id != state.lid.id) return
         publishScene(tracks?.first ?: b.board.tracks, state.pose, tracks?.second)
         state = state.copy(verdict = verdict, verdictRevision = rev, liveFit = verdict.fit ?: state.liveFit, evaluating = false, poseSource = source)
+        if (!source.startsWith(RECORDED) && !source.startsWith(LIVE)) hear(verdict.pass)
         onStateChanged(state)
+    }
+
+    private fun hear(pass: Boolean) {
+        val before = heardPass
+        heardPass = pass
+        if (before != null && before != pass) onCue(if (pass) Cue.CLEAR else Cue.REJECT)
     }
 
     private fun publishScene(tracks: List<Track>, pose: Pose, geometry: TrackGeometry?) {
@@ -551,15 +576,17 @@ class Workbench(
     }
 
     private fun nearestClear() {
+        if (state.searching) return
         cancelAi(null)
         val v = verifier
         val b = current!!
         val rev = state.revision
-        state = state.copy(evaluating = true, message = "Searching the allowed box on a %.1f mm grid".us(NearestClearPose.STEP))
-        worker.execute {
+        state = state.copy(searching = true, message = "Searching the allowed box on a %.1f mm grid".us(NearestClearPose.STEP))
+        val stale = { closed || liveSerial != rev.serial }
+        lanes.search.execute {
             val t0 = SystemClock.uptimeMillis()
             val result = try {
-                NearestClearPose.search(v).let { r -> Result.success(r to r.verdict?.let { tracksFor(b, it) }) }
+                NearestClearPose.search(v, cancelled = stale).let { r -> Result.success(r to r.verdict?.takeUnless { stale() }?.let { tracksFor(b, it) }) }
             } catch (e: Exception) {
                 Log.e(TAG, "nearest clear failed", e)
                 Result.failure(e)
@@ -567,14 +594,15 @@ class Workbench(
             Log.i(TAG, "TIMING nearest ${SystemClock.uptimeMillis() - t0} ms")
             post {
                 if (state.revision != rev) return@post
+                state = state.copy(searching = false)
                 val (search, tracks) = result.getOrElse { e ->
-                    state = state.copy(evaluating = false, message = "The search failed: ${e.message ?: e.javaClass.simpleName}")
+                    state = state.copy(message = "The search failed: ${e.message ?: e.javaClass.simpleName}")
                     onStateChanged(state)
                     return@post
                 }
                 val verdict = search.verdict
                 if (verdict == null) {
-                    state = state.copy(evaluating = false, message = "No pose in the allowed box passes all four checks")
+                    state = state.copy(message = "No pose in the allowed box passes all four checks")
                 } else {
                     commitPose(verdict.pose, "Nearest clear pose")
                     applyVerdict(state.revision, verdict, "Nearest clear pose", tracks)
@@ -614,6 +642,7 @@ class Workbench(
             nearest = null,
             ai = AiRun(source, trialId, goal, emptyList(), RepairLoop.MAX_CALLS, if (source == LIVE) "Asking Claude Sonnet 5.5 through the local relay" else "Replaying ${trialId.replace('-', ' ')}", false, false, recordedMillis, 0.0),
         )
+        evaluate("As designed")
         ai.execute {
             val result = try {
                 val outcome = RepairLoop(v, transport, deadlineMillis = deadline).run(trialId, goal)
@@ -662,7 +691,7 @@ class Workbench(
         val seconds = (recordedMillis ?: outcome.totalMillis) / 1000
         val needsRelay = done && outcome.accepted == null && source == LIVE && outcome.stoppedBecause.startsWith("provider refused")
         val status = when {
-            !done -> "Call ${shown + 1} of ${outcome.attempts.size}: rejected by the Kotlin checks, retrying with measured feedback"
+            !done -> "Call ${shown + 1} of ${outcome.attempts.size}: ${retryReason(outcome.attempts[shown])}"
             outcome.accepted != null && recordedMillis != null -> "Accepted on call ${outcome.calls} · the recorded run exported in %.1f s".us(seconds)
             outcome.accepted != null -> "Accepted on call ${outcome.calls} in %.1f s · not saved yet".us(seconds)
             else -> stoppedStatus(outcome.stoppedBecause)
@@ -673,6 +702,11 @@ class Workbench(
             aiRunId = if (done) null else id,
         )
         val attempt = outcome.attempts.getOrNull(shown)
+        if (attempt != null) {
+            val accepted = views.last().kind == AttemptKind.ACCEPTED
+            heardPass = accepted
+            onCue(if (accepted) Cue.CLEAR else Cue.REJECT)
+        }
         val verdict = attempt?.verdict
         if (verdict != null && verdict.inBounds) {
             val label = "$source · call ${attempt.call}"
@@ -682,6 +716,13 @@ class Workbench(
             onStateChanged(state)
         }
         if (!done) lanes.postDelayed(REVEAL_MS) { if (!closed) reveal(id, outcome, source, shown + 1, recordedMillis, tracks) }
+    }
+
+    private fun retryReason(a: com.tracelab.engine.ai.Attempt): String = when (attemptView(a).kind) {
+        AttemptKind.SCHEMA -> if (a.reply.stopReason == "max_tokens") "no pose returned (token limit)" else "no pose returned"
+        AttemptKind.OUT_OF_BOUNDS -> "outside the allowed area, retrying"
+        AttemptKind.LATE -> "too late to check, retrying"
+        else -> "rejected by the Kotlin checks, retrying with measured feedback"
     }
 
     private fun stoppedStatus(reason: String): String = when {
@@ -793,6 +834,7 @@ class Workbench(
                     export = ExportView(job.revision, job.pose, job.pcbName, "$EXPORT_PATH/${job.pcbName}", job.sha256.takeIf { error == null }, job.removed, job.added, error),
                     message = null,
                 )
+                onCue(if (error == null) Cue.SAVED else Cue.REJECT)
                 onStateChanged(state)
             }
         }
@@ -823,8 +865,9 @@ class Workbench(
         val receipt = s.visibleExport
         return listOf(
             "ready=true",
-            "busy=${s.evaluating || s.aiBusy || !loaded}",
+            "busy=${s.evaluating || s.searching || s.aiBusy || !loaded}",
             "readyMs=${s.readyMs ?: ""}",
+            "checksMs=${s.checksMs ?: ""}",
             "board=${s.spec.id}",
             "boardIndex=${s.boardIndex}",
             "lid=${s.lid.id}",
@@ -841,8 +884,10 @@ class Workbench(
             "checks=$checks",
             "verdict=${if (v == null) "" else if (v.pass) "pass" else "fail"}",
             "exportReady=${s.exportReady}",
-            "rerouted=${v?.reroute?.reroutedPads ?: 0}",
-            "newSegments=${v?.reroute?.newTracks?.size ?: 0}",
+            "unedited=${s.unedited}",
+            "rerouted=${v?.reroute?.takeUnless { s.unedited }?.reroutedPads ?: 0}",
+            "newSegments=${v?.reroute?.takeUnless { s.unedited }?.newTracks?.size ?: 0}",
+            "searching=${s.searching}",
             "outputMm=${out?.let { "%.2f".us(it) }.orEmpty()}",
             "ai=${s.ai?.let { "${it.source}/${it.trialId}/${it.attempts.size} calls/${if (it.accepted) "accepted" else if (s.aiBusy) "running" else "stopped"}" }.orEmpty()}",
             "aiBusy=${s.aiBusy}",

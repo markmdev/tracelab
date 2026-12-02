@@ -2,6 +2,7 @@ package com.tracelab.app.session
 
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import com.tracelab.app.scene.BoardGeometry
 import com.tracelab.app.scene.TrackGeometry
 import com.tracelab.engine.board.Board
@@ -16,6 +17,7 @@ interface Lanes {
     val heat: Executor
     val mesh: Executor
     val ai: Executor
+    val search: Executor
     fun post(block: () -> Unit)
     fun postDelayed(delayMs: Long, block: () -> Unit)
     fun shutdown()
@@ -28,6 +30,12 @@ class AndroidLanes : Lanes {
     override val heat = lane("tracelab-thermal")
     override val mesh = lane("tracelab-mesh")
     override val ai = lane("tracelab-ai")
+    override val search: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            r.run()
+        }, "tracelab-search")
+    }
     private val main = Handler(Looper.getMainLooper())
 
     override fun post(block: () -> Unit) {
@@ -40,7 +48,7 @@ class AndroidLanes : Lanes {
 
     override fun shutdown() {
         main.removeCallbacksAndMessages(null)
-        listOf(worker, loader, ai, heat, mesh).forEach { it.shutdownNow() }
+        listOf(worker, loader, ai, heat, mesh, search).forEach { it.shutdownNow() }
     }
 }
 
