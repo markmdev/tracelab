@@ -1,0 +1,132 @@
+package com.tracelab.app.scene
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import com.tracelab.engine.board.Footprint
+import com.tracelab.engine.geom.KicadTransform
+import com.tracelab.engine.geom.Rect
+import com.tracelab.engine.geom.Vec2
+
+object Overlays {
+    const val LEGEND_MIN_C = 25.0
+    const val LEGEND_MAX_C = 95.0
+    private const val SILK = 0xFFF4F1E8.toInt()
+    private val STOPS = listOf(
+        0.0 to intArrayOf(0, 0, 4),
+        0.25 to intArrayOf(87, 16, 110),
+        0.5 to intArrayOf(188, 55, 84),
+        0.75 to intArrayOf(249, 142, 9),
+        1.0 to intArrayOf(252, 255, 164),
+    )
+
+    fun silkscreen(footprints: List<Footprint>, frame: Rect, pxPerMm: Float, placement: (Footprint) -> Pair<Vec2, Double> = { it.at to it.rotation }): Bitmap {
+        val w = (frame.width * pxPerMm).toInt().coerceAtLeast(2)
+        val h = (frame.height * pxPerMm).toInt().coerceAtLeast(2)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bitmap)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SILK
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SILK
+            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        fun px(p: Vec2) = floatArrayOf(((p.x - frame.minX) * pxPerMm).toFloat(), ((p.y - frame.minY) * pxPerMm).toFloat())
+        for (fp in footprints) {
+            val (at, rot) = placement(fp)
+            fun b(p: Vec2) = px(KicadTransform.toBoard(at, rot, p))
+            for (g in fp.graphics) {
+                if (g.layer != "F.SilkS" || g.hidden) continue
+                stroke.strokeWidth = (maxOf(g.width, 0.12) * pxPerMm).toFloat()
+                when (g.kind) {
+                    "line", "arc" -> g.points.zipWithNext().forEach { (p, q) ->
+                        val a = b(p)
+                        val e = b(q)
+                        c.drawLine(a[0], a[1], e[0], e[1], stroke)
+                    }
+                    "rect", "poly" -> {
+                        val path = Path()
+                        g.points.forEachIndexed { k, p -> b(p).let { if (k == 0) path.moveTo(it[0], it[1]) else path.lineTo(it[0], it[1]) } }
+                        path.close()
+                        c.drawPath(path, stroke)
+                    }
+                    "circle" -> {
+                        val ctr = b(g.points[0])
+                        c.drawCircle(ctr[0], ctr[1], (g.points[0].dist(g.points[1]) * pxPerMm).toFloat(), stroke)
+                    }
+                    "text" -> {
+                        val t = g.text ?: continue
+                        if (t.isBlank()) continue
+                        val p = b(g.points[0])
+                        text.textSize = (g.width * pxPerMm * 1.25).toFloat()
+                        c.save()
+                        c.rotate((-(g.angleDeg + (rot - fp.rotation))).toFloat(), p[0], p[1])
+                        c.drawText(t, p[0], p[1] - (text.ascent() + text.descent()) / 2, text)
+                        c.restore()
+                    }
+                }
+            }
+        }
+        return bitmap
+    }
+
+    fun heat(t: Double): Int {
+        val f = ((t - LEGEND_MIN_C) / (LEGEND_MAX_C - LEGEND_MIN_C)).coerceIn(0.0, 1.0)
+        val k = STOPS.indexOfLast { it.first <= f }.coerceAtMost(STOPS.size - 2)
+        val (f0, c0) = STOPS[k]
+        val (f1, c1) = STOPS[k + 1]
+        val u = (f - f0) / (f1 - f0)
+        fun ch(i: Int) = (c0[i] + (c1[i] - c0[i]) * u).toInt().coerceIn(0, 255)
+        return Color.rgb(ch(0), ch(1), ch(2))
+    }
+
+    fun thermal(field: FloatArray, inside: BooleanArray, nx: Int, ny: Int): Bitmap {
+        val small = Bitmap.createBitmap(nx, ny, Bitmap.Config.ARGB_8888)
+        try {
+            for (j in 0 until ny) for (i in 0 until nx) {
+                val k = j * nx + i
+                small.setPixel(i, j, if (inside[k]) (heat(field[k].toDouble()) and 0x00FFFFFF) or (0xD8 shl 24) else Color.TRANSPARENT)
+            }
+            return Bitmap.createScaledBitmap(small, nx * 8, ny * 8, true)
+        } finally {
+            small.recycle()
+        }
+    }
+
+    fun legend(caption: String): Bitmap {
+        val w = 900
+        val h = 190
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bitmap)
+        c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 36f, 36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE0101418.toInt() })
+        val bar = Paint()
+        val x0 = 40f
+        val x1 = w - 40f
+        for (x in x0.toInt() until x1.toInt()) {
+            bar.color = heat(LEGEND_MIN_C + (x - x0) / (x1 - x0) * (LEGEND_MAX_C - LEGEND_MIN_C))
+            c.drawRect(x.toFloat(), 80f, x + 1f, 112f, bar)
+        }
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFF2F5F7.toInt()
+            textSize = 30f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        listOf(25, 45, 65, 85, 95).forEach { t ->
+            val x = (x0 + (t - LEGEND_MIN_C) / (LEGEND_MAX_C - LEGEND_MIN_C) * (x1 - x0)).toFloat()
+            c.drawText(if (t == 95) "95 °C" else "$t", x, 150f, ink)
+        }
+        ink.textAlign = Paint.Align.LEFT
+        ink.textSize = 30f
+        c.drawText(caption, x0, 54f, ink)
+        return bitmap
+    }
+}
