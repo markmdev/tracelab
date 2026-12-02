@@ -312,7 +312,7 @@ export function renderTrial(d, i) {
     line += `<span class="dur" style="left:${(a + w / 2).toFixed(2)}%"><em>call ${c.call} · </em>${sec2(c.providerMs)}</span>`;
   });
   const end = (t.proposalToExportMs / limit) * 100;
-  line += `<span class="tm" style="left:0">0 s</span><span class="tm end${end > 82 ? " flip" : ""}" style="left:${end.toFixed(2)}%">${sec1(t.proposalToExportMs)} · exported</span><span class="tm lim">${limit / 1000} s limit</span>`;
+  line += `<span class="tm" style="left:0">0 s</span><span class="tm end${end > 50 ? " flip" : ""}" style="left:${end.toFixed(2)}%">${sec1(t.proposalToExportMs)} · exported</span><span class="tm lim">${limit / 1000} s limit</span>`;
 
   const cards = t.calls.map((c) => {
     const tag = c.kind === "schema" ? `<span class="tag sch">Schema</span>` : c.kind === "fit" ? `<span class="tag red">FIT reject</span>` : `<span class="tag green">Accepted</span>`;
@@ -405,7 +405,7 @@ function thermal(d) {
             ${lines.map(([n, v]) => `<i class="pl ${n}" style="top:${y(v).toFixed(2)}%"></i>`).join("")}
           </div>
           <div class="cx"><span>run 1</span><span>ms per solve</span><span>run ${t.runsMs.length}</span></div>
-          <p class="csv">Source: <code>${esc(t.source)}</code></p>
+          <p class="csv">Raw runs: <a href="${esc(t.sourceUrl)}"><code>${esc(t.source)}</code></a></p>
         </div>
         <div class="budget">
           <div class="trk"><i style="width:${((t.p95Ms / t.budgetMs) * 100).toFixed(2)}%"></i></div>
@@ -415,7 +415,7 @@ function thermal(d) {
         <table class="t per">
           <caption>Every board · ${esc(t.workload)}</caption>
           <thead><tr><th scope="col">Board</th><th scope="col">Load steps</th><th scope="col" class="r">p95 solve</th></tr></thead>
-          <tbody>${t.boards.map((b) => `<tr data-board="${esc(b.id)}"><td>${esc(b.name)}</td><td>${steps(b)}<span>+${b.peakRiseC.map((c) => c.toFixed(1)).join(" / +")} °C</span></td><td class="r">${ms2(b.p95Ms)}</td></tr>`).join("")}</tbody>
+          <tbody>${t.boards.map((b) => `<tr data-board="${esc(b.id)}"><td>${esc(b.name)}<a class="csvl" href="${esc(b.csvUrl)}">${esc(b.csv.replace(/^bench\//, ""))}</a></td><td>${steps(b)}<span>+${b.peakRiseC.map((c) => c.toFixed(1)).join(" / +")} °C</span></td><td class="r">${ms2(b.p95Ms)}</td></tr>`).join("")}</tbody>
         </table>
         <div class="list"><h4>Reference fixtures · ${t.fixtures.length} of ${t.fixtures.length}</h4><ul>${t.fixtures.map((f) => `<li><span>${esc(f.name)}</span><span>${esc(f.result)}</span></li>`).join("")}</ul></div>
       </div>

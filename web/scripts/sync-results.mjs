@@ -187,6 +187,7 @@ function thermalBoard(ctx, b) {
     heatW: t.cases.map((c) => round(c.inputW, 3)),
     peakRiseC: t.cases.map((c) => round(c.peakRiseC, 1)),
     csv: relative(ctx.root, csv).split("\\").join("/"),
+    csvUrl: `${ctx.repo}/blob/${ctx.tag}/${relative(ctx.root, csv).split("\\").join("/")}`,
     bench
   };
 }
@@ -307,6 +308,7 @@ export function build(results, opts = {}) {
     board: heroThermal.id,
     workload: "Warmed desktop JVM solver",
     source: heroThermal.csv,
+    sourceUrl: heroThermal.csvUrl,
     grid: heroThermal.grid,
     cellMm: heroArtifact.thermal.cellMm,
     ...heroThermal.bench,
@@ -341,6 +343,7 @@ export function build(results, opts = {}) {
     pointerDrag: json(join(o.bench, "emulator/pointer-drag.json"))
   };
 
+  out.install.apkReleaseUrl = `${out.product.repo}/releases/download/${out.product.tag}/${out.install.apkFile}`;
   if (o.apk) {
     out.install.apkSha256 = sha256(o.apk);
     out.install.apkBytes = statSync(o.apk).size;

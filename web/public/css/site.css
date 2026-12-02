@@ -142,7 +142,7 @@ table.drc .r{text-align:right;padding-right:22px}
 table.drc tbody td{border-bottom:1px solid var(--rule)}
 table.drc td b{display:block;font-size:16.5px;font-weight:700;line-height:1.2}
 table.drc td code{display:block;font-size:12.5px;color:var(--ink3);margin-top:3px;overflow-wrap:anywhere}
-table.drc a.path{display:block;text-decoration:none}
+table.drc a.path{display:block;min-height:24px;padding:3px 0;text-decoration:none}
 table.drc a.path code{text-decoration:underline;text-decoration-color:var(--cu);text-underline-offset:2px}
 table.drc .lk{display:flex;gap:14px;margin-top:2px;font-size:13.5px;font-weight:700}
 table.drc .lk a{display:inline-flex;align-items:center;min-height:32px;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:var(--cu)}
@@ -289,7 +289,9 @@ table.drc tr.x[data-v="miss"] td{border-left-color:var(--amber)}
 .bar{fill:var(--ink);transition:fill 120ms var(--ease)}
 .bar.hot{fill:var(--cu)}
 .csv{margin-top:8px;font-size:12.5px;color:var(--ink3)}
-.csv code{overflow-wrap:anywhere}
+.csv a{display:inline-flex;align-items:center;min-height:32px;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:var(--cu)}
+.csv code{overflow-wrap:anywhere;color:var(--ink2)}
+table.t.per td a.csvl{display:flex;align-items:center;min-height:28px;font-family:var(--mono);font-weight:400;font-size:12px;color:var(--ink2);overflow-wrap:anywhere;text-decoration-color:var(--cu);text-underline-offset:2px}
 .cx{display:flex;justify-content:space-between;margin:8px 0 0 26px;font-family:var(--mono);font-size:11.5px;color:var(--ink3)}
 .budget{margin-top:22px}
 .budget .trk{position:relative;height:30px;margin:0;border:1.5px solid var(--ink);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/24 - 1px),rgba(19,20,18,.3) calc(100%/24 - 1px) calc(100%/24))}
@@ -380,6 +382,7 @@ table.t.drag caption{font-family:var(--sans);text-transform:none;letter-spacing:
   .rhead{flex-wrap:wrap;gap:0 16px;padding-top:12px}
   .rhead nav{order:3;flex:1 0 100%;margin:8px -56px 0;padding:0 56px 8px;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--rule)}
   .rhead nav::-webkit-scrollbar{display:none}
+  .rhead nav:not([data-end]){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
   .rhead nav a{flex:none;height:40px;padding:0 10px;font-size:14px}
   .hero{grid-template-columns:minmax(0,1fr);gap:32px;padding:36px 0 32px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}

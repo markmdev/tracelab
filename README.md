@@ -8,17 +8,17 @@ TRACELAB is a PICO OS 6 spatial app. It opens a real KiCad 8 board inside its ma
 |---|---|
 | ![Clash](docs/img/esp32-fc-rev2-clash.png) | ![Repaired](docs/img/esp32-fc-rev2-repaired.png) |
 
-- **Download the APK:** [tracelab-debug.apk](https://github.com/markmdev/tracelab/releases/download/v1.0.0/tracelab-debug.apk) (35.7 MB) · SHA-256 `5863d99737653e7ef9a1fbe34efe8f3dbf910ce63d30c0204a01c4ce2e629e13`
+- **Download the APK:** [tracelab-debug.apk](https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk) (35.7 MB) · SHA-256 `APK_SHA256_PENDING`
 - **Results sheet:** https://tracelab.markmorgan-dev.workers.dev/results/
-- **Release:** [v1.0.0](https://github.com/markmdev/tracelab/releases/tag/v1.0.0)
+- **Release:** [v1.0.1](https://github.com/markmdev/tracelab/releases/tag/v1.0.1)
 
 ## Try it in two minutes
 
 You need a PICO OS 6 device or PICO Emulator 6.2.1 and [`pico-cli`](https://developer.picoxr.com/document/pico-cli/quickstart-spatial/). No account, key or network is needed.
 
 ```sh
-curl -LO https://github.com/markmdev/tracelab/releases/download/v1.0.0/tracelab-debug.apk
-shasum -a 256 tracelab-debug.apk   # 5863d99737653e7ef9a1fbe34efe8f3dbf910ce63d30c0204a01c4ce2e629e13
+curl -LO https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk
+shasum -a 256 tracelab-debug.apk   # APK_SHA256_PENDING
 pico-cli app install tracelab-debug.apk --replace
 pico-cli app launch com.tracelab.app
 ```

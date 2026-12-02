@@ -99,9 +99,18 @@ function wireChart(d) {
   });
 }
 
+function wireNav() {
+  const nav = document.querySelector(".rhead nav");
+  const mark = () => nav.toggleAttribute("data-end", nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
+  nav.addEventListener("scroll", mark, { passive: true });
+  addEventListener("resize", mark);
+  mark();
+}
+
 load().then((d) => {
   root.innerHTML = renderPage(d, asset);
   root.setAttribute("aria-busy", "false");
+  wireNav();
   wireShot();
   wireCopy();
   wireTabs(d);

@@ -252,7 +252,8 @@
         "boards",
         "fixtures",
         "assumptions",
-        "grid"
+        "grid",
+        "sourceUrl"
       ],
       "properties": {
         "grid": {
@@ -375,7 +376,8 @@
               "p50Ms",
               "p95Ms",
               "maxMs",
-              "allConverged"
+              "allConverged",
+              "csvUrl"
             ],
             "additionalProperties": false,
             "properties": {
@@ -428,9 +430,15 @@
               },
               "allConverged": {
                 "type": "boolean"
+              },
+              "csvUrl": {
+                "$ref": "#/$defs/repoLink"
               }
             }
           }
+        },
+        "sourceUrl": {
+          "$ref": "#/$defs/repoLink"
         }
       }
     },
@@ -1341,7 +1349,7 @@
     },
     "repoLink": {
       "type": "string",
-      "pattern": "^https://github\\.com/markmdev/tracelab/blob/v\\d+\\.\\d+\\.\\d+/(boards|kicad-drc)/[A-Za-z0-9._/-]+$"
+      "pattern": "^https://github\\.com/markmdev/tracelab/blob/v\\d+\\.\\d+\\.\\d+/(boards|kicad-drc|bench)/[A-Za-z0-9._/-]+$"
     }
   }
 }
