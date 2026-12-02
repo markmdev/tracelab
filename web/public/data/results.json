@@ -784,36 +784,34 @@
   },
   "gateA": {
     "coldLaunchMs": [
-      2293,
-      2280,
-      2158
+      2202,
+      2148,
+      2398
     ],
     "coldBudgetMs": 3000,
     "fpsMedian": 60,
-    "frames": 3625,
-    "moves": 166,
+    "frames": 3730,
+    "moves": 161,
     "rayProbes": {
       "passed": 12,
       "total": 12,
-      "worstDeltaMm": 0,
-      "toleranceMm": 0.1,
+      "worstDeltaMm": 0.006,
+      "toleranceMm": 0.02,
       "scope": "Flight Controller · Lid B probe set"
     },
-    "verifySteps": "21/21",
-    "explodeCycles": "3/3",
     "notRun": [
       "3 real pointer drags",
       "3 unbroken mouse takes"
     ],
-    "moveToPoseP95Ms": 6.7,
-    "moveToEcsTickP95Ms": 16.2,
-    "loadChangeP95Ms": 104,
-    "loadChanges": 55
+    "moveToPoseP95Ms": 7.3,
+    "moveToEcsTickP95Ms": 17.2,
+    "loadChangeP95Ms": 116,
+    "loadChanges": 54
   },
   "tests": {
-    "total": 63,
-    "engine": 61,
-    "app": 2,
+    "total": 101,
+    "engine": 76,
+    "app": 25,
     "clashCases": "24/24"
   },
   "limits": [
@@ -911,8 +909,8 @@
   "install": {
     "apkFile": "tracelab-debug.apk",
     "apkReleaseUrl": "https://github.com/markmdev/tracelab/releases/download/v1.0.0/tracelab-debug.apk",
-    "apkSha256": "14c88c2708d5306bd668fc2cdf4cc189858a033c0ad04f6b0dd9269f50feb403",
-    "apkBytes": 35884005,
+    "apkSha256": "5863d99737653e7ef9a1fbe34efe8f3dbf910ce63d30c0204a01c4ce2e629e13",
+    "apkBytes": 35706201,
     "commands": [
       "pico-cli app install tracelab-debug.apk --replace",
       "pico-cli app launch com.tracelab.app"

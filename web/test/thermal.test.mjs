@@ -60,7 +60,7 @@ test("performance labels separate the desktop solver from emulator numbers", () 
   assert.match(thermal, /Modeled heat loss/);
   assert.match(thermal, /re-solves when you switch boards or change the load step, not while a part moves/);
   assert.doesNotMatch(thermal, /\bInput\b/);
-  assert.match(gate, /16\.2 ms accessibility move to next ECS tick \(emulator p95\)/);
+  assert.ok(gate.includes(`${data.gateA.moveToEcsTickP95Ms} ms accessibility move to next ECS tick (emulator p95)`));
   assert.match(gate, /Flight Controller · Lid B probe set/);
   const page = plain(html);
   assert.doesNotMatch(page, /next rendered frame|follow your hand|EMI fence/i);

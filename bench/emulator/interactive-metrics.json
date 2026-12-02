@@ -1,13 +1,13 @@
 {
-  "runSeconds": 62,
-  "moveEvents": 166,
-  "inputToTransformP95Ms": 6.7,
-  "inputToNextFrameP95Ms": 16.2,
-  "inputSamples": 166,
+  "runSeconds": 64,
+  "moveEvents": 161,
+  "inputToTransformP95Ms": 7.3,
+  "inputToNextFrameP95Ms": 17.2,
+  "inputSamples": 161,
   "fpsMedian": 60,
-  "frames": 3625,
-  "thermalUpdateP95Ms": 104,
-  "thermalEdits": 55,
+  "frames": 3730,
+  "thermalUpdateP95Ms": 116,
+  "thermalEdits": 54,
   "bars": {
     "inputToTransformP95": {
       "limitMs": 16.7,
@@ -15,7 +15,7 @@
     },
     "inputToNextFrameP95": {
       "limitMs": 16.7,
-      "pass": true
+      "pass": false
     },
     "fpsMedian": {
       "min": 50,
