@@ -799,14 +799,17 @@
       "toleranceMm": 0.02,
       "scope": "Flight Controller · Lid B probe set"
     },
-    "notRun": [
-      "3 real pointer drags",
-      "3 unbroken mouse takes"
-    ],
     "moveToPoseP95Ms": 7.3,
     "moveToEcsTickP95Ms": 17.2,
     "loadChangeP95Ms": 116,
-    "loadChanges": 54
+    "loadChanges": 54,
+    "moveToEcsTickTargetMs": 16.7,
+    "pointerDrag": {
+      "status": "pending",
+      "method": "",
+      "summary": "Pointer drag not yet measured on the emulator.",
+      "takes": []
+    }
   },
   "tests": {
     "total": 101,
@@ -822,8 +825,6 @@
     "Parts with no known height show amber and “height unknown”, not clear. The LED controller's 1000 µF can is an assumed 8 × 11.5 mm.",
     "The router moves copper on one layer with 45° segments and no new vias. On pico-ice only R25, an 0402 resistor, is editable in the benchmark.",
     "Pour connectivity is checked on a 25 µm raster before export. KiCad's own refill is the final word, and every file above went through it.",
-    "Interaction numbers are from PICO Emulator 6.2.1 driven by accessibility moves, not a headset or real hand drags.",
-    "16.2 ms is an accessibility move to the next ECS tick. Panel updates are coalesced; rendered-frame timing wasn't measured.",
     "The Flight Controller baseline is a cosmetic derivative of the upstream file, with one logo footprint removed."
   ],
   "hud": {

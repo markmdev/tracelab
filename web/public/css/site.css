@@ -338,6 +338,11 @@ table.launch td:first-child{width:44px}
 .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;margin-top:14px}
 .mini b{display:block;font-size:24px;font-stretch:112%;font-weight:800;line-height:1.05}
 .mini span{font-size:13px;color:var(--ink2);line-height:1.3;display:block;margin-top:2px}
+.drag{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.drag h4{font-stretch:68%;font-weight:700;text-transform:uppercase;letter-spacing:.11em;font-size:12.5px;color:var(--ink3)}
+.gate .drag p{margin-top:4px}
+table.t.drag{margin-top:10px}
+table.t.drag caption{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink2)}
 
 .limits{margin-top:8px;counter-reset:n}
 .limits li{list-style:none;counter-increment:n;display:grid;grid-template-columns:92px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid var(--rule);font-size:17px;line-height:1.4;font-weight:500}

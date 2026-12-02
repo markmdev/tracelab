@@ -334,9 +334,11 @@ export function build(results, opts = {}) {
     frames: metrics.frames,
     moveToPoseP95Ms: metrics.inputToTransformP95Ms,
     moveToEcsTickP95Ms: metrics.inputToNextFrameP95Ms,
+    moveToEcsTickTargetMs: metrics.bars.inputToNextFrameP95.limitMs,
     moves: metrics.moveEvents,
     loadChangeP95Ms: metrics.thermalUpdateP95Ms,
-    loadChanges: metrics.thermalEdits
+    loadChanges: metrics.thermalEdits,
+    pointerDrag: json(join(o.bench, "emulator/pointer-drag.json"))
   };
 
   if (o.apk) {

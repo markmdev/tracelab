@@ -18,6 +18,7 @@ export function validate(schema, value, root = schema, path = "$") {
   }
   if (Array.isArray(value)) {
     if (schema.minItems && value.length < schema.minItems) err(`needs at least ${schema.minItems} items`);
+    if ("maxItems" in schema && value.length > schema.maxItems) err(`allows at most ${schema.maxItems} items`);
     if (schema.items) value.forEach((v, i) => errs.push(...validate(schema.items, v, root, `${path}[${i}]`)));
   }
   if (typeOf(value) === "object") {

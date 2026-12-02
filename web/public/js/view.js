@@ -1,6 +1,7 @@
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
-export const sgn = (n, d = 2) => (n < 0 ? "−" : "+") + Math.abs(n).toFixed(d);
+export const fix = (n, d = 2) => (Math.round(Math.abs(n) * 10 ** d + 1e-7) / 10 ** d).toFixed(d);
+export const sgn = (n, d = 2) => (n < 0 ? "−" : "+") + fix(n, d);
 const int = (n) => n.toLocaleString("en-US");
 const sec1 = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const sec2 = (ms) => `${(ms / 1000).toFixed(2)} s`;
@@ -432,6 +433,16 @@ function thermal(d) {
   </section>`;
 }
 
+const ecsVerdict = (g) => (g.moveToEcsTickP95Ms > g.moveToEcsTickTargetMs ? "above" : "within");
+
+function pointerDrag(pd) {
+  const takes = pd.takes.length
+    ? `<table class="t drag"><caption>${esc(pd.method)}</caption><thead><tr><th scope="col">Take</th><th scope="col" class="r">Length</th><th scope="col" class="r">Samples</th><th scope="col" class="r">p95</th><th scope="col" class="r">Final gap</th></tr></thead>
+        <tbody>${pd.takes.map((t) => `<tr><td>${esc(t.label)}</td><td class="r">${sec2(t.durationMs)}</td><td class="r">${int(t.samples)}</td><td class="r">${fix(t.p95Ms, 1)} ms</td><td class="r">${sgn(t.finalGapMm)} mm</td></tr>`).join("")}</tbody></table>`
+    : "";
+  return `<div class="drag" data-status="${esc(pd.status)}"><h4>Pointer drag</h4><p>${esc(pd.summary)}</p>${takes}</div>`;
+}
+
 function gate(d) {
   const g = d.gateA;
   const r = g.rayProbes;
@@ -440,7 +451,7 @@ function gate(d) {
   const mini = [
     [`${g.fpsMedian} FPS`, `median over ${int(g.frames)} frames`],
     [`${g.moveToPoseP95Ms} ms`, `accessibility move to new pose and fit, p95 of ${g.moves} moves`],
-    [`${g.moveToEcsTickP95Ms} ms`, "accessibility move to next ECS tick (emulator p95)"],
+    [`${g.moveToEcsTickP95Ms} ms`, `accessibility move to next ECS tick (emulator p95), ${ecsVerdict(g)} the ${g.moveToEcsTickTargetMs} ms target`],
     [`${g.loadChangeP95Ms} ms`, `heat map after a load change, p95 of ${g.loadChanges} changes`]
   ];
   return `<section class="sec" id="s-gate" aria-labelledby="s-gate-h">
@@ -451,15 +462,20 @@ function gate(d) {
         <table class="t launch"><thead><tr><th scope="col">Run</th><th scope="col">vs ${int(g.coldBudgetMs)} ms</th><th scope="col" class="r">ms</th></tr></thead>
         <tbody>${g.coldLaunchMs.map((m, i) => `<tr><td>${i + 1}</td><td><span class="lt"><i style="width:${((m / g.coldBudgetMs) * 100).toFixed(1)}%"></i></span></td><td class="r">${int(m)}</td></tr>`).join("")}</tbody></table>
         <p>${under} of ${g.coldLaunchMs.length} under the ${(g.coldBudgetMs / 1000).toFixed(1)} s budget, after clearing app data.</p></div>
-      <div><h3>Interaction</h3><div class="mini">${mini.map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("")}</div><p>Panel updates are coalesced, so rendered-frame lag wasn’t measured. Not run yet: ${g.notRun.map(esc).join(", ")}.</p></div>
+      <div><h3>Interaction</h3><div class="mini">${mini.map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("")}</div><p>Panel updates are coalesced, so rendered-frame lag wasn’t measured.</p>${pointerDrag(g.pointerDrag)}</div>
     </div>
   </section>`;
+}
+
+function timingLimit(d) {
+  const g = d.gateA;
+  return `Interaction numbers come from ${d.product.emulator} driven by accessibility moves, not a headset or hand drags. ${g.moveToEcsTickP95Ms} ms is a move to the next ECS tick at p95, ${ecsVerdict(g)} the ${g.moveToEcsTickTargetMs} ms target. Panel updates are coalesced, so rendered-frame timing wasn’t measured.`;
 }
 
 function limits(d) {
   return `<section class="sec" id="s-limits" aria-labelledby="s-limits-h">
     ${sech("07 · LIMITS WE PUBLISH", "What these numbers don’t show.", "Read these before you trust the rest.", "s-limits")}
-    <ol class="limits">${d.limits.map((l) => `<li>${esc(l)}</li>`).join("")}</ol>
+    <ol class="limits">${[...d.limits, timingLimit(d)].map((l) => `<li>${esc(l)}</li>`).join("")}</ol>
   </section>`;
 }
 
