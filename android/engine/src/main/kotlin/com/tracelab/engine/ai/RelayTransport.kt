@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 
 class RelayTransport(private val baseUrl: String, private val model: String = DEFAULT_MODEL) : ModelTransport {
-    override val label = "live via capped relay"
+    override val label = "live via the local relay"
 
     override fun send(system: String, messages: List<ChatMessage>, maxTokens: Int, timeoutMillis: Long): ModelReply {
         val started = System.nanoTime()

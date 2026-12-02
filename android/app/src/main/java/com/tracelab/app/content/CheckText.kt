@@ -7,6 +7,7 @@ import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.repair.CheckId
 import com.tracelab.engine.repair.CheckResult
 import com.tracelab.engine.repair.RepairVerdict
+import com.tracelab.engine.route.Landing
 import com.tracelab.engine.route.Violation
 import kotlin.math.abs
 
@@ -51,8 +52,12 @@ object CheckText {
         val splits = r.violations.count { it.rule == Violation.POUR_SPLIT }
         val clearance = r.violations.size - splits
         val value = if (r.zonePads.isEmpty()) "${r.reroutedPads} pads rerouted" else "${r.reroutedPads} rerouted · ${r.zonePads.size} by pour"
+        val detached = r.zoneLandings.count { it.landing == Landing.DETACHED }
+        val refill = r.zoneLandings.count { it.landing == Landing.NEEDS_REFILL }
         val second = when {
             r.failures.isNotEmpty() -> "${r.failures.size} pads unreachable"
+            detached > 0 -> "$detached pads cut off from their pour"
+            refill > 0 -> "$refill pads need a KiCad zone refill"
             splits > 0 -> "$clearance clearance · $splits pour split"
             !r.partitionsPreserved -> "pad connectivity changed"
             r.zonePads.isNotEmpty() -> "$clearance clearance · refill rejoins ${r.zonePads.size}"
