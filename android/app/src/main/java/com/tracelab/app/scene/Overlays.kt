@@ -5,17 +5,15 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Typeface
+import android.graphics.RectF
 import com.tracelab.engine.board.Footprint
 import com.tracelab.engine.geom.KicadTransform
 import com.tracelab.engine.geom.Rect
 import com.tracelab.engine.geom.Vec2
 
 object Overlays {
-    const val LEGEND_MIN_C = 25.0
-    const val LEGEND_MAX_C = 95.0
-    private const val HEAT_FADE_FROM_C = 27.0
-    private const val HEAT_OPAQUE_AT_C = 52.0
+    private const val HEAT_FADE_FROM = 0.03
+    private const val HEAT_OPAQUE_AT = 0.4
     private const val MIN_HEAT_ALPHA = 36
     private const val MAX_HEAT_ALPHA = 225
     private const val SILK = 0xFFF4F1E8.toInt()
@@ -40,7 +38,7 @@ object Overlays {
         }
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = SILK
-            typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            typeface = Look.caps
             textAlign = Paint.Align.CENTER
         }
         fun px(p: Vec2) = floatArrayOf(((p.x - frame.minX) * pxPerMm).toFloat(), ((p.y - frame.minY) * pxPerMm).toFloat())
@@ -82,8 +80,8 @@ object Overlays {
         return bitmap
     }
 
-    fun heat(t: Double): Int {
-        val f = ((t - LEGEND_MIN_C) / (LEGEND_MAX_C - LEGEND_MIN_C)).coerceIn(0.0, 1.0)
+    fun heat(t: Double, minC: Double, maxC: Double): Int {
+        val f = ((t - minC) / (maxC - minC)).coerceIn(0.0, 1.0)
         val k = STOPS.indexOfLast { it.first <= f }.coerceAtMost(STOPS.size - 2)
         val (f0, c0) = STOPS[k]
         val (f1, c1) = STOPS[k + 1]
@@ -92,12 +90,12 @@ object Overlays {
         return Color.rgb(ch(0), ch(1), ch(2))
     }
 
-    fun thermal(field: FloatArray, inside: BooleanArray, nx: Int, ny: Int): Bitmap {
+    fun thermal(field: FloatArray, inside: BooleanArray, nx: Int, ny: Int, minC: Double, maxC: Double): Bitmap {
         val small = Bitmap.createBitmap(nx, ny, Bitmap.Config.ARGB_8888)
         try {
             for (j in 0 until ny) for (i in 0 until nx) {
                 val k = j * nx + i
-                small.setPixel(i, j, if (inside[k]) (heat(field[k].toDouble()) and 0x00FFFFFF) or (heatAlpha(field[k].toDouble()) shl 24) else Color.TRANSPARENT)
+                small.setPixel(i, j, if (inside[k]) (heat(field[k].toDouble(), minC, maxC) and 0x00FFFFFF) or (heatAlpha(field[k].toDouble(), minC, maxC) shl 24) else Color.TRANSPARENT)
             }
             return Bitmap.createScaledBitmap(small, nx * 8, ny * 8, true)
         } finally {
@@ -105,37 +103,93 @@ object Overlays {
         }
     }
 
-    private fun heatAlpha(c: Double): Int {
-        val u = ((c - HEAT_FADE_FROM_C) / (HEAT_OPAQUE_AT_C - HEAT_FADE_FROM_C)).coerceIn(0.0, 1.0)
+    private fun heatAlpha(c: Double, minC: Double, maxC: Double): Int {
+        val from = minC + (maxC - minC) * HEAT_FADE_FROM
+        val opaque = minC + (maxC - minC) * HEAT_OPAQUE_AT
+        val u = ((c - from) / (opaque - from)).coerceIn(0.0, 1.0)
         return (MIN_HEAT_ALPHA + u * (MAX_HEAT_ALPHA - MIN_HEAT_ALPHA)).toInt()
     }
 
-    fun legend(caption: String): Bitmap {
-        val w = 900
-        val h = 190
-        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    fun pill(stats: LayerStats, wPx: Int, pillPx: Int, footerPx: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(wPx, pillPx + footerPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)
-        c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 36f, 36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE0101418.toInt() })
-        val bar = Paint()
-        val x0 = 40f
-        val x1 = w - 40f
-        for (x in x0.toInt() until x1.toInt()) {
-            bar.color = heat(LEGEND_MIN_C + (x - x0) / (x1 - x0) * (LEGEND_MAX_C - LEGEND_MIN_C))
-            c.drawRect(x.toFloat(), 80f, x + 1f, 112f, bar)
+        val h = pillPx.toFloat()
+        val w = wPx.toFloat()
+        val r = h * 0.05f
+        c.drawRoundRect(RectF(0f, 0f, w, h), r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() or Look.CERAMIC_HI })
+        c.drawRect(0f, h * 0.88f, w, h, Paint().apply { color = 0xFF000000.toInt() or Look.CERAMIC_SHADE })
+        c.drawRect(0f, 0f, h * 0.07f, h, Paint().apply { color = 0xFF000000.toInt() or Look.COPPER_RULE })
+        val name = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF000000.toInt() or Look.CERAMIC_INK
+            typeface = Look.wide
+            textSize = h * 0.34f
         }
-        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFFF2F5F7.toInt()
-            textSize = 30f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        c.drawText(stats.name, h * 0.22f, h * 0.5f - (name.ascent() + name.descent()) / 2, name)
+        val mono = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF000000.toInt() or Look.CERAMIC_INK
+            typeface = Look.mono
+            textSize = h * 0.15f
+        }
+        val x = w * 0.36f
+        val first = "${stats.copperUm} µm Cu" + if (stats.nets > 0) " · ${stats.nets} nets" else ""
+        val second = when {
+            stats.segments > 0 -> "%,.0f mm routed".format(java.util.Locale.US, stats.routedMm) + if (stats.pours > 0) " · ${stats.pours} pours" else ""
+            stats.pours > 0 -> "${stats.pours} pours · no routed tracks"
+            else -> "no routed copper"
+        }
+        c.drawText(first, x, h * 0.42f, mono)
+        mono.color = 0xFF000000.toInt() or Look.CERAMIC_INK_2
+        c.drawText(second, x, h * 0.66f, mono)
+        val badgeW = h * 0.62f
+        val box = RectF(w - badgeW - h * 0.12f, h * 0.14f, w - h * 0.12f, h * 0.76f)
+        val routed = stats.segments > 0
+        c.drawRoundRect(box, h * 0.04f, h * 0.04f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (routed) 0xFF131412.toInt() else 0xFF000000.toInt() or Look.CERAMIC_INK_3
+            style = if (routed) Paint.Style.FILL else Paint.Style.STROKE
+            strokeWidth = h * 0.015f
+        })
+        val count = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (routed) 0xFF000000.toInt() or Look.CERAMIC_HI else 0xFF000000.toInt() or Look.CERAMIC_INK_2
+            typeface = Look.wide
             textAlign = Paint.Align.CENTER
+            textSize = h * 0.24f
         }
-        listOf(25, 45, 65, 85, 95).forEach { t ->
-            val x = (x0 + (t - LEGEND_MIN_C) / (LEGEND_MAX_C - LEGEND_MIN_C) * (x1 - x0)).toFloat()
-            c.drawText(if (t == 95) "95 °C" else "$t", x, 150f, ink)
+        val n = if (routed) stats.segments else stats.vias
+        while (count.measureText("$n") > badgeW * 0.86f) count.textSize *= 0.92f
+        c.drawText("$n", box.centerX(), box.top + box.height() * 0.52f, count)
+        count.typeface = Look.caps
+        count.textSize = h * 0.1f
+        c.drawText(if (routed) "SEG" else "VIAS", box.centerX(), box.top + box.height() * 0.86f, count)
+        stats.dielectricBelow?.let { d ->
+            val foot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF000000.toInt() or Look.MASK_INK
+                typeface = Look.mono
+                textSize = footerPx * 0.5f
+            }
+            c.drawRect(h * 0.22f, h, h * 0.22f + h * 0.012f, h + footerPx, Paint().apply { color = 0xFF000000.toInt() or Look.COPPER_RULE })
+            c.drawText(d, h * 0.3f, h + footerPx * 0.62f, foot)
         }
-        ink.textAlign = Paint.Align.LEFT
-        ink.textSize = 30f
-        c.drawText(caption, x0, 54f, ink)
+        return bitmap
+    }
+
+    fun tag(text: String, sub: String, status: Int, wPx: Int, hPx: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bitmap)
+        val h = hPx.toFloat()
+        c.drawRoundRect(RectF(0f, 0f, wPx.toFloat(), h), h * 0.08f, h * 0.08f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() or Look.CERAMIC_HI })
+        c.drawRect(h * 0.22f, h * 0.32f, h * 0.58f, h * 0.68f, Paint().apply { color = 0xFF000000.toInt() or status })
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF000000.toInt() or Look.CERAMIC_INK
+            typeface = Look.wide
+            textSize = h * 0.46f
+        }
+        val base = h * 0.5f - (p.ascent() + p.descent()) / 2
+        c.drawText(text, h * 0.8f, base, p)
+        val x = h * 0.8f + p.measureText(text) + h * 0.28f
+        p.typeface = Look.mono
+        p.textSize = h * 0.36f
+        p.color = 0xFF000000.toInt() or Look.CERAMIC_INK_2
+        c.drawText(sub, x, base, p)
         return bitmap
     }
 }

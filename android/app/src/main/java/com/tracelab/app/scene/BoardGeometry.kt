@@ -2,8 +2,6 @@ package com.tracelab.app.scene
 
 import android.graphics.Bitmap
 import com.pico.spatial.core.math.Vector3
-import com.tracelab.app.scene.BoardScene.Companion.BOARD_T
-import com.tracelab.app.scene.BoardScene.Companion.S
 import com.tracelab.app.scene.BoardScene.Companion.SILK_PX_PER_MM
 import com.tracelab.app.scene.BoardScene.Companion.Z_HOLES
 import com.tracelab.app.scene.BoardScene.Companion.Z_NEW
@@ -13,71 +11,103 @@ import com.tracelab.engine.board.PadType
 import com.tracelab.engine.board.Track
 import com.tracelab.engine.geom.Rect
 import com.tracelab.engine.geom.Vec2
-import com.tracelab.engine.scenario.HeroScenario
 
-class LayerGeometry(val name: String, val copper: MeshPrep?, val pads: MeshPrep?, val holes: MeshPrep?, val label: String)
+class LayerStats(val name: String, val copperUm: Int, val nets: Int, val routedMm: Double, val segments: Int, val vias: Int, val pours: Int, val dielectricBelow: String?)
 
-class TrackGeometry(val tracks: List<Track>, val top: MeshPrep?, val bottom: MeshPrep?, val fresh: MeshPrep?)
+class LayerGeometry(val name: String, val copper: MeshPrep?, val pads: MeshPrep?, val holes: MeshPrep?, val stats: LayerStats)
+
+class TrackGeometry(val tracks: List<Track>, val layers: Map<String, List<Track>>, val copper: Map<String, MeshPrep?>, val fresh: Map<String, MeshPrep?>)
 
 class BoardGeometry private constructor(
     val board: Board,
+    val scale: Double,
     val layers: List<LayerGeometry>,
     val silk: Bitmap,
-    val c3Pads: MeshPrep?,
-    val c3Silk: Bitmap,
+    val partPads: MeshPrep?,
+    val partSilk: Bitmap,
+    val partSilkFrame: Rect,
     val initialTracks: TrackGeometry,
 ) {
     fun recycleBitmaps() {
         silk.recycle()
-        c3Silk.recycle()
+        partSilk.recycle()
     }
 
     companion object {
-        val C3_SILK_FRAME = Rect(-6.0, -5.0, 6.0, 5.0)
-
-        fun prepare(board: Board): BoardGeometry {
+        fun prepare(board: Board, editableRef: String, scale: Double): BoardGeometry {
             val frame = board.outlineBounds
-            val editable = board.footprint(HeroScenario.EDITABLE_REF)
-            val layers = board.copperLayers.filter { it in BoardScene.COPPER_ORDER }.map { layer(board, it, frame) }
+            val editable = board.footprint(editableRef)
+            val stats = layerStats(board)
+            val layers = board.copperLayers.map { layer(board, it, frame, editableRef, scale, stats.getValue(it)) }
             val silk = Overlays.silkscreen(board.footprints.filter { it !== editable }, frame, SILK_PX_PER_MM)
             val pads = Triangles()
             editable.pads.forEach { Tessellator.shape(pads, it.copperShape(Vec2(0.0, 0.0), 0.0)) }
-            val c3Pads = Look.prepare(pads) { x, y -> Vector3(x * S.toFloat(), -y * S.toFloat(), ((BOARD_T + Z_PADS) * S).toFloat()) }
-            val c3Silk = Overlays.silkscreen(listOf(editable), C3_SILK_FRAME, SILK_PX_PER_MM) { Vec2(0.0, 0.0) to 0.0 }
-            return BoardGeometry(board, layers, silk, c3Pads, c3Silk, tracks(frame, board.tracks, emptySet()))
+            val top = board.thickness
+            val partPads = Look.prepare(pads) { x, y -> Vector3((x * scale).toFloat(), (-y * scale).toFloat(), ((top + Z_PADS) * scale).toFloat()) }
+            val local = editable.pads.map { it.local } + editable.graphics.filter { it.layer == "F.SilkS" }.flatMap { it.points }
+            val silkFrame = Rect.of(local).inflate(1.0)
+            val partSilk = Overlays.silkscreen(listOf(editable), silkFrame, SILK_PX_PER_MM) { Vec2(0.0, 0.0) to 0.0 }
+            return BoardGeometry(board, scale, layers, silk, partPads, partSilk, silkFrame, tracks(frame, scale, board.tracks, emptySet(), null))
         }
 
-        fun tracks(frame: Rect, tracks: List<Track>, added: Set<String>): TrackGeometry {
+        fun tracks(frame: Rect, scale: Double, tracks: List<Track>, added: Set<String>, reuse: TrackGeometry?): TrackGeometry {
             fun key(t: Track) = "${t.start.x},${t.start.y}-${t.end.x},${t.end.y}"
             fun keyRev(t: Track) = "${t.end.x},${t.end.y}-${t.start.x},${t.start.y}"
-            val top = Triangles()
-            val bottom = Triangles()
-            val fresh = Triangles()
-            for (t in tracks) {
-                val isNew = key(t) in added || keyRev(t) in added
-                val target = when {
-                    isNew && t.layer == "F.Cu" -> fresh
-                    t.layer == "F.Cu" -> top
-                    t.layer == "B.Cu" -> bottom
-                    else -> continue
+            val byLayer = tracks.groupBy { it.layer }
+            val copper = HashMap<String, MeshPrep?>()
+            val fresh = HashMap<String, MeshPrep?>()
+            val olds = HashMap<String, List<Track>>()
+            for ((layer, list) in byLayer) {
+                val fresher = list.filter { key(it) in added || keyRev(it) in added }
+                val old = if (fresher.isEmpty()) list else list.filter { it !in fresher.toSet() }
+                olds[layer] = old
+                val reused = reuse?.takeIf { it.layers[layer] == old }?.copper?.get(layer)
+                copper[layer] = reused ?: Triangles().let { t ->
+                    old.forEach { Tessellator.capsule(t, it.start, it.end, it.width / 2) }
+                    Look.prepare(t, mapper(frame, scale, 0.0))
                 }
-                Tessellator.capsule(target, t.start, t.end, t.width / 2)
+                if (fresher.isNotEmpty()) {
+                    val t = Triangles()
+                    fresher.forEach { Tessellator.capsule(t, it.start, it.end, it.width / 2) }
+                    fresh[layer] = Look.prepare(t, mapper(frame, scale, Z_NEW))
+                }
             }
-            return TrackGeometry(tracks, Look.prepare(top, mapper(frame, 0.0)), Look.prepare(bottom, mapper(frame, 0.0)), Look.prepare(fresh, mapper(frame, Z_NEW)))
+            return TrackGeometry(tracks, olds, copper, fresh)
         }
 
-        fun mapper(frame: Rect, zMm: Double): (Float, Float) -> Vector3 {
+        fun mapper(frame: Rect, scale: Double, zMm: Double): (Float, Float) -> Vector3 {
             val cx = frame.center.x
             val cy = frame.center.y
-            return { x, y -> Vector3(((x - cx) * S).toFloat(), (-(y - cy) * S).toFloat(), (zMm * S).toFloat()) }
+            return { x, y -> Vector3(((x - cx) * scale).toFloat(), (-(y - cy) * scale).toFloat(), (zMm * scale).toFloat()) }
         }
 
-        private fun layer(board: Board, layer: String, frame: Rect): LayerGeometry {
-            val editable = board.footprint(HeroScenario.EDITABLE_REF)
+        fun layerStats(board: Board): Map<String, LayerStats> {
+            val copper = board.stackup.filter { it.type == "copper" }.associate { it.name to it.thicknessMm }
+            val dielectrics = board.stackup.filter { it.name.startsWith("dielectric") }
+            return board.copperLayers.withIndex().associate { (i, layer) ->
+                val tracks = board.tracks.filter { it.layer == layer }
+                val zones = board.zones.filter { it.keepout == null && it.owner == null && it.onLayer(layer, board) && it.fills[layer].orEmpty().isNotEmpty() }
+                val nets = (tracks.map { it.net } + zones.map { it.net }).filter { it != 0 }.toSet()
+                val below = dielectrics.getOrNull(i)?.takeIf { i < board.copperLayers.size - 1 }?.let { d -> "%.2f mm %s".format(java.util.Locale.US, d.thicknessMm, d.type.ifBlank { "dielectric" }) }
+                layer to LayerStats(
+                    name = layer,
+                    copperUm = Math.round((copper[layer] ?: Board.DEFAULT_COPPER_MM) * 1000).toInt(),
+                    nets = nets.size,
+                    routedMm = tracks.sumOf { it.start.dist(it.end) },
+                    segments = tracks.size,
+                    vias = board.vias.count { layer in it.spans(board) },
+                    pours = zones.size,
+                    dielectricBelow = below,
+                )
+            }
+        }
+
+        private fun layer(board: Board, layer: String, frame: Rect, editableRef: String, scale: Double, stats: LayerStats): LayerGeometry {
+            val editable = board.footprint(editableRef)
             val copper = Triangles()
             val pads = Triangles()
             val holes = Triangles()
-            val outer = layer == "F.Cu" || layer == "B.Cu"
+            val outer = layer == board.copperLayers.first() || layer == board.copperLayers.last()
             for (z in board.zones) {
                 if (z.keepout != null) continue
                 z.fills[layer]?.forEach { Tessellator.polygon(copper, it.points) }
@@ -100,15 +130,13 @@ class BoardGeometry private constructor(
                 Tessellator.ring(if (outer) pads else copper, via.at, via.size / 2, via.drill / 2)
                 Tessellator.polygonFan(holes, Tessellator.circle(via.at, via.drill / 2, 12))
             }
-            val sign = if (layer == "B.Cu") -1.0 else 1.0
-            val count = board.tracks.count { it.layer == layer }
-            val label = if (count > 0) "$layer · $count track segments" else "$layer · via and through-hole copper only"
+            val sign = if (layer == board.copperLayers.last()) -1.0 else 1.0
             return LayerGeometry(
                 name = layer,
-                copper = Look.prepare(copper, mapper(frame, 0.0)),
-                pads = Look.prepare(pads, mapper(frame, sign * Z_PADS)),
-                holes = if (outer) Look.prepare(holes, mapper(frame, sign * Z_HOLES)) else null,
-                label = label,
+                copper = Look.prepare(copper, mapper(frame, scale, 0.0)),
+                pads = Look.prepare(pads, mapper(frame, scale, sign * Z_PADS)),
+                holes = if (outer) Look.prepare(holes, mapper(frame, scale, sign * Z_HOLES)) else null,
+                stats = stats,
             )
         }
     }

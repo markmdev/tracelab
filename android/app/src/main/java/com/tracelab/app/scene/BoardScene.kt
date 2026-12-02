@@ -21,6 +21,7 @@ import com.tracelab.engine.board.Board
 import com.tracelab.engine.board.Track
 import com.tracelab.engine.geom.Rect
 import com.tracelab.engine.geom.Vec2
+import com.tracelab.engine.mech.BodyProxy
 import com.tracelab.engine.mech.Enclosure
 import com.tracelab.engine.mech.FitResult
 import com.tracelab.engine.mech.FitStatus
@@ -30,85 +31,94 @@ import com.tracelab.engine.mech.Ray3
 import com.tracelab.engine.mech.RayCast
 import com.tracelab.engine.mech.Solid
 import com.tracelab.engine.mech.SolidKind
-import com.tracelab.engine.scenario.HeroScenario
+import com.tracelab.engine.scenario.BoardScenario
 import com.tracelab.engine.scenario.Pose
+import java.util.IdentityHashMap
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
-class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, val c3Handle: Entity) {
+class BoardScene(private val board: Board, scenario: BoardScenario, val s: Double, val root: Entity) {
     private val frameRect: Rect = board.outlineBounds
     private val cx = frameRect.center.x
     private val cy = frameRect.center.y
-    private val editable = board.footprint(HeroScenario.EDITABLE_REF)
+    private val t = board.thickness
+    private val editable = board.footprint(scenario.editable)
+    private val editableBody: BodyProxy = scenario.bodies().first { it.ref == scenario.editable }
+    val partHeightMm = editableBody.height?.nominal ?: UNKNOWN_HEIGHT_MM
+    private val gapMm = EXPLODE_GAP_M / s
+    private val order = board.copperLayers.reversed()
 
-    private val groups = COPPER_ORDER.associateWith { name -> Entity().apply { setName(name) } }
+    private val groups = order.associateWith { name -> Entity().apply { setName(name) } }
     private val parts = Entity().apply { setName("parts") }
     private val lid = Entity().apply { setName("lid-cutaway") }
+    val part = Entity().apply { setName("${scenario.editable} part") }
+    val grab = Entity().apply { setName("${scenario.editable} grab") }
     private val core = ModelEntity(
-        MeshResource.createBox(Vector3((frameRect.width * S).toFloat(), (frameRect.height * S).toFloat(), (BOARD_T * S).toFloat()), (1.0 * S).toFloat()),
+        MeshResource.createBox(Vector3((frameRect.width * s).toFloat(), (frameRect.height * s).toFloat(), (t * s).toFloat()), (1.0 * s).toFloat()),
         Look.pbr(Look.FR4, 0f, 0.8f),
     ).apply {
         setName("fr4-core")
-        transform.setPosition(local(cx, cy, BOARD_T / 2))
+        transform.setPosition(local(cx, cy, t / 2))
     }
-    private val sheets = groups.keys.filter { it.startsWith("In") }.associateWith {
-        ModelEntity(MeshResource.createBox(Vector3((frameRect.width * S).toFloat(), (frameRect.height * S).toFloat(), 0.0004f), (1.0 * S).toFloat()), Look.pbr(Look.FR4, 0f, 0.9f, alpha = 0.16f))
+    private val sheets = order.drop(1).dropLast(1).associateWith {
+        ModelEntity(MeshResource.createBox(Vector3((frameRect.width * s).toFloat(), (frameRect.height * s).toFloat(), 0.0004f), (1.0 * s).toFloat()), Look.pbr(Look.FR4, 0f, 0.9f, alpha = 0.16f))
     }
     private val copperMat = Look.pbr(Look.COPPER, 0.85f, 0.38f, emissive = 0.12f)
     private val newCopperMat = Look.unlit(Look.NEW_COPPER)
     private val placeholder = MeshResource.createBox(Vector3(0.001f, 0.001f, 0.001f), 0f)
-    private val tracksTop = ModelEntity(placeholder, copperMat)
-    private val tracksBottom = ModelEntity(placeholder, copperMat)
-    private val newCopper = ModelEntity(placeholder, newCopperMat)
+    private val trackEntities = order.associateWith { ModelEntity(placeholder, copperMat).apply { enabled = false } }
+    private val freshEntities = order.associateWith { ModelEntity(placeholder, newCopperMat).apply { enabled = false } }
+    private val meshCache = IdentityHashMap<MeshPrep, MeshResource>()
     private val goldMat = Look.pbr(Look.GOLD, 1f, 0.26f, emissive = 0.08f)
     private val holeMat = Look.unlit(Look.HOLE)
     private val pointerMesh = MeshResource.createBox(Vector3(1f, 1f, 1f))
     private val pointerClash = Look.unlit(Look.CLASH)
     private val pointerClear = Look.unlit(Look.CLEAR)
     private val pointer = ModelEntity(pointerMesh, pointerClash)
-    private val readoutMesh = MeshResource.createPlane((READOUT_W_MM * S).toFloat(), (READOUT_W_MM / READOUT_ASPECT * S).toFloat())
-    private val readout = ModelEntity(readoutMesh, Look.label(" ", Look.INK))
-    private val readoutCache = HashMap<String, Material>()
     private val ribVisual = HashMap<String, Pair<ModelEntity, MeshResource>>()
     private val ribMaterials = mapOf(
         FitStatus.CLASH to Look.unlit(Look.CLASH, alpha = 0.9f),
         FitStatus.AT_RISK to Look.unlit(Look.AT_RISK, alpha = 0.9f),
         FitStatus.CLEAR to Look.unlit(Look.CLEAR, alpha = 0.9f),
     )
-    private val thermalMesh = MeshResource.createPlane((frameRect.width * S).toFloat(), (frameRect.height * S).toFloat())
+    private var ribShown: FitStatus? = null
+    private val thermalMesh = MeshResource.createPlane((frameRect.width * s).toFloat(), (frameRect.height * s).toFloat())
     private val thermalPlane = ModelEntity(thermalMesh, Look.unlit(0x000000, 0f))
-    private val legend = ModelEntity(MeshResource.createPlane((48.0 * S).toFloat(), (10.0 * S).toFloat()), Look.texture(Overlays.legend("Example load · 5 V 1.5 A · 88 % buck efficiency assumed")))
-    private val layerLabels = HashMap<String, ModelEntity>()
     private val bodyMeshes = HashMap<String, MeshResource>()
     private var lidSolids: List<Pair<Solid, Entity>> = emptyList()
     private var lidVariant = ""
     private var appliedVersion = -1
     private var tracksKey: List<Track>? = null
-    private var explode = 0f
+    var explode = 0f
+        private set
     private var geometry: BoardGeometry? = null
     val attached get() = geometry != null
 
     init {
-        frame.transform.setEulerAngles(EulerAngles(pitch = TILT_DEGREES, yaw = 0f, roll = 0f))
-        frame.addChild(core)
-        groups.values.forEach { frame.addChild(it) }
-        frame.addChild(parts)
-        frame.addChild(lid)
-        sheets.forEach { (name, sheet) -> groups.getValue(name).addChild(sheet) }
+        root.addChild(core)
+        groups.values.forEach { root.addChild(it) }
+        root.addChild(parts)
+        root.addChild(lid)
+        sheets.forEach { (name, sheet) ->
+            groups.getValue(name).addChild(sheet)
+            sheet.setName("$name dielectric")
+        }
+        order.forEach { name ->
+            groups.getValue(name).addChild(trackEntities.getValue(name))
+            groups.getValue(name).addChild(freshEntities.getValue(name))
+        }
         buildParts()
-        buildC3()
-        groups.getValue("F.Cu").addChild(thermalPlane)
+        buildPart()
+        groups.getValue(order.last()).addChild(thermalPlane)
         thermalPlane.transform.setPosition(local(cx, cy, Z_THERMAL))
         thermalPlane.enabled = false
-        frame.addChild(legend)
-        legend.transform.setPosition(local(cx, frameRect.maxY + LEGEND_Y_MM, BOARD_T))
-        legend.enabled = false
-        frame.addChild(pointer)
-        frame.addChild(readout)
+        root.addChild(pointer)
         layoutLayers()
     }
 
-    fun local(x: Double, y: Double, zMm: Double = 0.0) = Vector3(((x - cx) * S).toFloat(), (-(y - cy) * S).toFloat(), (zMm * S).toFloat())
+    fun local(x: Double, y: Double, zMm: Double = 0.0) = Vector3(((x - cx) * s).toFloat(), (-(y - cy) * s).toFloat(), (zMm * s).toFloat())
 
     private fun addMesh(parent: Entity, prep: MeshPrep?, name: String, material: Material) {
         prep ?: return
@@ -121,10 +131,10 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
     fun attach(geometry: BoardGeometry) {
         buildStaticCopper(geometry)
         buildSilk(geometry)
-        geometry.c3Pads?.let { c3.addChild(ModelEntity(Look.mesh(it, "C3 pads"), goldMat)) }
-        val silkFrame = BoardGeometry.C3_SILK_FRAME
-        c3.addChild(ModelEntity(MeshResource.createPlane((silkFrame.width * S).toFloat(), (silkFrame.height * S).toFloat()), Look.texture(geometry.c3Silk)).apply {
-            transform.setPosition(Vector3(0f, 0f, ((BOARD_T + Z_SILK) * S).toFloat()))
+        geometry.partPads?.let { part.addChild(ModelEntity(Look.mesh(it, "${editable.ref} pads"), goldMat)) }
+        val silkFrame = geometry.partSilkFrame
+        part.addChild(ModelEntity(MeshResource.createPlane((silkFrame.width * s).toFloat(), (silkFrame.height * s).toFloat()), Look.texture(geometry.partSilk)).apply {
+            transform.setPosition(Vector3((silkFrame.center.x * s).toFloat(), (-silkFrame.center.y * s).toFloat(), ((t + Z_SILK) * s).toFloat()))
         })
         geometry.recycleBitmaps()
         this.geometry = geometry
@@ -132,39 +142,29 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
     }
 
     private fun buildStaticCopper(geometry: BoardGeometry) {
-        val maskMesh = MeshResource.createBox(Vector3((frameRect.width * S).toFloat(), (frameRect.height * S).toFloat(), (0.03 * S).toFloat()), (1.0 * S).toFloat())
+        val maskMesh = MeshResource.createBox(Vector3((frameRect.width * s).toFloat(), (frameRect.height * s).toFloat(), (0.03 * s).toFloat()), (1.0 * s).toFloat())
         val maskMat = Look.pbr(Look.MASK, 0.05f, 0.32f, alpha = 0.84f, emissive = 0.35f)
-        val labelMesh = MeshResource.createPlane((26.0 * S).toFloat(), (4.0 * S).toFloat())
         for (layer in geometry.layers) {
             val group = groups.getValue(layer.name)
             addMesh(group, layer.copper, "${layer.name} copper", copperMat)
             addMesh(group, layer.pads, "${layer.name} pads", goldMat)
             addMesh(group, layer.holes, "${layer.name} holes", holeMat)
-            if (layer.name == "F.Cu" || layer.name == "B.Cu") {
-                val sign = if (layer.name == "B.Cu") -1.0 else 1.0
+            if (layer.name == order.first() || layer.name == order.last()) {
+                val sign = if (layer.name == order.first()) -1.0 else 1.0
                 ModelEntity(maskMesh, maskMat).apply {
                     setName("${layer.name} solder mask")
                     transform.setPosition(local(cx, cy, sign * Z_MASK))
                     group.addChild(this)
                 }
             }
-            ModelEntity(labelMesh, Look.label(layer.label, Look.INK)).apply {
-                transform.setPosition(local(frameRect.maxX + 34.0, frameRect.center.y, 0.2))
-                enabled = false
-                group.addChild(this)
-                layerLabels[layer.name] = this
-            }
         }
-        groups.getValue("F.Cu").addChild(tracksTop)
-        groups.getValue("B.Cu").addChild(tracksBottom)
-        groups.getValue("F.Cu").addChild(newCopper)
     }
 
     private fun buildSilk(geometry: BoardGeometry) {
-        ModelEntity(MeshResource.createPlane((frameRect.width * S).toFloat(), (frameRect.height * S).toFloat()), Look.texture(geometry.silk)).apply {
+        ModelEntity(MeshResource.createPlane((frameRect.width * s).toFloat(), (frameRect.height * s).toFloat()), Look.texture(geometry.silk)).apply {
             setName("F.SilkS")
             transform.setPosition(local(cx, cy, Z_SILK))
-            groups.getValue("F.Cu").addChild(this)
+            groups.getValue(order.last()).addChild(this)
         }
     }
 
@@ -178,9 +178,9 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
             val h = proxy.height?.nominal ?: UNKNOWN_HEIGHT_MM
             val material = when {
                 !known -> mat(Look.UNKNOWN, 0f, 0.6f, 0.45f)
-                fp.lib.contains("ESP32") -> mat(Look.SHIELD, 0.8f, 0.5f)
-                fp.lib.contains("C_Elec") -> mat(Look.CAN, 0.85f, 0.4f)
-                fp.lib.contains("WS2812") -> mat(0xF4F4F0, 0f, 0.4f)
+                fp.lib.contains("ESP32") || fp.lib.contains("ESP-12") -> mat(Look.SHIELD, 0.8f, 0.5f)
+                fp.lib.contains("C_Elec") || fp.lib.contains("CP_") -> mat(Look.CAN, 0.85f, 0.4f)
+                fp.lib.contains("WS2812") || fp.lib.contains("PLCC4") -> mat(0xF4F4F0, 0f, 0.4f)
                 else -> mat(Look.EPOXY, 0.1f, 0.55f)
             }
             body(proxy.plan, h, material).also {
@@ -191,80 +191,100 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
     }
 
     private fun body(plan: Footprint2D, h: Double, material: Material): Entity = when (plan) {
-        is Footprint2D.Box -> ModelEntity(bodyMeshes.getOrPut("box ${plan.half.x} ${plan.half.y} $h") { MeshResource.createBox(Vector3((plan.half.x * 2 * S).toFloat(), (plan.half.y * 2 * S).toFloat(), (h * S).toFloat()), (0.15 * S).toFloat()) }, material).apply {
-            transform.setPosition(local(plan.center.x, plan.center.y, BOARD_T + h / 2))
+        is Footprint2D.Box -> ModelEntity(bodyMeshes.getOrPut("box ${plan.half.x} ${plan.half.y} $h") { MeshResource.createBox(Vector3((plan.half.x * 2 * s).toFloat(), (plan.half.y * 2 * s).toFloat(), (h * s).toFloat()), (minOf(0.15, plan.half.x * 0.3, plan.half.y * 0.3) * s).toFloat()) }, material).apply {
+            transform.setPosition(local(plan.center.x, plan.center.y, t + h / 2))
             transform.setEulerAngles(EulerAngles(pitch = 0f, yaw = 0f, roll = plan.angleDeg.toFloat()))
         }
-        is Footprint2D.Circle -> ModelEntity(bodyMeshes.getOrPut("cylinder ${plan.radius} $h") { MeshResource.createCylinder((h * S).toFloat(), (plan.radius * S).toFloat()) }, material).apply {
-            transform.setPosition(local(plan.center.x, plan.center.y, BOARD_T + h / 2))
+        is Footprint2D.Circle -> ModelEntity(bodyMeshes.getOrPut("cylinder ${plan.radius} $h") { MeshResource.createCylinder((h * s).toFloat(), (plan.radius * s).toFloat()) }, material).apply {
+            transform.setPosition(local(plan.center.x, plan.center.y, t + h / 2))
             transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
         }
     }
 
-    private fun buildC3() {
-        val can = ModelEntity(MeshResource.createCylinder((C3_HEIGHT * S).toFloat(), (C3_RADIUS * S).toFloat()), Look.pbr(Look.CAN, 0.95f, 0.22f)).apply {
-            setName("C3 can")
-            transform.setPosition(Vector3(0f, 0f, ((BOARD_T + C3_HEIGHT / 2) * S).toFloat()))
-            transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
+    private fun buildPart() {
+        val origin = PackageProxies.proxy(editable, Vec2(0.0, 0.0), 0.0, editableBody.height)
+        val plan = origin?.plan
+        val h = partHeightMm
+        val extent: Rect
+        when (plan) {
+            is Footprint2D.Circle -> {
+                extent = Rect(plan.center.x - plan.radius, plan.center.y - plan.radius, plan.center.x + plan.radius, plan.center.y + plan.radius)
+                val centre = Vector3((plan.center.x * s).toFloat(), (-plan.center.y * s).toFloat(), 0f)
+                part.addChild(ModelEntity(MeshResource.createCylinder((h * s).toFloat(), (plan.radius * s).toFloat()), Look.pbr(Look.CAN, 0.95f, 0.22f)).apply {
+                    setName("${editable.ref} can")
+                    transform.setPosition(Vector3(centre.x, centre.y, ((t + h / 2) * s).toFloat()))
+                    transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
+                })
+                part.addChild(ModelEntity(MeshResource.createCylinder((SLEEVE_MM * s).toFloat(), ((plan.radius + 0.02) * s).toFloat()), Look.pbr(Look.CAN_SLEEVE, 0.2f, 0.4f)).apply {
+                    transform.setPosition(Vector3(centre.x, centre.y, ((t + h - SLEEVE_MM / 2) * s).toFloat()))
+                    transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
+                })
+            }
+            is Footprint2D.Box -> {
+                extent = plan.bounds
+                part.addChild(ModelEntity(MeshResource.createBox(Vector3((plan.half.x * 2 * s).toFloat(), (plan.half.y * 2 * s).toFloat(), (h * s).toFloat()), (minOf(0.1, plan.half.y * 0.2) * s).toFloat()), Look.pbr(Look.EPOXY, 0.2f, 0.45f)).apply {
+                    setName("${editable.ref} body")
+                    transform.setPosition(Vector3((plan.center.x * s).toFloat(), (-plan.center.y * s).toFloat(), ((t + h / 2) * s).toFloat()))
+                    transform.setEulerAngles(EulerAngles(pitch = 0f, yaw = 0f, roll = plan.angleDeg.toFloat()))
+                })
+            }
+            null -> extent = Rect.of(editable.pads.map { it.local })
         }
-        val sleeve = ModelEntity(MeshResource.createCylinder((0.6 * S).toFloat(), ((C3_RADIUS + 0.02) * S).toFloat()), Look.pbr(Look.CAN_SLEEVE, 0.2f, 0.4f)).apply {
-            transform.setPosition(Vector3(0f, 0f, ((BOARD_T + C3_HEIGHT - 0.3) * S).toFloat()))
-            transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
-        }
-        c3.addChild(can)
-        c3.addChild(sleeve)
-        c3Handle.components.set(
+        val grabMm = maxOf(extent.width, extent.height, MIN_GRAB_MM) + GRAB_MARGIN_MM
+        grab.components.set(
             CollisionComponent(
-                collisionShape = listOf(ShapeResource.createBox(Vector3((9.0 * S).toFloat(), (9.0 * S).toFloat(), (C3_HEIGHT * S).toFloat()))),
+                collisionShape = listOf(ShapeResource.createBox(Vector3((grabMm * s).toFloat(), (grabMm * s).toFloat(), (maxOf(h, MIN_GRAB_MM) * s).toFloat()))),
                 physicsMaterial = PhysicsMaterialResource(),
             ),
         )
-        c3Handle.components.set(InteractableComponent())
-        c3Handle.transform.setPosition(Vector3(0f, 0f, ((BOARD_T + C3_HEIGHT / 2) * S).toFloat()))
-        c3.addChild(c3Handle)
-        parts.addChild(c3)
+        grab.components.set(InteractableComponent())
+        grab.transform.setPosition(Vector3(0f, 0f, ((t + h / 2) * s).toFloat()))
+        part.addChild(grab)
+        parts.addChild(part)
     }
 
     fun buildLid(enclosure: Enclosure) {
         if (lidVariant == enclosure.variant.id) return
         lidSolids.forEach { (_, e) -> lid.removeChild(e) }
         ribVisual.clear()
+        ribShown = null
         lidVariant = enclosure.variant.id
         val plate = Look.pbr(Look.ALUMINIUM, 0.3f, 0.6f, alpha = 0.2f)
         val section = Look.pbr(Look.ALUMINIUM, 0.85f, 0.3f, emissive = 0.15f)
         val wall = Look.pbr(Look.ALUMINIUM, 0.6f, 0.45f, alpha = 0.26f)
         val boss = Look.pbr(Look.ALUMINIUM, 0.6f, 0.45f, alpha = 0.4f)
         val cutY = frameRect.minY + frameRect.height * CUTAWAY_FRACTION
-        lidSolids = enclosure.lid.map { s ->
-            val e = Entity().apply { setName(s.id) }
-            val height = s.zMax - s.zMin
+        lidSolids = enclosure.lid.map { solid ->
+            val e = Entity().apply { setName(solid.id) }
+            val height = solid.zMax - solid.zMin
             val shape: ShapeResource
-            when (val p = s.plan) {
+            when (val p = solid.plan) {
                 is Footprint2D.Box -> {
-                    e.transform.setPosition(local(p.center.x, p.center.y, (s.zMin + s.zMax) / 2))
-                    val size = Vector3((p.half.x * 2 * S).toFloat(), (p.half.y * 2 * S).toFloat(), (height * S).toFloat())
+                    e.transform.setPosition(local(p.center.x, p.center.y, (solid.zMin + solid.zMax) / 2))
+                    val size = Vector3((p.half.x * 2 * s).toFloat(), (p.half.y * 2 * s).toFloat(), (height * s).toFloat())
                     shape = ShapeResource.createBox(size)
-                    if (s.kind == SolidKind.LID_PLATE) {
-                        cutawayPlate(e, p, s.zMax - s.zMin, cutY, plate, section)
-                    } else if (!(s.kind == SolidKind.LID_WALL && s.id.endsWith("south"))) {
-                        val material = if (s.kind == SolidKind.LID_RIB) ribMaterials.getValue(FitStatus.CLASH) else wall
-                        val mesh = MeshResource.createBox(size, (if (s.kind == SolidKind.LID_RIB) Enclosure.TOOL_RADIUS * 0.3 * S else 0.0).toFloat())
+                    if (solid.kind == SolidKind.LID_PLATE) {
+                        cutawayPlate(e, p, height, cutY, plate, section)
+                    } else if (!(solid.kind == SolidKind.LID_WALL && solid.id.endsWith("south"))) {
+                        val material = if (solid.kind == SolidKind.LID_RIB) ribMaterials.getValue(FitStatus.CLASH) else wall
+                        val radius = if (solid.kind == SolidKind.LID_RIB) minOf(Enclosure.TOOL_RADIUS * 0.3, p.half.x * 0.5, p.half.y * 0.5) * s else 0.0
+                        val mesh = MeshResource.createBox(size, radius.toFloat())
                         val model = ModelEntity(mesh, material)
                         e.addChild(model)
-                        if (s.kind == SolidKind.LID_RIB) ribVisual[s.id] = model to mesh
+                        if (solid.kind == SolidKind.LID_RIB) ribVisual[solid.id] = model to mesh
                     }
                 }
                 is Footprint2D.Circle -> {
-                    e.transform.setPosition(local(p.center.x, p.center.y, (s.zMin + s.zMax) / 2))
+                    e.transform.setPosition(local(p.center.x, p.center.y, (solid.zMin + solid.zMax) / 2))
                     e.transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
-                    val mesh = MeshResource.createCylinder((height * S).toFloat(), (p.radius * S).toFloat())
-                    shape = ShapeResource.createConvexMesh(Look.mesh(Look.cylinder((height * S).toFloat(), (p.radius * S).toFloat(), COLLISION_SEGMENTS), "${s.id} collision"))
+                    val mesh = MeshResource.createCylinder((height * s).toFloat(), (p.radius * s).toFloat())
+                    shape = ShapeResource.createConvexMesh(Look.mesh(Look.cylinder((height * s).toFloat(), (p.radius * s).toFloat(), COLLISION_SEGMENTS), "${solid.id} collision"))
                     e.addChild(ModelEntity(mesh, boss))
                 }
             }
             e.components.set(CollisionComponent(collisionShape = listOf(shape), physicsMaterial = PhysicsMaterialResource(), collisionFilter = CollisionFilter(CollisionGroup(LID_LAYER), CollisionGroup(LID_LAYER))))
             lid.addChild(e)
-            s to e
+            solid to e
         }
     }
 
@@ -273,10 +293,10 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
         val maxY = minOf(tile.center.y + tile.half.y, cutY)
         if (maxY <= minY) return
         fun slab(y0: Double, y1: Double, material: Material) = ModelEntity(
-            MeshResource.createBox(Vector3((tile.half.x * 2 * S).toFloat(), ((y1 - y0) * S).toFloat(), (thickness * S).toFloat())),
+            MeshResource.createBox(Vector3((tile.half.x * 2 * s).toFloat(), ((y1 - y0) * s).toFloat(), (thickness * s).toFloat())),
             material,
         ).apply {
-            transform.setPosition(Vector3(0f, (-((y0 + y1) / 2 - tile.center.y) * S).toFloat(), 0f))
+            transform.setPosition(Vector3(0f, (-((y0 + y1) / 2 - tile.center.y) * s).toFloat(), 0f))
             parent.addChild(this)
         }
         slab(minY, maxY, plate)
@@ -287,13 +307,14 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
         buildLid(enclosure)
         if (tracksKey !== model.tracks) {
             tracksKey = model.tracks
-            val t = checkNotNull(geometry).initialTracks.takeIf { it.tracks === model.tracks && model.proposalTracks.isEmpty() }
-                ?: BoardGeometry.tracks(frameRect, model.tracks, model.proposalTracks)
-            setMesh(tracksTop, t.top, "F.Cu tracks", copperMat)
-            setMesh(tracksBottom, t.bottom, "B.Cu tracks", copperMat)
-            setMesh(newCopper, t.fresh, "rerouted copper", newCopperMat)
+            val g = checkNotNull(geometry)
+            val tracks = model.trackGeometry ?: g.initialTracks
+            for (layer in order) {
+                setMesh(trackEntities.getValue(layer), tracks.copper[layer], "$layer tracks", copperMat)
+                setMesh(freshEntities.getValue(layer), tracks.fresh[layer], "$layer rerouted copper", newCopperMat)
+            }
         }
-        placeC3(model.pose)
+        placePart(model.pose)
         if (explode != explodeFraction || appliedVersion < 0) {
             explode = explodeFraction
             layoutLayers()
@@ -305,75 +326,72 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
 
     private fun setMesh(entity: ModelEntity, prep: MeshPrep?, name: String, material: Material) {
         entity.enabled = prep != null
-        if (prep != null) entity.components.set(ModelComponent(Look.mesh(prep, name), material))
+        if (prep != null) entity.components.set(ModelComponent(meshCache.getOrPut(prep) { Look.mesh(prep, name) }, material))
     }
 
-    fun placeC3(p: Pose) {
-        c3.transform.setPosition(local(p.x, p.y, 0.0))
-        c3.transform.setEulerAngles(EulerAngles(pitch = 0f, yaw = 0f, roll = p.rotation.toFloat()))
+    fun placePart(p: Pose) {
+        part.transform.setPosition(local(p.x, p.y, 0.0))
+        part.transform.setEulerAngles(EulerAngles(pitch = 0f, yaw = 0f, roll = p.rotation.toFloat()))
     }
 
-    private fun layerZ(index: Int) = BOARD_T * index / 3 + explode * GAP_MM * index
+    private fun layerZ(index: Int) = t * index / (order.size - 1) + explode * gapMm * index
+
+    fun partsLiftMm() = explode * gapMm * (order.size - 1)
 
     private fun layoutLayers() {
-        COPPER_ORDER.forEachIndexed { i, name -> groups.getValue(name).transform.setPosition(Vector3(0f, 0f, (layerZ(i) * S).toFloat())) }
-        sheets.forEach { (name, sheet) ->
+        order.forEachIndexed { i, name -> groups.getValue(name).transform.setPosition(Vector3(0f, 0f, (layerZ(i) * s).toFloat())) }
+        sheets.forEach { (_, sheet) ->
             sheet.enabled = explode > 0.02f
             sheet.transform.setPosition(local(cx, cy, 0.0))
-            sheet.setName("$name dielectric")
         }
         core.enabled = explode <= 0.02f
-        parts.transform.setPosition(Vector3(0f, 0f, (explode * GAP_MM * 3 * S).toFloat()))
-        lid.transform.setPosition(Vector3(0f, 0f, (lidOffsetMm() * S).toFloat()))
-        layerLabels.values.forEach { it.enabled = explode > 0.1f }
+        parts.transform.setPosition(Vector3(0f, 0f, (partsLiftMm() * s).toFloat()))
+        lid.transform.setPosition(Vector3(0f, 0f, (lidOffsetMm() * s).toFloat()))
     }
 
-    fun lidOffsetMm() = explode * GAP_MM * 3.6
+    fun lidOffsetMm() = explode * gapMm * (order.size - 1) * LID_LIFT
 
-    private fun showFit(pose: Pose, fit: FitResult?, enclosure: Enclosure) {
+    fun layerNames() = order
+
+    fun layerEdge(index: Int): Vector3 = Vector3(((frameRect.maxX - cx) * s).toFloat(), 0f, (layerZ(index) * s).toFloat())
+
+    fun partTop(p: Pose): Vector3 = local(p.x, p.y, t + partHeightMm + partsLiftMm())
+
+    fun showFit(pose: Pose, fit: FitResult?, enclosure: Enclosure) {
         val status = when (fit?.status) {
             FitStatus.CLASH, FitStatus.TOUCHING -> FitStatus.CLASH
             FitStatus.AT_RISK -> FitStatus.AT_RISK
             else -> FitStatus.CLEAR
         }
         val underRib = fit?.governing?.kind == SolidKind.LID_RIB
-        ribVisual.values.forEach { (entity, mesh) -> entity.components.set(ModelComponent(mesh, ribMaterials.getValue(if (underRib) status else FitStatus.CLEAR))) }
+        val shown = if (underRib) status else FitStatus.CLEAR
+        if (ribShown != shown) {
+            ribShown = shown
+            ribVisual.values.forEach { (entity, mesh) -> entity.components.set(ModelComponent(mesh, ribMaterials.getValue(shown))) }
+        }
+        pointer.enabled = underRib
+        if (!underRib) return
         val rib = enclosure.plannedRib
         val ribBox = rib.plan.bounds
-        val ribBottom = rib.zMin
-        val top = BOARD_T + C3_HEIGHT
-        val text = when {
-            fit == null -> " "
-            underRib && fit.worstCaseMargin != null -> "Rib ${enclosure.variant.id} · ${signedMm(fit.worstCaseMargin!!)} worst case · ${signedMm(fit.nominalMargin!!)} nominal"
-            else -> "Rib ${enclosure.variant.id} · clear in plan by ${"%.2f".format(java.util.Locale.US, fit.lateralGapToNearestRib ?: 0.0)} mm"
-        }
-        val rgb = when {
-            !underRib -> Look.CLEAR
-            status == FitStatus.CLASH -> Look.CLASH
-            status == FitStatus.AT_RISK -> Look.AT_RISK
-            else -> Look.CLEAR
-        }
-        readout.components.set(ModelComponent(readoutMesh, readoutCache.getOrPut("$text/$rgb") { Look.label(text, rgb, READOUT_PX, (READOUT_PX / READOUT_ASPECT).toInt()) }))
-        readout.transform.setPosition(local(cx, frameRect.maxY + READOUT_Y_MM, BOARD_T))
-        pointer.enabled = underRib
-        if (underRib) {
-            val y = pose.y.coerceIn(ribBox.minY, ribBox.maxY)
-            val z0 = minOf(top + explode * GAP_MM * 3, ribBottom + lidOffsetMm())
-            val z1 = maxOf(top + explode * GAP_MM * 3, ribBottom + lidOffsetMm())
-            pointer.transform.setPosition(local(pose.x, y, (z0 + z1) / 2))
-            pointer.transform.setScaleVector(Vector3((0.35 * S).toFloat(), (0.35 * S).toFloat(), (maxOf(z1 - z0, 0.05) * S).toFloat()))
-            pointer.components.set(ModelComponent(pointerMesh, if (status == FitStatus.CLEAR) pointerClear else pointerClash))
-        }
+        val top = t + partHeightMm + partsLiftMm()
+        val bottom = rib.zMin + lidOffsetMm()
+        val x = pose.x.coerceIn(ribBox.minX, ribBox.maxX)
+        val y = pose.y.coerceIn(ribBox.minY, ribBox.maxY)
+        val z0 = minOf(top, bottom)
+        val z1 = maxOf(top, bottom)
+        val w = minOf(POINTER_MM, ribBox.width, ribBox.height)
+        pointer.transform.setPosition(local(x, y, (z0 + z1) / 2))
+        pointer.transform.setScaleVector(Vector3((w * s).toFloat(), (w * s).toFloat(), (maxOf(z1 - z0, 0.05) * s).toFloat()))
+        pointer.components.set(ModelComponent(pointerMesh, if (status == FitStatus.CLEAR) pointerClear else pointerClash))
     }
 
     private var thermalShown: FloatArray? = null
 
     private fun showThermal(view: ThermalView) {
         thermalPlane.enabled = view.enabled && view.field != null
-        legend.enabled = thermalPlane.enabled
         if (!thermalPlane.enabled || thermalShown === view.field) return
         thermalShown = view.field
-        val bitmap = Overlays.thermal(view.field!!, view.inside!!, view.nx, view.ny)
+        val bitmap = Overlays.thermal(view.field!!, view.inside!!, view.nx, view.ny, view.minC, view.maxC)
         try {
             thermalPlane.components.set(ModelComponent(thermalMesh, Look.texture(bitmap)))
         } finally {
@@ -381,28 +399,30 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
         }
     }
 
-    fun probes(enclosure: Enclosure, pose: Pose): ProbeReport {
-        val scene = checkNotNull(frame.scene)
+    fun probes(enclosure: Enclosure, pose: Pose, internalHeight: Double): ProbeReport {
+        val scene = checkNotNull(root.scene)
         val rib = enclosure.variant
-        val ribX = rib.ribStartX + 4.0
+        val ribBox = enclosure.plannedRib.plan.bounds
+        val ribX = ribBox.center.x
         val hole = enclosure.mountingHoles.first()
-        val window = enclosure.rfWindow!!
-        val opening = enclosure.lidOpenings.first()
+        val openings = enclosure.lidOpenings
         val pads = editable.pads.map { it.center(Vec2(pose.x, pose.y), pose.rotation) }
         val up = Triple(0.0, 0.0, 1.0)
+        val sideZ = t + minOf(SIDE_PROBE_MM, internalHeight / 2)
+        val extra = enclosure.rfWindow?.center ?: openings.getOrNull(1)?.center ?: Vec2(cx - frameRect.width / 4, cy)
         val rays = listOf(
-            Triple(pose.x, pose.y, BOARD_T) to up,
-            Triple(pads[0].x, pads[0].y, BOARD_T) to up,
-            Triple(pads[1].x, pads[1].y, BOARD_T) to up,
-            Triple(ribX, rib.ribCenterY, BOARD_T) to up,
-            Triple(ribX, rib.ribCenterY - rib.ribWidth / 2 + 0.05, BOARD_T) to up,
-            Triple(ribX, rib.ribCenterY - rib.ribWidth / 2 - 0.05, BOARD_T) to up,
-            Triple(rib.ribStartX - 0.2, rib.ribCenterY, BOARD_T) to up,
-            Triple(frameRect.center.x, frameRect.center.y + 10.0, BOARD_T) to up,
-            Triple(hole.x - 6.0, hole.y, BOARD_T + 4.0) to Triple(1.0, 0.0, 0.0),
-            Triple(window.center.x, window.center.y, BOARD_T) to up,
-            Triple(opening.center.x, opening.center.y, BOARD_T) to up,
-            Triple(rib.ribStartX + 1.0, rib.ribCenterY + 5.0, BOARD_T) to Triple(0.0, -1.0 / sqrt(2.0), 1.0 / sqrt(2.0)),
+            Triple(pose.x, pose.y, t) to up,
+            Triple(pads[0].x, pads[0].y, t) to up,
+            Triple(pads[1].x, pads[1].y, t) to up,
+            Triple(ribX, rib.ribCenterY, t) to up,
+            Triple(ribX, rib.ribCenterY - rib.ribWidth / 2 + 0.05, t) to up,
+            Triple(ribX, rib.ribCenterY - rib.ribWidth / 2 - 0.05, t) to up,
+            Triple(rib.ribStartX - 0.2, rib.ribCenterY, t) to up,
+            Triple(cx, cy + frameRect.height / 5, t) to up,
+            Triple(hole.x - 6.0, hole.y, sideZ) to Triple(1.0, 0.0, 0.0),
+            Triple(extra.x, extra.y, t) to up,
+            Triple(openings.first().center.x, openings.first().center.y, t) to up,
+            Triple(rib.ribStartX + 1.0, rib.ribCenterY + 5.0, t) to Triple(0.0, -1.0 / sqrt(2.0), 1.0 / sqrt(2.0)),
         )
         val offset = lidOffsetMm()
         var agreed = 0
@@ -411,8 +431,8 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
             val kotlin = RayCast.nearest(Ray3(o.first, o.second, o.third, d.first, d.second, d.third), enclosure.lid)?.second?.takeIf { it <= MAX_RAY_MM }
             val origin = local(o.first, o.second, o.third + offset)
             val dir = Vector3(d.first.toFloat(), (-d.second).toFloat(), d.third.toFloat())
-            val hit = scene.rayCast(origin, dir, (MAX_RAY_MM * S).toFloat(), CollisionCastHitMode.NEAREST, CollisionGroup(LID_LAYER), frame).results.minByOrNull { it.distance }
-            val picoMm = hit?.let { it.distance / S }
+            val hit = scene.rayCast(origin, dir, (MAX_RAY_MM * s).toFloat(), CollisionCastHitMode.NEAREST, CollisionGroup(LID_LAYER), root).results.minByOrNull { it.distance }
+            val picoMm = hit?.let { it.distance / s }
             val ok = when {
                 kotlin == null && picoMm == null -> true
                 kotlin != null && picoMm != null -> abs(kotlin - picoMm).also { worst = maxOf(worst, it) } <= PROBE_TOLERANCE_MM
@@ -424,9 +444,9 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
     }
 
     companion object {
-        const val S = 0.008
-        const val BOARD_T = 1.6
-        const val GAP_MM = 6.5
+        const val TARGET_SPAN_M = 0.54
+        const val EXPLODE_GAP_M = 0.052
+        const val LID_LIFT = 1.2
         const val TILT_DEGREES = -50f
         const val Z_MASK = 0.04
         const val Z_PADS = 0.07
@@ -434,23 +454,27 @@ class BoardScene(private val board: Board, val frame: Entity, val c3: Entity, va
         const val Z_SILK = 0.09
         const val Z_HOLES = 0.1
         const val Z_THERMAL = 0.14
-        const val C3_RADIUS = 3.15
-        const val C3_HEIGHT = 5.8
+        const val SLEEVE_MM = 0.6
         const val UNKNOWN_HEIGHT_MM = 3.0
+        const val MIN_GRAB_MM = 6.0
+        const val GRAB_MARGIN_MM = 2.0
+        const val POINTER_MM = 0.35
+        const val SIDE_PROBE_MM = 4.0
         const val SILK_PX_PER_MM = 24f
         const val MAX_RAY_MM = 40.0
         const val CUTAWAY_FRACTION = 0.42
         const val COLLISION_SEGMENTS = 120
-        const val READOUT_W_MM = 52.0
-        const val READOUT_ASPECT = 6.5
-        const val READOUT_PX = 1040
-        const val READOUT_Y_MM = 6.0
-        const val LEGEND_Y_MM = 15.5
         const val SECTION_MM = 0.6
         const val PROBE_TOLERANCE_MM = 0.02
         const val LID_LAYER = 0x80u
-        val COPPER_ORDER = listOf("B.Cu", "In2.Cu", "In1.Cu", "F.Cu")
+
+        fun scaleFor(outline: Rect) = TARGET_SPAN_M / maxOf(outline.width, outline.height)
 
         fun signedMm(v: Double) = (if (v < 0) "−" else "+") + "%.2f mm".format(java.util.Locale.US, abs(v))
+
+        fun tilt(p: Vector3): Vector3 {
+            val a = Math.toRadians(TILT_DEGREES.toDouble())
+            return Vector3(p.x, (p.y * cos(a) - p.z * sin(a)).toFloat(), (p.y * sin(a) + p.z * cos(a)).toFloat())
+        }
     }
 }

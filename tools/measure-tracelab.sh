@@ -10,7 +10,7 @@ MOVE_WORKERS=3
 MAX_S=420
 PKG=com.tracelab.app
 BENCH=tracelab.workbench
-C3=tracelab.c3
+PART=tracelab.part
 STEP_M=0.0008
 
 mkdir -p "$OUT"
@@ -59,12 +59,19 @@ perform() {
 
 [ "$(field "$(readback)" busy)" == "false" ] || fail "TRACELAB is not running and idle on the emulator"
 
-read -r move_node move_action <<<"$(query "$C3" | node_and_action move)"
+read -r move_node move_action <<<"$(query "$PART" | node_and_action move)"
 bench_json="$(query "$BENCH")"
-[ -n "$move_node" ] || fail "C3 move action is not published"
+[ -n "$move_node" ] || fail "part move action is not published"
 loads=()
-for key in load_0_5_a load_1_0_a load_1_5_a; do loads+=("$(printf '%s' "$bench_json" | node_and_action "$key")"); done
+for key in load_low load_mid load_high; do loads+=("$(printf '%s' "$bench_json" | node_and_action "$key")"); done
 read -r bench_node reset_action <<<"$(printf '%s' "$bench_json" | node_and_action reset_metrics)"
+read -r _ board1_action <<<"$(printf '%s' "$bench_json" | node_and_action board_1)"
+perform "$bench_node" "$board1_action"
+deadline=$((SECONDS + 60))
+until [ "$(field "$(readback)" board)" == "esp32-fc-rev2" ] && [ "$(field "$(readback)" busy)" == "false" ]; do
+    [ $SECONDS -lt $deadline ] || fail "Board 1 did not become active"
+    sleep 1
+done
 
 perform "$bench_node" "$reset_action"
 say "TRACELAB interactive run · $(date -u +%Y-%m-%dT%H:%M:%SZ) · ${DURATION_S}s window, $MOVE_WORKERS move workers"
@@ -130,7 +137,8 @@ node -e '
         thermalEdits: num("thermalEdits"),
     };
     r.bars = {
-        inputP95: { limitMs: 16.7, pass: r.moveEvents >= 100 && r.inputToTransformP95Ms <= 16.7 },
+        inputToTransformP95: { limitMs: 16.7, pass: r.moveEvents >= 100 && r.inputToTransformP95Ms <= 16.7 },
+        inputToNextFrameP95: { limitMs: 16.7, pass: r.moveEvents >= 100 && r.inputToNextFrameP95Ms <= 16.7 },
         fpsMedian: { min: 50, pass: r.fpsMedian >= 50 },
         thermalP95: { limitMs: 250, pass: r.thermalEdits >= 30 && r.thermalUpdateP95Ms <= 250 },
     };

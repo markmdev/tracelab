@@ -2,12 +2,14 @@
 set -euo pipefail
 export LC_ALL=C
 
-APK="${1:?usage: ./tools/verify-tracelab.sh <path-to-apk> [evidence-dir]}"
+APK="${1:?usage: ./tools/verify-tracelab.sh <path-to-apk> [evidence-dir] [artifacts.json]}"
 OUT="${2:-./verify-tracelab-evidence}"
+ARTIFACTS="${3:-}"
 PKG=com.tracelab.app
 BENCH=tracelab.workbench
-C3=tracelab.c3
-TIMEOUT_S="${VERIFY_TIMEOUT_S:-40}"
+PART=tracelab.part
+TIMEOUT_S="${VERIFY_TIMEOUT_S:-60}"
+COLD_RUNS=3
 
 START_POSE="207.575,90.625,0"
 TRIAL2_POSE="208.400,86.800,0"
@@ -85,9 +87,9 @@ act() {
     [ "$(printf '%s' "$out" | json_field performed)" == "true" ] || fail "action $key was not performed: $out"
 }
 
-move_c3_by() {
+move_part_by() {
     local dx_m="$1" dy_m="$2" query node action out
-    query="$(pico-cli interact query --package "$PKG" --semantic-id "$C3" --include-hidden --format json 2>>"$LOG")"
+    query="$(pico-cli interact query --package "$PKG" --semantic-id "$PART" --include-hidden --format json 2>>"$LOG")"
     node="$(printf '%s' "$query" | json_field controls.0.node)"
     action="$(printf '%s' "$query" | node -e '
         let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
@@ -95,10 +97,10 @@ move_c3_by() {
             const a = (q.controls[0].actions || []).find(a => a.key === "move");
             process.stdout.write(a ? String(a.id) : "");
         });')"
-    [ -n "$node" ] && [ -n "$action" ] || fail "C3 move action is not published: $query"
+    [ -n "$node" ] && [ -n "$action" ] || fail "part move action is not published: $query"
     out="$(pico-cli interact perform --package "$PKG" --node "$node" --action-id "$action" --arguments "{\"translation\":[$dx_m,$dy_m,0]}" --format json 2>&1 || true)"
     printf 'perform move [%s,%s,0] %s\n' "$dx_m" "$dy_m" "$out" >>"$LOG"
-    [ "$(printf '%s' "$out" | json_field performed)" == "true" ] || fail "C3 move was not performed: $out"
+    [ "$(printf '%s' "$out" | json_field performed)" == "true" ] || fail "part move was not performed: $out"
 }
 
 shot() {
@@ -112,17 +114,35 @@ say "APK $(shasum -a 256 "$APK" | cut -d' ' -f1)"
 status="$(pico-cli emulator status --format json 2>&1)"
 [ "$(printf '%s' "$status" | json_field data.adbOnline)" == "true" ] || fail "no running PICO emulator with adb online"
 
-pico-cli app install "$APK" --replace >>"$LOG" 2>&1 || fail "install failed"
-pico-cli app stop "$PKG" >>"$LOG" 2>&1 || true
-pico-cli shell "pm clear $PKG" >>"$LOG" 2>&1 || fail "could not clear app data"
-pico-cli app launch "$PKG" >>"$LOG" 2>&1 || fail "launch failed"
+baseline_pose() {
+    [ -n "$ARTIFACTS" ] || return 0
+    node -e '
+        const a = require(process.argv[1]);
+        const b = a.boards.find(b => b.id === process.argv[2]);
+        const v = b.variants.find(v => v.variant === process.argv[3]);
+        const p = v.baselinePose;
+        process.stdout.write([p.x, p.y, p.rotation].map((n, i) => i < 2 ? n.toFixed(3) : n.toFixed(0)).join(","));
+    ' "$(cd "$(dirname "$ARTIFACTS")" && pwd)/$(basename "$ARTIFACTS")" "$1" "$2"
+}
 
-expect "cold launch opens the real Rev 2 board with C3 clashing Lid B's rib and the thermal field on" \
-    ready=true busy=false lid=B "c3=$START_POSE" fit=Clash nominalMm=-1.40 worstMm=-2.06 verdict=fail thermal=on peakRiseC=60.4
-ready_ms="$(field "$(readback)" readyMs)"
-[ -n "$ready_ms" ] && [ "$ready_ms" -le "$COLD_LAUNCH_BUDGET_MS" ] || fail "cold launch took ${ready_ms:-?} ms (budget $COLD_LAUNCH_BUDGET_MS ms)"
-say "  cold launch to interactive: $ready_ms ms"
-shot 01-planted-clash-lid-b
+pico-cli app install "$APK" --replace >>"$LOG" 2>&1 || fail "install failed"
+
+cold=()
+for run in $(seq 1 "$COLD_RUNS"); do
+    pico-cli app stop "$PKG" >>"$LOG" 2>&1 || true
+    pico-cli shell "pm clear $PKG" >>"$LOG" 2>&1 || fail "could not clear app data"
+    pico-cli app launch "$PKG" >>"$LOG" 2>&1 || fail "launch failed"
+    expect "cold launch $run opens Board 1 with the planted clash and the thermal field on" ready=true busy=false board=esp32-fc-rev2 thermal=on
+    ms="$(field "$(readback)" readyMs)"
+    [ -n "$ms" ] && [ "$ms" -le "$COLD_LAUNCH_BUDGET_MS" ] || fail "cold launch $run took ${ms:-?} ms (budget $COLD_LAUNCH_BUDGET_MS ms)"
+    cold+=("$ms")
+    say "  cold launch $run to interactive: $ms ms"
+done
+printf '{"budgetMs": %s, "runsMs": [%s]}\n' "$COLD_LAUNCH_BUDGET_MS" "$(IFS=,; echo "${cold[*]}")" > "$OUT/cold-launch.json"
+
+expect "Board 1: the real Rev 2 board with C3 clashing Lid B's rib" \
+    ready=true busy=false board=esp32-fc-rev2 lid=B ref=C3 "part=$START_POSE" fit=Clash nominalMm=-1.40 worstMm=-2.06 verdict=fail thermal=on peakRiseC=60.4
+shot 01-board-1-clash
 
 act open_verification
 act run_ray_probes
@@ -131,35 +151,57 @@ shot 02-verification-probes
 act close_verification
 
 act replay_trial_2
-expect "recorded AI run: rejected, retried with measured feedback, then accepted" \
-    busy=false lid=B "ai=Recorded AI run/trial-2/3 calls/accepted" rejectThenAccept=true "c3=$TRIAL2_POSE" "checks=$ALL_PASS" verdict=pass
-shot 03-replay-trial-2-accepted
+expect "recorded AI run reaches call 2, which lands exactly on the 0.45 mm limit and is rejected" \
+    "ai=Recorded AI run/trial-2/2 calls/running" "aiGapsMm=none,0.450"
+shot 03-ai-retry-call-2
+expect "recorded AI run: rejected, retried with measured feedback, then accepted at 0.550 mm" \
+    busy=false lid=B "ai=Recorded AI run/trial-2/3 calls/accepted" rejectThenAccept=true "aiGapsMm=none,0.450,0.550" aiSeconds=12.1 "part=$TRIAL2_POSE" "checks=$ALL_PASS" verdict=pass
+shot 04-ai-accepted
 
 act export_board
 expect "export writes the repaired board with the same bytes KiCad checked" busy=false "export=$TRIAL2_EXPORT"
-shot 04-export-matches-kicad
 
 act explode_layers
-expect "Z-explode separates all four copper layers" explode=1.00
-shot 05-exploded-layers
+expect "Z-explode separates all four copper layers and raises the stackup pills" explode=1.00
+shot 05-exploded-pills
 act collapse_layers
 expect "layers collapse back" explode=0.00
 
-act load_1_0_a
-expect "thermal field re-solves at 1.0 A" thermal=on loadA=1.0
-act load_1_5_a
-expect "thermal field shows the example 1.5 A peak rise" thermal=on peakRiseC=60.4
-shot 06-thermal-peak-rise
+act load_low
+expect "thermal field re-solves at 0.5 A" thermal=on loadA=0.5
+shot 06-thermal-0-5a
+act load_high
+expect "thermal field shows the example 1.5 A peak rise" thermal=on loadA=1.5 peakRiseC=60.4
+shot 07-thermal-1-5a
 
 act lid_a
-act reset_c3
-expect "Lid A puts the same rib fault under C3" busy=false lid=A "c3=$START_POSE" fit=Clash nominalMm=-1.20 worstMm=-1.86 verdict=fail
+act reset_part
+expect "Lid A puts the same rib fault under C3" busy=false lid=A "part=$START_POSE" fit=Clash nominalMm=-1.20 worstMm=-1.86 verdict=fail
 act nearest_clear_pose
-expect "nearest clear pose baseline matches the headless run" busy=false lid=A "c3=$BASELINE_A_POSE" verdict=pass
-shot 07-nearest-clear-lid-a
-
-move_c3_by 0 -0.024
+expect "nearest clear pose baseline matches the headless run" busy=false lid=A "part=$BASELINE_A_POSE" verdict=pass
+move_part_by 0 -0.024
 expect "moving C3 3 mm south through the semantic move action brings the clash back" busy=false lid=A fit=Clash verdict=fail
 shot 08-moved-back-into-rib
+
+for board in 2 3; do
+    case $board in
+        2) id=pico-ice ;;
+        3) id=ws2812-controller ;;
+    esac
+    act "board_$board"
+    expect "Board $board ($id) loads with its planted part clashing the lid" ready=true busy=false "board=$id" boardIndex=$board fit=Clash verdict=fail thermal=on
+    shot "$(printf '%02d' $((board * 2 + 5)))-board-$board-clash"
+    act nearest_clear_pose
+    want="$(baseline_pose "$id" A)"
+    expect "Board $board nearest clear repair passes all four checks" busy=false "board=$id" "checks=$ALL_PASS" verdict=pass ${want:+"part=$want"}
+    shot "$(printf '%02d' $((board * 2 + 6)))-board-$board-repaired"
+done
+
+act explode_layers
+expect "Board 3 explodes into its two copper layers" explode=1.00
+shot 13-board-3-exploded
+act collapse_layers
+act board_1
+expect "switching back to Board 1 restores the hero clash" busy=false board=esp32-fc-rev2 lid=B fit=Clash
 
 say "ALL CHECKS PASSED"

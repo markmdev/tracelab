@@ -1,10 +1,14 @@
 package com.tracelab.app.scene
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.fonts.Font
+import android.graphics.fonts.FontFamily
+import com.tracelab.app.R
 import com.pico.spatial.core.ecs.BoundingBox
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.TransformComponent
@@ -25,11 +29,13 @@ val Entity.transform: TransformComponent
 
 object Look {
     const val MASK = 0x0E6B4C
-    const val MASK_EDGE = 0x0A3F2E
     const val FR4 = 0xB8A66A
     const val COPPER = 0xC9794A
+    const val COPPER_RULE = 0xBF6C39
+    const val COPPER_LIGHT = 0xE9A16B
     const val GOLD = 0xE2B65A
-    const val NEW_COPPER = 0x38E1C6
+    const val VIA_GOLD = 0xC8A04A
+    const val NEW_COPPER = 0x3BD489
     const val HOLE = 0x07090A
     const val EPOXY = 0x1D2124
     const val SHIELD = 0x8E979E
@@ -37,10 +43,38 @@ object Look {
     const val CAN_SLEEVE = 0x1F3550
     const val UNKNOWN = 0xF0B43C
     const val ALUMINIUM = 0xA9B4BD
-    const val CLASH = 0xFF4D4F
+    const val CLASH = 0xFF5B47
     const val AT_RISK = 0xF0B43C
-    const val CLEAR = 0x3CCB7F
-    const val INK = 0xF2F5F7
+    const val CLEAR = 0x3BD489
+    const val CERAMIC_HI = 0xFAF8F3
+    const val CERAMIC_SHADE = 0xE3DED2
+    const val CERAMIC_INK = 0x131412
+    const val CERAMIC_INK_2 = 0x44453F
+    const val CERAMIC_INK_3 = 0x74736A
+    const val CLASH_ON_CERAMIC = 0xCF2E1B
+    const val CLEAR_ON_CERAMIC = 0x0A7748
+    const val MASK_CARD = 0x151B18
+    const val MASK_INK = 0xF4F1E8
+
+    lateinit var wide: Typeface
+        private set
+    lateinit var caps: Typeface
+        private set
+    lateinit var body: Typeface
+        private set
+    lateinit var mono: Typeface
+        private set
+
+    fun loadFonts(res: Resources) {
+        fun archivo(weight: Int, width: Int): Typeface {
+            val font = Font.Builder(res, R.font.archivo).setFontVariationSettings("'wght' $weight, 'wdth' $width").setWeight(weight).build()
+            return Typeface.CustomFallbackBuilder(FontFamily.Builder(font).build()).build()
+        }
+        wide = archivo(900, 125)
+        caps = archivo(700, 68)
+        body = archivo(600, 100)
+        mono = Typeface.CustomFallbackBuilder(FontFamily.Builder(Font.Builder(res, R.font.dm_mono_medium).build()).build()).build()
+    }
 
     fun color(rgb: Int, alpha: Float = 1f) = Color4(((rgb shr 16) and 0xFF) / 255f, ((rgb shr 8) and 0xFF) / 255f, (rgb and 0xFF) / 255f, alpha)
 
@@ -81,14 +115,14 @@ object Look {
         }
     }
 
-    fun label(text: String, rgb: Int, widthPx: Int = 640, heightPx: Int = 120, background: Int = 0xD0101418.toInt()): Material {
+    fun label(text: String, rgb: Int, widthPx: Int = 640, heightPx: Int = 120, background: Int = 0xFF000000.toInt() or CERAMIC_HI): Material {
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         try {
             val c = Canvas(bitmap)
-            c.drawRoundRect(RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat()), heightPx * 0.3f, heightPx * 0.3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background })
+            c.drawRoundRect(RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat()), heightPx * 0.08f, heightPx * 0.08f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background })
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = 0xFF000000.toInt() or rgb
-                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                typeface = mono
                 textAlign = Paint.Align.CENTER
                 textSize = heightPx * 0.52f
             }

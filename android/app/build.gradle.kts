@@ -6,13 +6,15 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-val heroBoard = rootDir.resolve("../boards/esp32-fc-rev2/derived/cosmetic").canonicalFile
+val boardsRoot = rootDir.resolve("../boards").canonicalFile
 val boardAssets = layout.buildDirectory.dir("generated/boardAssets")
 
-val copyBoardAssets = tasks.register<Copy>("copyBoardAssets") {
-    from(heroBoard) {
-        include("flight_controller_rev2.kicad_pcb", "flight_controller_rev2.kicad_pro", "LICENSE")
+val copyBoardAssets = tasks.register<Sync>("copyBoardAssets") {
+    from(boardsRoot) {
+        include("*/upstream/LICENSE", "*/derived/cosmetic/*.kicad_pcb", "*/derived/cosmetic/*.kicad_pro")
+        include { it.isDirectory || it.path.matches(Regex("[^/]+/upstream/[^/]+\\.kicad_(pcb|pro)")) && !boardsRoot.resolve(it.path.substringBefore('/') + "/derived/cosmetic").isDirectory }
     }
+    includeEmptyDirs = false
     into(boardAssets.map { it.dir("board") })
 }
 
