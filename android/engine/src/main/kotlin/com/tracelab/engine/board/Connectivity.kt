@@ -139,6 +139,10 @@ object Connectivity {
                     }
                     if (!touched) dangling += item.track to end
                 }
+                for (o in others) {
+                    if (o === item || o is CopperItem.TrackItem || item.track.layer !in o.layers) continue
+                    if (o.net == item.net && ShapeDistance.between(item.shape, o.shape) <= EPS) union(i, index.getValue(o))
+                }
                 continue
             }
             for (o in others) {

@@ -11,6 +11,10 @@ object Fixtures {
     val upstreamPcb = File(upstreamDir, "flight_controller_rev2.kicad_pcb")
     val upstreamBytes: ByteArray by lazy { upstreamPcb.readBytes() }
     val upstream: Board by lazy { Board.parse(String(upstreamBytes, Charsets.UTF_8)) }
+    val cosmeticDir = File(boardsDir, "esp32-fc-rev2/derived/cosmetic")
+    val cosmeticText: String by lazy { File(cosmeticDir, "flight_controller_rev2.kicad_pcb").readText() }
+    val cosmetic: Board by lazy { Board.parse(cosmeticText) }
+    val assetsDir = File(System.getProperty("tracelab.assets") ?: error("tracelab.assets system property is not set"))
     val rules: DesignRules by lazy {
         DesignRules.fromProject(Json.obj(File(upstreamDir, "flight_controller_rev2.kicad_pro").readText()), upstream.nets.values)
     }

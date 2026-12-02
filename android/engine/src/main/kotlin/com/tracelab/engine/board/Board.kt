@@ -53,7 +53,7 @@ class Pad(
     }
 }
 
-class FootprintGraphic(val kind: String, val layer: String, val points: List<Vec2>, val width: Double, val filled: Boolean, val text: String?)
+class FootprintGraphic(val kind: String, val layer: String, val points: List<Vec2>, val width: Double, val filled: Boolean, val text: String?, val angleDeg: Double = 0.0, val hidden: Boolean = false)
 
 class Footprint(
     val ref: String,
@@ -75,6 +75,7 @@ class Footprint(
     fun courtyard(at: Vec2 = this.at, rotation: Double = this.rotation): Polygon? {
         val crt = graphics.filter { it.layer.endsWith("CrtYd") }
         if (crt.isEmpty()) return null
+        chainLines(crt)?.let { local -> return Polygon(local.map { KicadTransform.toBoard(at, rotation, it) }) }
         val pts = crt.flatMap { g ->
             if (g.kind == "circle") {
                 val c = g.points[0]
@@ -85,6 +86,24 @@ class Footprint(
             }
         }.map { KicadTransform.toBoard(at, rotation, it) }
         return convexHull(pts)
+    }
+
+    private fun chainLines(crt: List<FootprintGraphic>): List<Vec2>? {
+        if (crt.any { it.kind == "circle" || it.kind == "arc" }) return null
+        crt.singleOrNull { it.kind == "rect" || it.kind == "poly" }?.let { return it.points }
+        if (crt.any { it.kind != "line" }) return null
+        val remaining = crt.map { it.points[0] to it.points[1] }.toMutableList()
+        val first = remaining.removeAt(0)
+        val pts = mutableListOf(first.first, first.second)
+        while (remaining.isNotEmpty()) {
+            val last = pts.last()
+            val i = remaining.indexOfFirst { it.first.near(last, 1e-4) || it.second.near(last, 1e-4) }
+            if (i < 0) return null
+            val seg = remaining.removeAt(i)
+            pts += if (seg.first.near(last, 1e-4)) seg.second else seg.first
+        }
+        if (!pts.first().near(pts.last(), 1e-4)) return null
+        return pts.dropLast(1)
     }
 
     fun bodyOutlineLocal(): Rect? {
@@ -282,14 +301,19 @@ class Board(val doc: SDocument) {
                 "fp_circle" -> fp.graphics += FootprintGraphic("circle", c.value("layer") ?: "", listOf(xy(c.list("center")!!), xy(c.list("end")!!)), strokeWidth(c), c.value("fill") == "solid", null)
                 "fp_arc" -> fp.graphics += FootprintGraphic("arc", c.value("layer") ?: "", listOf(xy(c.list("start")!!), xy(c.list("mid")!!), xy(c.list("end")!!)), strokeWidth(c), false, null)
                 "fp_poly" -> fp.graphics += FootprintGraphic("poly", c.value("layer") ?: "", c.list("pts")!!.lists("xy").map(::xy), strokeWidth(c), c.value("fill") == "solid", null)
-                "fp_text" -> fp.graphics += FootprintGraphic("text", c.value("layer") ?: "", listOf(xy(c.list("at")!!)), 0.0, false, c.string(2))
+                "fp_text" -> fp.graphics += textGraphic(c, c.string(2))
                 "zone" -> fp.zones += parseZone(c, fp)
             }
         }
-        n.lists("property").filter { it.string(1) == "Reference" && it.list("hide") == null }.forEach { p ->
-            fp.graphics += FootprintGraphic("text", p.value("layer") ?: "", listOf(xy(p.list("at")!!)), 0.0, false, p.string(2))
-        }
+        n.lists("property").filter { it.list("at") != null }.forEach { p -> fp.graphics += textGraphic(p, p.string(2)) }
         return fp
+    }
+
+    private fun textGraphic(n: SList, text: String?): FootprintGraphic {
+        val at = n.list("at")!!
+        val size = n.list("effects")?.list("font")?.list("size")?.double(1) ?: 1.0
+        val hidden = n.list("hide") != null || n.list("effects")?.atoms()?.contains("hide") == true || n.list("effects")?.list("hide") != null
+        return FootprintGraphic("text", n.value("layer") ?: "", listOf(xy(at)), size, false, text, at.double(3) ?: 0.0, hidden)
     }
 
     private fun parseZone(n: SList, owner: Footprint?): Zone {

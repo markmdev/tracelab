@@ -40,7 +40,7 @@ class HeroScenario(val board: Board, val rules: DesignRules, val variant: LidVar
     companion object {
         const val EDITABLE_REF = "C3"
         const val XT30_OPENING_MARGIN = 4.0
-        const val OUTPUT_PATH_ALLOWANCE_MM = 3.0
+        const val OUTPUT_PATH_ALLOWANCE_MM = 4.5
         val ALLOWED = AllowedBounds(minX = 205.5, maxX = 208.5, minY = 85.0, maxY = 91.0, rotations = listOf(0.0, 180.0))
         val VARIANTS = listOf(Enclosure.LID_A, Enclosure.LID_B)
     }

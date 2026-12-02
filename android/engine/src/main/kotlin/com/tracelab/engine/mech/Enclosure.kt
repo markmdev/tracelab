@@ -85,8 +85,9 @@ class Enclosure(
     private fun walls(prefix: String, z0: Double, z1: Double, kind: SolidKind): List<Solid> {
         val i = inner
         val o = outer
-        return listOf(
-            box("$prefix north", Rect(o.minX, o.minY, o.maxX, i.minY), z0, z1, kind),
+        val north = Rect(o.minX, o.minY, o.maxX, i.minY)
+        val northParts = rfWindow?.let { w -> subtract(north, Rect(w.minX, o.minY, w.maxX, i.minY)) } ?: listOf(north)
+        return northParts.mapIndexed { k, r -> box("$prefix north $k", r, z0, z1, kind) } + listOf(
             box("$prefix south", Rect(o.minX, i.maxY, o.maxX, o.maxY), z0, z1, kind),
             box("$prefix west", Rect(o.minX, i.minY, i.minX, i.maxY), z0, z1, kind),
             box("$prefix east", Rect(i.maxX, i.minY, o.maxX, i.maxY), z0, z1, kind),
