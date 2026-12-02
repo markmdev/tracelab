@@ -48,6 +48,9 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         jniLibs {
             keepDebugSymbols += "**/libandroidx.graphics.path.so"
@@ -92,4 +95,6 @@ configurations.all {
 
 tasks.withType<Test>().configureEach {
     systemProperty("tracelab.boards", rootDir.resolve("../boards").canonicalPath)
+    systemProperty("tracelab.assets", rootDir.resolve("app/src/main/assets").path)
+    maxHeapSize = "2g"
 }

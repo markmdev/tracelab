@@ -110,68 +110,6 @@ object Overlays {
         return (MIN_HEAT_ALPHA + u * (MAX_HEAT_ALPHA - MIN_HEAT_ALPHA)).toInt()
     }
 
-    fun pill(stats: LayerStats, wPx: Int, pillPx: Int, footerPx: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(wPx, pillPx + footerPx, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bitmap)
-        val h = pillPx.toFloat()
-        val w = wPx.toFloat()
-        val r = h * 0.05f
-        c.drawRoundRect(RectF(0f, 0f, w, h), r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() or Look.CERAMIC_HI })
-        c.drawRect(0f, h * 0.88f, w, h, Paint().apply { color = 0xFF000000.toInt() or Look.CERAMIC_SHADE })
-        c.drawRect(0f, 0f, h * 0.07f, h, Paint().apply { color = 0xFF000000.toInt() or Look.COPPER_RULE })
-        val name = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF000000.toInt() or Look.CERAMIC_INK
-            typeface = Look.wide
-            textSize = h * 0.34f
-        }
-        c.drawText(stats.name, h * 0.22f, h * 0.5f - (name.ascent() + name.descent()) / 2, name)
-        val mono = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF000000.toInt() or Look.CERAMIC_INK
-            typeface = Look.mono
-            textSize = h * 0.15f
-        }
-        val x = w * 0.36f
-        val first = "${stats.copperUm} µm Cu" + if (stats.nets > 0) " · ${stats.nets} nets" else ""
-        val second = when {
-            stats.segments > 0 -> "%,.0f mm routed".format(java.util.Locale.US, stats.routedMm) + if (stats.pours > 0) " · ${stats.pours} pours" else ""
-            stats.pours > 0 -> "${stats.pours} pours · no routed tracks"
-            else -> "no routed copper"
-        }
-        c.drawText(first, x, h * 0.42f, mono)
-        mono.color = 0xFF000000.toInt() or Look.CERAMIC_INK_2
-        c.drawText(second, x, h * 0.66f, mono)
-        val badgeW = h * 0.62f
-        val box = RectF(w - badgeW - h * 0.12f, h * 0.14f, w - h * 0.12f, h * 0.76f)
-        val routed = stats.segments > 0
-        c.drawRoundRect(box, h * 0.04f, h * 0.04f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (routed) 0xFF131412.toInt() else 0xFF000000.toInt() or Look.CERAMIC_INK_3
-            style = if (routed) Paint.Style.FILL else Paint.Style.STROKE
-            strokeWidth = h * 0.015f
-        })
-        val count = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (routed) 0xFF000000.toInt() or Look.CERAMIC_HI else 0xFF000000.toInt() or Look.CERAMIC_INK_2
-            typeface = Look.wide
-            textAlign = Paint.Align.CENTER
-            textSize = h * 0.24f
-        }
-        val n = if (routed) stats.segments else stats.vias
-        while (count.measureText("$n") > badgeW * 0.86f) count.textSize *= 0.92f
-        c.drawText("$n", box.centerX(), box.top + box.height() * 0.52f, count)
-        count.typeface = Look.caps
-        count.textSize = h * 0.1f
-        c.drawText(if (routed) "SEG" else "VIAS", box.centerX(), box.top + box.height() * 0.86f, count)
-        stats.dielectricBelow?.let { d ->
-            val foot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0xFF000000.toInt() or Look.MASK_INK
-                typeface = Look.mono
-                textSize = footerPx * 0.5f
-            }
-            c.drawRect(h * 0.22f, h, h * 0.22f + h * 0.012f, h + footerPx, Paint().apply { color = 0xFF000000.toInt() or Look.COPPER_RULE })
-            c.drawText(d, h * 0.3f, h + footerPx * 0.62f, foot)
-        }
-        return bitmap
-    }
-
     fun tag(text: String, sub: String, status: Int, wPx: Int, hPx: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bitmap)

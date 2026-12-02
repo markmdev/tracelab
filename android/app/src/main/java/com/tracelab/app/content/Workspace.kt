@@ -39,6 +39,10 @@ import com.tracelab.app.scene.FrameDriverSystem
 import com.tracelab.app.scene.Leader
 import com.tracelab.app.scene.Look
 import com.tracelab.app.scene.Overlays
+import com.tracelab.app.scene.P3
+import com.tracelab.app.scene.StageFit
+import com.tracelab.app.scene.StageGeometry
+import com.tracelab.app.scene.StageTransform
 import com.tracelab.app.scene.transform
 import com.tracelab.app.session.Workbench
 import com.tracelab.app.session.Workbench.Command
@@ -62,10 +66,18 @@ private const val BOARD_DROP_M = 0.04f
 private const val READBACK_EVERY_NS = 200_000_000L
 private const val MOVE_RANGE_M = 1f
 
+data class StackAnchors(val boardId: String, val leftDp: Float, val rowCentresDp: List<Float>) {
+    val complete get() = rowCentresDp.none { it.isNaN() } && !leftDp.isNaN()
+}
+
 class PanelAnchors {
     @Volatile var fitRowDp = Float.NaN
-    @Volatile var stackTopDp = Float.NaN
-    @Volatile var stackHeightDp = Float.NaN
+    @Volatile var stack: StackAnchors? = null
+
+    fun stackRow(boardId: String, index: Int, count: Int, leftDp: Float, centreDp: Float) {
+        val current = stack?.takeIf { it.boardId == boardId && it.rowCentresDp.size == count } ?: StackAnchors(boardId, Float.NaN, List(count) { Float.NaN })
+        stack = current.copy(leftDp = leftDp, rowCentresDp = current.rowCentresDp.toMutableList().also { it[index] = centreDp })
+    }
 }
 
 private class Placement(val position: Vector3, val yawDegrees: Float, val scale: Float)
@@ -76,8 +88,6 @@ private object Layout {
     val RIGHT = Placement(Vector3(0.35f, 0.21f, 0.1f), -18f, SCALE)
     val TOOLBAR = Placement(Vector3(0f, 0.25f, 0.06f), 0f, SCALE)
     val CALIPER = Placement(Vector3(0f, -0.2f, 0.16f), 0f, SCALE)
-    const val PILL_FORWARD_M = 0.012f
-    const val PILL_FILL = 0.78f
     const val TAG_W_M = 0.07f
     const val TAG_ASPECT = 4.6f
     val TAG_OFFSET = Vector3(0.03f, -0.03f, 0.03f)
@@ -112,7 +122,7 @@ fun Workspace() {
         }
     }
 
-    fun pxToMm(px: Float) = with(density) { converter.dpToLength(px.toDp(), LengthUnit.Meters) } / rig.scale
+    fun pxToMm(px: Float) = with(density) { converter.dpToLength(px.toDp(), LengthUnit.Meters) } / rig.scale / rig.stageScale
 
     SpatialView(
         modifier = Modifier.fillMaxSize().pointerInput(Unit) {
@@ -166,6 +176,8 @@ private fun automationActions(bench: Workbench, rig: Rig): List<Pair<String, () 
     ) + Workbench.TRIALS.mapIndexed { i, t -> "Replay trial ${i + 1}" to send(Command.ReplayRecorded(t)) } + listOf(
         "Try live repair" to send(Command.TryLive),
         "Explode layers" to send(Command.Explode(1f)),
+        "Explode 49" to send(Command.Explode(0.49f)),
+        "Explode 51" to send(Command.Explode(0.51f)),
         "Collapse layers" to send(Command.Explode(0f)),
         "Thermal on" to send(Command.Thermal(true)),
         "Thermal off" to send(Command.Thermal(false)),
@@ -180,10 +192,11 @@ private fun automationActions(bench: Workbench, rig: Rig): List<Pair<String, () 
     )
 }
 
-private class BoardRig(val id: String, val scene: BoardScene, val container: Entity, val pills: List<Pair<ModelEntity, Leader>>, val tags: Map<FitStatus, Material>)
+private class BoardRig(val id: String, val scene: BoardScene, val container: Entity, val leaders: List<Leader>, val tags: Map<FitStatus, Material>)
 
 private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Float) {
     val root = Entity().apply { setName("tracelab-root") }
+    private val stage = Entity().apply { setName("tracelab-stage") }
     val frame = Entity().apply { setName("tracelab-board") }
     val status = Entity().apply {
         setName("tracelab-status")
@@ -216,14 +229,18 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
     private var lastPose: Pose? = null
     private var lastFit: FitResult? = null
     private var lastExplode = -1f
-    private var lastAnchors = ""
+    private var lastAnchors: Any? = null
+    private var stageT = StageTransform.IDENTITY
+    private var stageKey = ""
+    val stageScale get() = stageT.scale
     private var readbackAt = 0L
     private var readbackState: Any? = null
     private var tagShown: Pair<String, FitStatus>? = null
 
     init {
         root.transform.setPosition(Vector3(0f, 1.5f, -BOARD_DISTANCE_M))
-        root.addChild(frame)
+        root.addChild(stage)
+        stage.addChild(frame)
         root.addChild(status)
         frame.addChild(handle)
         frame.transform.setEulerAngles(EulerAngles(pitch = BoardScene.TILT_DEGREES, yaw = 0f, roll = 0f))
@@ -250,6 +267,22 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
         )
     }
 
+    private fun toRoot(local: Vector3): Vector3 {
+        val q = stageT.apply(StageFit.tilt(P3(local.x.toDouble(), local.y.toDouble(), local.z.toDouble())))
+        return Vector3(q.x.toFloat(), q.y.toFloat(), q.z.toFloat())
+    }
+
+    private fun applyStage(b: BoardRig, bench: Workbench) {
+        val key = "${b.id}/${bench.state.lid.id}/${b.scene.explode}"
+        if (key == stageKey) return
+        stageKey = key
+        val loaded = bench.loaded(b.id) ?: return
+        stageT = StageGeometry.transform(loaded.board, bench.enclosure, loaded.scale, b.scene.explode)
+        val k = stageT.scale.toFloat()
+        stage.transform.setScaleVector(Vector3(k, k, k))
+        stage.transform.setPosition(Vector3(stageT.dx.toFloat(), stageT.dy.toFloat(), stageT.dz.toFloat()))
+    }
+
     fun placePart(p: Pose, fit: FitResult?) {
         val b = active ?: return
         b.scene.placePart(p)
@@ -264,7 +297,7 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
     private var currentEnclosure: com.tracelab.engine.mech.Enclosure? = null
 
     private fun decorate(b: BoardRig, p: Pose, fit: FitResult?) {
-        val top = BoardScene.tilt(b.scene.partTop(p))
+        val top = toRoot(b.scene.partTop(p))
         tag.enabled = true
         tag.transform.setPosition(Vector3(top.x + Layout.TAG_OFFSET.x, top.y + Layout.TAG_OFFSET.y, top.z + Layout.TAG_OFFSET.z))
         val status = when {
@@ -278,26 +311,20 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
             tag.components.set(ModelComponent(tagMesh, b.tags.getValue(status)))
         }
         val row = anchors.fitRowDp
-        partLeader.visible = !row.isNaN() && b.scene.explode < 0.5f
+        partLeader.visible = !row.isNaN() && checksShown
         if (partLeader.visible) partLeader.route(Vector3(top.x, top.y, top.z), rightPoint(0f, row))
     }
 
-    private fun layoutPills(b: BoardRig) {
-        val top = anchors.stackTopDp
-        val height = anchors.stackHeightDp
-        val show = b.scene.explode > 0.1f && !top.isNaN() && !height.isNaN()
+    private var checksShown = true
+
+    private fun layoutLeaders(b: BoardRig, shown: Boolean) {
+        val stack = anchors.stack?.takeIf { shown && it.boardId == b.id && it.complete && it.rowCentresDp.size == b.leaders.size }
         val names = b.scene.layerNames()
-        val slot = height / names.size
-        b.pills.forEachIndexed { j, (pill, leader) ->
-            pill.enabled = show
-            leader.visible = show
-            if (!show) return@forEachIndexed
-            val centre = rightPoint(PILL_U_DP, top + (j + 0.5f) * slot, Layout.PILL_FORWARD_M)
-            pill.transform.setPosition(centre)
-            val pillW = PILL_W_DP * metresPerDp * Layout.RIGHT.scale
-            val layerIndex = names.size - 1 - j
-            val edge = BoardScene.tilt(b.scene.layerEdge(layerIndex))
-            leader.route(edge, Vector3(centre.x - pillW / 2, centre.y, centre.z))
+        b.leaders.forEachIndexed { j, leader ->
+            leader.visible = stack != null
+            if (stack == null) return@forEachIndexed
+            val edge = toRoot(b.scene.layerEdge(names.size - 1 - j))
+            leader.route(edge, rightPoint(stack.leftDp, stack.rowCentresDp[j]))
         }
     }
 
@@ -310,23 +337,7 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
         val scenario = loaded.verifiers.values.first().scenario
         val scene = BoardScene(loaded.board, scenario, loaded.scale, container)
         grabs += scene.grab
-        val stats = loaded.stats.associateBy { it.name }
-        val pillW = PILL_W_DP * metresPerDp * Layout.RIGHT.scale
-        val pills = scene.layerNames().reversed().map { name ->
-            val bitmap = Overlays.pill(stats.getValue(name), PILL_PX_W, PILL_PX_H, PILL_PX_FOOT)
-            val material = try {
-                Look.texture(bitmap)
-            } finally {
-                bitmap.recycle()
-            }
-            val pill = ModelEntity(MeshResource.createPlane(pillW, pillW * (PILL_PX_H + PILL_PX_FOOT) / PILL_PX_W), material).apply {
-                setName("$name pill")
-                enabled = false
-            }
-            root.addChild(pill)
-            pill.billboard()
-            pill to Leader("$name leader", root, traceMat, ringMat, Layout.LEADER_W_M)
-        }
+        val leaders = scene.layerNames().reversed().map { name -> Leader("$name leader", root, traceMat, ringMat, Layout.LEADER_W_M) }
         val spec = loaded.spec
         val value = spec.editable.label.removePrefix(spec.editable.ref).trim()
         val tags = mapOf(FitStatus.CLASH to Look.CLASH_ON_CERAMIC, FitStatus.AT_RISK to Look.AT_RISK, FitStatus.CLEAR to Look.CLEAR_ON_CERAMIC, FitStatus.UNKNOWN to Look.CERAMIC_INK_3).mapValues { (_, rgb) ->
@@ -337,12 +348,9 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
                 bitmap.recycle()
             }
         }
-        val rig = BoardRig(id, scene, container, pills, tags)
+        val rig = BoardRig(id, scene, container, leaders, tags)
         container.enabled = false
-        rig.pills.forEach { (pill, leader) ->
-            pill.enabled = false
-            leader.visible = false
-        }
+        rig.leaders.forEach { it.visible = false }
         boards[id] = rig
         Log.i(Workbench.TAG, "STARTUP scene shell $id ${SystemClock.uptimeMillis() - t0} ms")
         return rig
@@ -352,10 +360,7 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
         if (active === b) return
         active?.let { old ->
             old.container.enabled = false
-            old.pills.forEach { (pill, leader) ->
-                pill.enabled = false
-                leader.visible = false
-            }
+            old.leaders.forEach { it.visible = false }
         }
         active = b
         b.container.enabled = true
@@ -365,6 +370,7 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
         centre = c.x to c.y
         applied = -1
         lastExplode = -1f
+        stageKey = ""
     }
 
     fun toLocalX(x: Double) = ((x - centre.first) * scale).toFloat()
@@ -400,6 +406,8 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
             applied = bench.sceneVersion
             currentEnclosure = bench.enclosure
             b.scene.apply(model, state.explode, state.liveFit, bench.enclosure, state.thermal, bench.sceneVersion)
+            applyStage(b, bench)
+            bench.sceneStats = "boards:${boards.size},designMeshes:${boards.values.sumOf { it.scene.cachedMeshes }},stage:${"%.3f".format(java.util.Locale.US, stageT.scale)}"
             val pose = model.pose
             handle.transform.setPosition(Vector3(toLocalX(pose.x), toLocalY(pose.y), b.scene.partTop(pose).z))
             decorate(b, pose, state.liveFit)
@@ -410,11 +418,12 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
             }
             if (shownField != null) bench.markInteractive(SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
         }
-        val anchorKey = "${anchors.fitRowDp}/${anchors.stackTopDp}/${anchors.stackHeightDp}"
+        checksShown = state.checksShown
+        val anchorKey = listOf(anchors.fitRowDp, anchors.stack, state.stackupShown, checksShown, stageT)
         if (lastExplode != b.scene.explode || anchorKey != lastAnchors) {
             lastExplode = b.scene.explode
             lastAnchors = anchorKey
-            layoutPills(b)
+            layoutLeaders(b, state.stackupShown)
             decorate(b, model.pose, state.liveFit)
         }
         if (probeRequested) {
@@ -450,12 +459,7 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
     }
 
     companion object {
-        const val PILL_PX_W = 1040
-        const val PILL_PX_H = 220
-        const val PILL_PX_FOOT = 64
         const val TAG_PX_W = 520
-        val PILL_U_DP = RIGHT_COLUMN_WIDTH.value / 2
-        val PILL_W_DP = RIGHT_COLUMN_WIDTH.value * 0.55f
 
         // WHY: LookAtComponent.setViewerAsTarget writes to the native entity, so it only works once the component is attached.
         fun Entity.billboard() {

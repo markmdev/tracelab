@@ -70,7 +70,7 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
     private val placeholder = MeshResource.createBox(Vector3(0.001f, 0.001f, 0.001f), 0f)
     private val trackEntities = order.associateWith { ModelEntity(placeholder, copperMat).apply { enabled = false } }
     private val freshEntities = order.associateWith { ModelEntity(placeholder, newCopperMat).apply { enabled = false } }
-    private val meshCache = IdentityHashMap<MeshPrep, MeshResource>()
+    private val designMeshes = IdentityHashMap<MeshPrep, MeshResource>()
     private val goldMat = Look.pbr(Look.GOLD, 1f, 0.26f, emissive = 0.08f)
     private val holeMat = Look.unlit(Look.HOLE)
     private val pointerMesh = MeshResource.createBox(Vector3(1f, 1f, 1f))
@@ -309,9 +309,10 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
             tracksKey = model.tracks
             val g = checkNotNull(geometry)
             val tracks = model.trackGeometry ?: g.initialTracks
+            val initial = tracks === g.initialTracks
             for (layer in order) {
-                setMesh(trackEntities.getValue(layer), tracks.copper[layer], "$layer tracks", copperMat)
-                setMesh(freshEntities.getValue(layer), tracks.fresh[layer], "$layer rerouted copper", newCopperMat)
+                setMesh(trackEntities.getValue(layer), tracks.copper[layer], "$layer tracks", copperMat, initial || tracks.copper[layer] === g.initialTracks.copper[layer])
+                setMesh(freshEntities.getValue(layer), tracks.fresh[layer], "$layer rerouted copper", newCopperMat, false)
             }
         }
         placePart(model.pose)
@@ -324,10 +325,14 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
         appliedVersion = version
     }
 
-    private fun setMesh(entity: ModelEntity, prep: MeshPrep?, name: String, material: Material) {
+    private fun setMesh(entity: ModelEntity, prep: MeshPrep?, name: String, material: Material, designCopper: Boolean) {
         entity.enabled = prep != null
-        if (prep != null) entity.components.set(ModelComponent(meshCache.getOrPut(prep) { Look.mesh(prep, name) }, material))
+        if (prep == null) return
+        val mesh = if (designCopper) designMeshes.getOrPut(prep) { Look.mesh(prep, name) } else Look.mesh(prep, name)
+        entity.components.set(ModelComponent(mesh, material))
     }
+
+    val cachedMeshes get() = designMeshes.size
 
     fun placePart(p: Pose) {
         part.transform.setPosition(local(p.x, p.y, 0.0))
@@ -471,10 +476,5 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
         fun scaleFor(outline: Rect) = TARGET_SPAN_M / maxOf(outline.width, outline.height)
 
         fun signedMm(v: Double) = (if (v < 0) "−" else "+") + "%.2f mm".format(java.util.Locale.US, abs(v))
-
-        fun tilt(p: Vector3): Vector3 {
-            val a = Math.toRadians(TILT_DEGREES.toDouble())
-            return Vector3(p.x, (p.y * cos(a) - p.z * sin(a)).toFloat(), (p.y * sin(a) + p.z * cos(a)).toFloat())
-        }
     }
 }
