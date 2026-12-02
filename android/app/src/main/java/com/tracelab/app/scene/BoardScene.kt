@@ -435,9 +435,12 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
         for ((o, d) in rays) {
             val kotlin = RayCast.nearest(Ray3(o.first, o.second, o.third, d.first, d.second, d.third), enclosure.lid)?.second?.takeIf { it <= MAX_RAY_MM }
             val origin = local(o.first, o.second, o.third + offset)
+            val end = local(o.first + d.first * MAX_RAY_MM, o.second + d.second * MAX_RAY_MM, o.third + offset + d.third * MAX_RAY_MM)
+            // WHY: PICO rayCast reads origin and direction in relativeTo space but reports distance in world units.
+            val worldPerMm = (root.convertPositionTo(end, null) - root.convertPositionTo(origin, null)).length() / MAX_RAY_MM
             val dir = Vector3(d.first.toFloat(), (-d.second).toFloat(), d.third.toFloat())
-            val hit = scene.rayCast(origin, dir, (MAX_RAY_MM * s).toFloat(), CollisionCastHitMode.NEAREST, CollisionGroup(LID_LAYER), root).results.minByOrNull { it.distance }
-            val picoMm = hit?.let { it.distance / s }
+            val hit = scene.rayCast(origin, dir, (MAX_RAY_MM * worldPerMm).toFloat(), CollisionCastHitMode.NEAREST, CollisionGroup(LID_LAYER), root).results.minByOrNull { it.distance }
+            val picoMm = hit?.let { it.distance / worldPerMm }
             val ok = when {
                 kotlin == null && picoMm == null -> true
                 kotlin != null && picoMm != null -> abs(kotlin - picoMm).also { worst = maxOf(worst, it) } <= PROBE_TOLERANCE_MM

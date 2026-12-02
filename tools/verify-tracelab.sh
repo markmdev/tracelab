@@ -194,17 +194,20 @@ shot 05b-explode-51
 act explode_layers
 expect "at 100% all four copper layers separate inside the stage" explode=1.00 stackup=shown
 shot 05c-explode-100
-before="$(field "$(readback)" part)"
-move_part_by 0.004 0
-after_exploded="$(field "$(readback)" part)"
-expect "dragging C3 while exploded is re-verified" busy=false explode=1.00
-act reset_part
-expect "reset while exploded" busy=false "part=$START_POSE"
+move_from_start() {
+    {
+        act reset_part
+        expect "$1: C3 back at the planted pose" busy=false "part=$START_POSE" "explode=$2"
+        move_part_by 0.004 0
+        expect "$1: moving C3 is re-verified" busy=false "explode=$2"
+    } >&2
+    field "$(readback)" part
+}
+after_exploded="$(move_from_start "exploded" 1.00)"
 act collapse_layers
-move_part_by 0.004 0
-after_collapsed="$(field "$(readback)" part)"
-[ "$after_exploded" == "$after_collapsed" ] || fail "the same semantic move lands at $after_exploded exploded but $after_collapsed collapsed (from $before)"
-say "PASS: the same move lands at $after_collapsed in both collapsed and exploded views"
+after_collapsed="$(move_from_start "collapsed" 0.00)"
+[ "$after_exploded" == "$after_collapsed" ] || fail "the same semantic move from $START_POSE lands at $after_exploded exploded but $after_collapsed collapsed"
+say "PASS: the same semantic move from $START_POSE lands at $after_collapsed in both views"
 act reset_part
 act explode_layers
 act open_verification
