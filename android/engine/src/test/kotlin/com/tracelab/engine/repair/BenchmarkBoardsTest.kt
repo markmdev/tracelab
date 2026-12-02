@@ -7,8 +7,10 @@ import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.pipeline.BoardFiles
 import com.tracelab.engine.pipeline.ExportAudit
 import com.tracelab.engine.route.BoardPatcher
+import com.tracelab.engine.route.Landing
 import com.tracelab.engine.route.Rerouter
 import com.tracelab.engine.route.Violation
+import com.tracelab.engine.route.ZoneLanding
 import com.tracelab.engine.scenario.Pose
 import com.tracelab.engine.scenario.BoardSpec
 import com.tracelab.engine.scenario.Boards
@@ -97,6 +99,13 @@ class BenchmarkBoardsTest {
         assertFalse(reroute.ok)
         assertEquals(listOf(Violation.POUR_SPLIT), reroute.violations.map { it.rule })
         assertTrue(reroute.violations.single().subject, reroute.violations.single().subject.startsWith("GND pour on F.Cu"))
+    }
+
+    @Test
+    fun ledControllerGroundPadLandsOnItsSavedPour() {
+        val v = boards.single { it.spec == Boards.WS2812_CONTROLLER }.verifiers.single()
+        val reroute = NearestClearPose.search(v).verdict!!.reroute!!
+        assertEquals(listOf(ZoneLanding("C3.2", "GND", Landing.JOINED)), reroute.zoneLandings)
     }
 
     private fun touchedNets(board: Board, ref: String) = board.footprint(ref).pads.filter { it.net != 0 }.map { board.netName(it.net) }.toSet()

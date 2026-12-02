@@ -11,6 +11,7 @@ import com.tracelab.engine.mech.FitStatus
 import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.mech.ToleranceStack
 import com.tracelab.engine.mech.LidVariant
+import com.tracelab.engine.route.Landing
 import com.tracelab.engine.route.RerouteResult
 import com.tracelab.engine.route.Rerouter
 import com.tracelab.engine.route.Violation
@@ -122,8 +123,10 @@ class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRul
             reroute.ok,
             "${reroute.reroutedPads} pads rerouted, ${reroute.newTracks.size} new segments, ${reroute.danglingEnds} dangling ends, ${reroute.violations.count { it.rule != Violation.POUR_SPLIT }} clearance violations" +
                 (if (reroute.violations.any { it.rule == Violation.POUR_SPLIT }) ", ${reroute.violations.count { it.rule == Violation.POUR_SPLIT }} pour split" else "") +
-                (if (reroute.zonePads.isEmpty()) "" else ", ${reroute.zonePads.size} pads rejoin their pour on refill"),
-            reroute.failures + reroute.violations.map { it.describe() } +
+                (if (reroute.zonePads.isEmpty()) "" else ", ${reroute.zonePads.size} pads rejoin their pour on refill") +
+                landingCount(reroute, Landing.NEEDS_REFILL, "need a KiCad zone refill to confirm") +
+                landingCount(reroute, Landing.DETACHED, "cut off from their pour"),
+            reroute.failures + reroute.violations.map { it.describe() } + reroute.zoneLandings.filter { it.landing != Landing.JOINED }.map { it.describe() } +
                 listOfNotNull(if (!reroute.partitionsPreserved && reroute.failures.isEmpty()) "pad connectivity on touched nets changed" else null),
         )
 
@@ -194,6 +197,11 @@ class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRul
     }
 
     fun courtyard(ref: String): Polygon? = baseCourtyards[ref]
+
+    private fun landingCount(r: RerouteResult, landing: Landing, label: String): String {
+        val n = r.zoneLandings.count { it.landing == landing }
+        return if (n == 0) "" else ", $n pads $label"
+    }
 
     companion object {
         fun signed(v: Double) = (if (v >= 0) "+" else "−") + "%.2f".us(kotlin.math.abs(v))

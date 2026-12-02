@@ -6,8 +6,8 @@ import com.tracelab.engine.board.CopperItem
 import com.tracelab.engine.board.CopperModel
 import com.tracelab.engine.board.DesignRules
 import com.tracelab.engine.board.Footprint
+import com.tracelab.engine.board.Pad
 import com.tracelab.engine.board.CopperShape
-import com.tracelab.engine.board.ShapeDistance
 import com.tracelab.engine.board.Track
 import com.tracelab.engine.geom.Vec2
 import com.tracelab.engine.scenario.Pose
@@ -35,13 +35,14 @@ data class RerouteResult(
     val failures: List<String>,
     val violations: List<Violation>,
     val reroutedPads: Int,
-    val zonePads: List<String>,
+    val zoneLandings: List<ZoneLanding>,
     val connectedPads: Int,
     val danglingEnds: Int,
     val partitionsPreserved: Boolean,
     val touchedNets: Set<Int>,
     val millis: Double,
 ) {
+    val zonePads: List<String> get() = zoneLandings.filter { it.landing == Landing.JOINED }.map { it.padId }
     val ok get() = failures.isEmpty() && violations.isEmpty() && danglingEnds == 0 && partitionsPreserved && reroutedPads >= 1 && reroutedPads + zonePads.size == connectedPads
     val removedTracks: List<Track> get() = (routes.flatMap { it.removed } + removedOnly).distinct()
     val newTracks: List<NewTrack>
@@ -65,12 +66,12 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
         val touchedNets = fp.pads.filter { it.net != 0 }.map { it.net }.toSet()
         val allChains = branches.values.flatten().flatMap { it.tracks }.toSet()
         val movedPads = fp.pads.associateWith { it.copperShape(Vec2(pose.x, pose.y), pose.rotation) }
-        val zonePads = ArrayList<String>()
+        val zoneOnly = ArrayList<Pad>()
         for (pad in fp.pads.filter { it.net != 0 }) {
             val bs = branches.getValue(pad.id)
             if (bs.isEmpty()) {
-                if (zoneReconnects(pad, movedPads.getValue(pad))) zonePads += pad.id
-                else failures += "${pad.id} (${board.netName(pad.net)}) reaches its net only through a zone that does not cover the new pad position"
+                if (pourCuts.reachesOwnFill(pad)) zoneOnly += pad
+                else failures += "${pad.id} (${board.netName(pad.net)}) has neither tracks nor ${board.netName(pad.net)} fill to follow"
             }
             bs.filter { it.locked }.forEach { failures += "${pad.id} branch ${it.anchorKind}; locked" }
         }
@@ -85,7 +86,9 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
             }
         }
         val removeOnly = branches.values.flatten().filter { it.mode == BranchMode.REMOVE_ONLY }.flatMap { it.tracks }
-        val violations = if (failures.isEmpty()) finalCheck(fp, pose, routes, removeOnly) else emptyList()
+        val clearance = if (failures.isEmpty()) finalCheck(fp, pose, routes, removeOnly) else emptyList()
+        val fills = if (failures.isEmpty() && clearance.isEmpty()) fillCheck(fp, pose, routes, removeOnly, zoneOnly) else null
+        val violations = clearance + fills?.violations.orEmpty()
         var dangling = 0
         var preserved = false
         if (failures.isEmpty()) {
@@ -99,19 +102,7 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
         }
         val rerouted = routes.map { it.padId }.distinct().size
         val connected = fp.pads.filter { it.net != 0 }.map { it.id }.distinct().size
-        return RerouteResult(pose, routes, removeOnly, failures, violations, rerouted, zonePads.distinct(), connected, dangling, preserved, touchedNets, (System.nanoTime() - started) / 1e6)
-    }
-
-    private fun zoneReconnects(pad: com.tracelab.engine.board.Pad, moved: com.tracelab.engine.board.CopperShape): Boolean {
-        val layers = pad.copperLayers(board)
-        val now = pad.copperShape()
-        val box = moved.bounds
-        val corners = listOf(Vec2(box.minX, box.minY), Vec2(box.maxX, box.minY), Vec2(box.maxX, box.maxY), Vec2(box.minX, box.maxY))
-        return board.zones.any { z ->
-            z.keepout == null && z.net == pad.net && layers.any { l ->
-                z.onLayer(l, board) && z.fills[l].orEmpty().any { f -> ShapeDistance.between(now, CopperShape.Area(f)) <= 1e-6 } && corners.all { z.outline.contains(it) }
-            }
-        }
+        return RerouteResult(pose, routes, removeOnly, failures, violations, rerouted, fills?.landings.orEmpty(), connected, dangling, preserved, touchedNets, (System.nanoTime() - started) / 1e6)
     }
 
     private fun syntheticTrack(a: Vec2, b: Vec2, r: BranchRoute) =
@@ -121,7 +112,7 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
         b: Branch,
         start: Vec2,
         fp: Footprint,
-        movedPads: Map<com.tracelab.engine.board.Pad, com.tracelab.engine.board.CopperShape>,
+        movedPads: Map<Pad, CopperShape>,
         allChains: Set<Track>,
         done: List<BranchRoute>,
         cap: Int,
@@ -162,12 +153,7 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
             if (item is CopperItem.PadItem && item.pad.footprint === fp) continue
             items += item
         }
-        val newItems = ArrayList<CopperItem>()
-        for (pad in fp.pads) {
-            val layers = pad.copperLayers(board)
-            if (layers.isNotEmpty()) newItems += CopperItem.PadItem(pad, layers, pad.copperShape(Vec2(pose.x, pose.y), pose.rotation))
-        }
-        for (r in routes) for ((a, c) in r.path.segments) newItems += CopperItem.TrackItem(syntheticTrack(a, c, r))
+        val newItems = newCopper(fp, pose, routes)
         val obstacles = Obstacles(board, rules, items + newItems)
         val out = ArrayList<Violation>()
         for (n in newItems) {
@@ -182,13 +168,30 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
                 }
             }
         }
-        if (out.isNotEmpty()) return out
+        return out
+    }
+
+    private fun fillCheck(fp: Footprint, pose: Pose, routes: List<BranchRoute>, removeOnly: List<Track>, zoneOnly: List<Pad>): FillCheck {
+        val removed = (routes.flatMap { it.removed } + removeOnly).toSet()
         val edited = CopperModel.of(
             board,
             board.tracks.filter { it !in removed } + routes.flatMap { r -> r.path.segments.map { (a, c) -> syntheticTrack(a, c, r) } },
             mapOf(fp to (Vec2(pose.x, pose.y) to pose.rotation)),
             includeFills = false,
         )
-        return pourCuts.splits(edited, newItems)
+        val newItems = newCopper(fp, pose, routes)
+        val vacated = fp.pads.mapNotNull { pad -> pad.copperLayers(board).takeIf { it.isNotEmpty() }?.let { CopperItem.PadItem(pad, it, pad.copperShape()) } } +
+            removed.map { CopperItem.TrackItem(it) }
+        return pourCuts.check(edited, newItems, zoneOnly, vacated)
+    }
+
+    private fun newCopper(fp: Footprint, pose: Pose, routes: List<BranchRoute>): List<CopperItem> {
+        val newItems = ArrayList<CopperItem>()
+        for (pad in fp.pads) {
+            val layers = pad.copperLayers(board)
+            if (layers.isNotEmpty()) newItems += CopperItem.PadItem(pad, layers, pad.copperShape(Vec2(pose.x, pose.y), pose.rotation))
+        }
+        for (r in routes) for ((a, c) in r.path.segments) newItems += CopperItem.TrackItem(syntheticTrack(a, c, r))
+        return newItems
     }
 }

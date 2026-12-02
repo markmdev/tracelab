@@ -6,77 +6,134 @@ import com.tracelab.engine.board.CopperItem
 import com.tracelab.engine.board.CopperModel
 import com.tracelab.engine.board.CopperShape
 import com.tracelab.engine.board.DesignRules
+import com.tracelab.engine.board.Pad
 import com.tracelab.engine.board.ShapeDistance
 import com.tracelab.engine.board.Zone
 import com.tracelab.engine.geom.Polygon
 import com.tracelab.engine.geom.Rect
 import com.tracelab.engine.geom.Vec2
-import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 
+enum class Landing { JOINED, NEEDS_REFILL, DETACHED }
+
+data class ZoneLanding(val padId: String, val netName: String, val landing: Landing) {
+    fun describe() = when (landing) {
+        Landing.JOINED -> "$padId ($netName) lands on the saved $netName fill and keeps every pad it reached through it"
+        Landing.NEEDS_REFILL -> "$padId ($netName) lands where the saved $netName fill was cleared for the old layout; only a KiCad zone refill and DRC can confirm it rejoins"
+        Landing.DETACHED -> "$padId ($netName) lands off the saved $netName fill it was connected through (keep-out, clearance void or another island)"
+    }
+}
+
+class FillCheck(val violations: List<Violation>, val landings: List<ZoneLanding>)
+
 class PourCuts(private val board: Board, private val rules: DesignRules) {
-    private class Piece(val zone: Zone, val layer: String, val polygon: Polygon)
+    private class Piece(val zone: Zone, val layer: String, val polygon: Polygon) {
+        val clearance = zone.node.list("connect_pads")?.doubleValue("clearance") ?: 0.0
+        val neck = (zone.node.doubleValue("min_thickness") ?: 0.0) / 2
+        val thermalGap = zone.node.list("fill")?.doubleValue("thermal_gap") ?: 0.0
+    }
     private class Cutter(val item: CopperItem, val band: Double)
     private class Raster(val frame: Rect, val nx: Int, val ny: Int, val fill: BooleanArray) {
         fun center(i: Int, j: Int) = Vec2(frame.minX + (i + 0.5) * CELL, frame.minY + (j + 0.5) * CELL)
     }
 
     private val rasters = IdentityHashMap<Polygon, Raster>()
-
-    fun splits(edited: CopperModel, newItems: List<CopperItem>): List<Violation> {
-        val cut = ArrayList<Pair<Piece, List<Cutter>>>()
-        for (z in board.zones) {
-            if (z.keepout != null || z.net == 0) continue
-            val zoneClearance = z.node.list("connect_pads")?.doubleValue("clearance") ?: 0.0
-            val neck = (z.node.doubleValue("min_thickness") ?: 0.0) / 2
-            for ((layer, polys) in z.fills) for (poly in polys) {
-                val area = CopperShape.Area(poly)
-                val cutters = newItems.filter { layer in it.layers && it.net != z.net }.mapNotNull { n ->
-                    val band = max(zoneClearance, rules.clearance(z.netName, board.netName(n.net))) + neck
-                    if (n.shape.bounds.inflate(band).intersects(poly.bounds) && ShapeDistance.between(n.shape, area) < band) Cutter(n, band) else null
-                }
-                if (cutters.isNotEmpty()) cut += Piece(z, layer, poly) to cutters
-            }
-        }
-        val out = ArrayList<Violation>()
-        val moved = newItems.filterIsInstance<CopperItem.PadItem>().mapTo(HashSet()) { it.pad }
-        for ((net, pieces) in cut.groupBy { it.first.zone.net }) {
-            val byKey = edited.items.filter { it.net == net }.associateBy { keyOf(it) }
-            val fresh = edited.items.filter { it.net == net && (it is CopperItem.PadItem && it.pad in moved || it is CopperItem.TrackItem && it.track.uuid == NEW_TRACK) }
-            val cutPolys = Collections.newSetFromMap(IdentityHashMap<Polygon, Boolean>()).apply { pieces.forEach { add(it.first.polygon) } }
-            fun touching(piece: Piece): List<CopperItem> {
-                val area = CopperShape.Area(piece.polygon)
-                val kept = baselineTouch(piece).filter { it !in moved }.mapNotNull { byKey[it] }
-                val added = fresh.filter { piece.layer in it.layers && it.shape.bounds.intersects(piece.polygon.bounds) && ShapeDistance.between(it.shape, area) <= TOUCH_EPS }
-                return kept + added
-            }
-            val keptLinks = pieces(net).filter { it.polygon !in cutPolys }.map { touching(it) }
-            val before = Connectivity.analyze(edited, setOf(net), links = keptLinks + pieces.map { touching(it.first) }).partitions[net]?.size ?: 0
-            val after = Connectivity.analyze(edited, setOf(net), links = keptLinks + pieces.flatMap { (piece, cutters) -> components(piece, cutters, edited) }).partitions[net]?.size ?: 0
-            if (after > before) {
-                val (piece, cutters) = pieces.first()
-                out += Violation(Violation.POUR_SPLIT, "${piece.zone.netName} pour on ${piece.layer}", cutters.joinToString { it.item.label }, before.toDouble(), after.toDouble(), piece.polygon.bounds.center)
-            }
-        }
-        return out
+    private val allPieces by lazy {
+        board.zones.filter { it.keepout == null && it.net != 0 }.flatMap { z -> z.fills.flatMap { (layer, polys) -> polys.map { Piece(z, layer, it) } } }
     }
-
-    private val piecesByNet = HashMap<Int, List<Piece>>()
-    private val touchByPiece = IdentityHashMap<Polygon, List<Any>>()
+    private val piecesByNet by lazy { allPieces.groupBy { it.zone.net } }
+    private val touchByPiece = IdentityHashMap<Polygon, List<CopperItem>>()
+    private val beforeByNet = HashMap<Int, List<Set<String>>>()
     private val baseline by lazy { CopperModel.of(board, includeFills = false) }
 
-    private fun pieces(net: Int) = piecesByNet.getOrPut(net) {
-        board.zones.filter { it.keepout == null && it.net == net }.flatMap { z -> z.fills.flatMap { (layer, polys) -> polys.map { Piece(z, layer, it) } } }
+    fun reachesOwnFill(pad: Pad): Boolean = pieces(pad.net).any { p -> baselineTouch(p).any { it is CopperItem.PadItem && it.pad === pad } }
+
+    fun check(edited: CopperModel, newItems: List<CopperItem>, zoneOnly: List<Pad>, vacated: List<CopperItem>): FillCheck {
+        val cutters = IdentityHashMap<Polygon, List<Cutter>>()
+        for (piece in allPieces) {
+            val area = CopperShape.Area(piece.polygon)
+            val hits = newItems.filter { piece.layer in it.layers && it.net != piece.zone.net }.mapNotNull { n ->
+                val band = max(piece.clearance, rules.clearance(piece.zone.netName, board.netName(n.net)))
+                if (n.shape.bounds.inflate(band).intersects(piece.polygon.bounds) && ShapeDistance.between(n.shape, area) < band) Cutter(n, band) else null
+            }
+            if (hits.isNotEmpty()) cutters[piece.polygon] = hits
+        }
+        val moved = newItems.filterIsInstance<CopperItem.PadItem>().mapTo(HashSet()) { it.pad }
+        val nets = (allPieces.filter { it.polygon in cutters }.map { it.zone.net } + zoneOnly.map { it.net }).toSortedSet()
+        val violations = ArrayList<Violation>()
+        val landings = ArrayList<ZoneLanding>()
+        for (net in nets) {
+            val byKey = edited.items.filter { it.net == net }.associateBy { keyOf(it) }
+            val fresh = edited.items.filter { it.net == net && (it is CopperItem.PadItem && it.pad in moved || it is CopperItem.TrackItem && it.track.uuid == NEW_TRACK) }
+            val links = pieces(net).flatMap { piece ->
+                cutters[piece.polygon]?.let { components(piece, it, edited) } ?: listOf(touching(piece, byKey, fresh, moved))
+            }
+            val after = Connectivity.analyze(edited, setOf(net), links = links).partitions[net].orEmpty()
+            val before = before(net)
+            val groupOf = HashMap<String, Int>().apply { after.forEachIndexed { k, g -> g.forEach { put(it, k) } } }
+            val landingPads = zoneOnly.filter { it.net == net }
+            val skip = landingPads.map { it.id }.toSet()
+            for (pad in landingPads) {
+                val reached = before.first { pad.id in it } - skip
+                val kept = reached.all { groupOf[it] == groupOf[pad.id] }
+                landings += ZoneLanding(pad.id, board.netName(net), if (kept) Landing.JOINED else unconfirmed(pad, newItems, vacated))
+            }
+            val kept = before.map { it - skip }.filter { it.isNotEmpty() }
+            if (kept.any { g -> g.mapTo(HashSet()) { groupOf[it] }.size > 1 }) {
+                val cut = pieces(net).firstOrNull { it.polygon in cutters }
+                violations += Violation(
+                    Violation.POUR_SPLIT,
+                    if (cut == null) "${board.netName(net)} pour" else "${cut.zone.netName} pour on ${cut.layer}",
+                    cut?.let { c -> cutters.getValue(c.polygon).joinToString { it.item.label } } ?: "rerouted copper",
+                    kept.size.toDouble(),
+                    after.map { it - skip }.count { it.isNotEmpty() }.toDouble(),
+                    cut?.polygon?.bounds?.center ?: Vec2(0.0, 0.0),
+                )
+            }
+        }
+        return FillCheck(violations, landings)
     }
 
-    private fun baselineTouch(piece: Piece): List<Any> = touchByPiece.getOrPut(piece.polygon) {
+    private fun unconfirmed(pad: Pad, newItems: List<CopperItem>, vacated: List<CopperItem>): Landing {
+        val shape = newItems.filterIsInstance<CopperItem.PadItem>().first { it.pad === pad }.shape
+        val box = shape.bounds
+        val corners = listOf(Vec2(box.minX, box.minY), Vec2(box.maxX, box.minY), Vec2(box.maxX, box.maxY), Vec2(box.minX, box.maxY))
+        val refillable = pieces(pad.net).any { piece ->
+            piece.layer in pad.copperLayers(board) &&
+                corners.all { piece.zone.outline.contains(it) } &&
+                board.zones.none { z -> z.keepout?.copperPour == true && z.onLayer(piece.layer, board) && ShapeDistance.between(shape, CopperShape.Area(z.outline)) <= 0.0 } &&
+                vacated.any { v -> piece.layer in v.layers && clearedAround(piece, v, pad.net)?.let { ShapeDistance.between(shape, v.shape) < it } == true }
+        }
+        return if (refillable) Landing.NEEDS_REFILL else Landing.DETACHED
+    }
+
+    private fun clearedAround(piece: Piece, item: CopperItem, net: Int): Double? = when {
+        item.net != net -> max(piece.clearance, rules.clearance(piece.zone.netName, board.netName(item.net))) + piece.neck
+        item is CopperItem.PadItem -> piece.thermalGap
+        else -> null
+    }
+
+    private fun pieces(net: Int) = piecesByNet[net].orEmpty()
+
+    private fun before(net: Int) = beforeByNet.getOrPut(net) {
+        Connectivity.analyze(baseline, setOf(net), links = pieces(net).map { baselineTouch(it) }).partitions[net].orEmpty()
+    }
+
+    private fun touching(piece: Piece, byKey: Map<Any, CopperItem>, fresh: List<CopperItem>, moved: Set<Pad>): List<CopperItem> {
+        val area = CopperShape.Area(piece.polygon)
+        val kept = baselineTouch(piece).map { keyOf(it) }.filter { it !in moved }.mapNotNull { byKey[it] }
+        val added = fresh.filter { piece.layer in it.layers && it.shape.bounds.intersects(piece.polygon.bounds) && ShapeDistance.between(it.shape, area) <= TOUCH_EPS }
+        return kept + added
+    }
+
+    private fun baselineTouch(piece: Piece): List<CopperItem> = touchByPiece.getOrPut(piece.polygon) {
         val area = CopperShape.Area(piece.polygon)
         baseline.near(piece.polygon.bounds).filter {
             it.net == piece.zone.net && piece.layer in it.layers && ShapeDistance.between(it.shape, area) <= TOUCH_EPS
-        }.map { keyOf(it) }
+        }
     }
 
     private fun keyOf(item: CopperItem): Any = when (item) {
@@ -92,6 +149,7 @@ class PourCuts(private val board: Board, private val rules: DesignRules) {
         for (c in cutters) forCells(r, c.item.shape.bounds.inflate(c.band)) { i, j ->
             if (ShapeDistance.pointTo(r.center(i, j), c.item.shape) < c.band) open[i + j * r.nx] = false
         }
+        dropSlivers(r, open, cutters, piece.neck - CELL)
         val label = IntArray(open.size) { -1 }
         var count = 0
         val stack = ArrayDeque<Int>()
@@ -127,6 +185,24 @@ class PourCuts(private val board: Board, private val rules: DesignRules) {
             hit.forEach { groups[it] += item }
         }
         return groups.filter { it.size > 1 }
+    }
+
+    private fun dropSlivers(r: Raster, open: BooleanArray, cutters: List<Cutter>, radius: Double) {
+        if (radius <= 0) return
+        val reach = ceil(radius / CELL).toInt()
+        val disc = (-reach..reach).flatMap { dj -> (-reach..reach).map { di -> di to dj } }.filter { (di, dj) -> (di * di + dj * dj) * CELL * CELL <= radius * radius }
+        val core = ByteArray(open.size)
+        fun isCore(i: Int, j: Int): Boolean {
+            if (i !in 0 until r.nx || j !in 0 until r.ny) return false
+            val k = i + j * r.nx
+            if (core[k] == UNKNOWN) core[k] = if (disc.all { (di, dj) -> val a = i + di; val b = j + dj; a in 0 until r.nx && b in 0 until r.ny && open[a + b * r.nx] }) CORE else THIN
+            return core[k] == CORE
+        }
+        val shut = ArrayList<Int>()
+        for (c in cutters) forCells(r, c.item.shape.bounds.inflate(c.band + 2 * radius + CELL)) { i, j ->
+            if (open[i + j * r.nx] && disc.none { (di, dj) -> isCore(i + di, j + dj) }) shut += i + j * r.nx
+        }
+        shut.forEach { open[it] = false }
     }
 
     private fun rasterize(poly: Polygon): Raster {
@@ -167,5 +243,8 @@ class PourCuts(private val board: Board, private val rules: DesignRules) {
         private const val TOUCH_EPS = 1e-4
         const val NEW_TRACK = "new"
         private val STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
+        private const val UNKNOWN: Byte = 0
+        private const val CORE: Byte = 1
+        private const val THIN: Byte = 2
     }
 }
