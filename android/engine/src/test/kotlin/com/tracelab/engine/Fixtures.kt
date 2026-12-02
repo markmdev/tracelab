@@ -1,0 +1,17 @@
+package com.tracelab.engine
+
+import com.tracelab.engine.board.Board
+import com.tracelab.engine.board.DesignRules
+import com.tracelab.engine.json.Json
+import java.io.File
+
+object Fixtures {
+    val boardsDir = File(System.getProperty("tracelab.boards") ?: error("tracelab.boards system property is not set"))
+    val upstreamDir = File(boardsDir, "esp32-fc-rev2/upstream")
+    val upstreamPcb = File(upstreamDir, "flight_controller_rev2.kicad_pcb")
+    val upstreamBytes: ByteArray by lazy { upstreamPcb.readBytes() }
+    val upstream: Board by lazy { Board.parse(String(upstreamBytes, Charsets.UTF_8)) }
+    val rules: DesignRules by lazy {
+        DesignRules.fromProject(Json.obj(File(upstreamDir, "flight_controller_rev2.kicad_pro").readText()), upstream.nets.values)
+    }
+}
