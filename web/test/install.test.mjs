@@ -24,7 +24,7 @@ test("the APK link is an absolute GitHub release download on the published tag",
 
 test("Download APK points straight at the release, with its hash, size and commands", () => {
   const html = renderPage(data, (p) => `/prefixed/${p}`);
-  const a = html.match(/<a class="btn" id="apk" href="([^"]+)">[\s\S]*?Download APK<\/a>/);
+  const a = html.match(/<a class="btn" id="apk" href="([^"]+)">[\s\S]*?Download APK[\s\S]*?<\/a>/);
   assert.ok(a, "Download APK button");
   assert.equal(a[1], data.install.apkReleaseUrl);
   const text = plain(html);

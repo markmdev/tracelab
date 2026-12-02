@@ -1803,5 +1803,53 @@
       ],
       "note": null
     }
-  ]
+  ],
+  "agents": {
+    "actions": [
+      "board_1",
+      "replay_trial_2",
+      "export_board",
+      "run_ray_probes"
+    ],
+    "bugs": [
+      {
+        "title": "Ray probes: 2 of 12 → 12 of 12",
+        "bug": "On the scaled stage, PICO’s scene.rayCast disagreed with the Kotlin lid geometry on 10 of 12 probes. It reports hit distance in world units, not stage units.",
+        "fix": "Divide PICO hit distances by the stage scale.",
+        "guard": "verify-tracelab.sh fails the emulator pass unless all 12 probes agree.",
+        "commit": "a7513fe",
+        "subject": "Ray probes divide PICO hit distances by the stage scale",
+        "files": [
+          "tools/verify-tracelab.sh",
+          "android/app/src/main/java/com/tracelab/app/scene/BoardScene.kt"
+        ],
+        "commitUrl": "https://github.com/markmdev/tracelab/commit/a7513fe"
+      },
+      {
+        "title": "pico-ice ground pour split",
+        "bug": "KiCad DRC on a pico-ice repair showed the rerouted copper cutting a same-layer ground pour in two.",
+        "fix": "A PourCuts preflight makes the rerouter reject copper that splits a pour, before export.",
+        "guard": "A repro test in BenchmarkBoardsTest, and a KiCad DRC run on each published board file.",
+        "commit": "7b91c81",
+        "subject": "Three-board benchmark: pico-ice and WS2812 boards, pour-split check, KiCad 8.0.9 DRC on every export",
+        "files": [
+          "android/engine/src/main/kotlin/com/tracelab/engine/route/PourCuts.kt",
+          "android/engine/src/test/kotlin/com/tracelab/engine/repair/BenchmarkBoardsTest.kt"
+        ],
+        "commitUrl": "https://github.com/markmdev/tracelab/commit/7b91c81"
+      },
+      {
+        "title": "Stale export",
+        "bug": "Export could save a pose that had already moved, or a lid that had changed, before the checks re-ran.",
+        "fix": "Every board, lid or pose change starts a new revision. Export stays off until the current pose passes, and captures board, lid and pose before it writes.",
+        "guard": "ExportRevisionTest.",
+        "commit": "1c72515",
+        "subject": "Workbench binds checks, copper and export to one revision; exploded layers get their own stage",
+        "files": [
+          "android/app/src/test/java/com/tracelab/app/session/ExportRevisionTest.kt"
+        ],
+        "commitUrl": "https://github.com/markmdev/tracelab/commit/1c72515"
+      }
+    ]
+  }
 }

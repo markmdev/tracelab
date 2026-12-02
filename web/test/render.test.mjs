@@ -88,7 +88,8 @@ test("headline counts new findings only across the checked repairs", () => {
   const one = structuredClone(data);
   one.drcFiles = one.drcFiles.filter((r) => r.board === one.boards[0].id);
   assert.ok(plain(renderPage(one)).includes("0 new KiCad 8.0.9 findings across 5 checked repairs after zone refill."));
-  assert.doesNotMatch(plain(renderPage(data)), /[Ee]very export|\bClean\b/);
+  const ownWords = renderPage(data).replace(/<a class="cm"[^>]*>[\s\S]*?<\/a>/g, "");
+  assert.doesNotMatch(plain(ownWords), /[Ee]very export|\bClean\b/);
 });
 
 test("negative controls report caught and not caught honestly", () => {

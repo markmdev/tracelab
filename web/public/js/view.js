@@ -48,68 +48,114 @@ export function summarize(d) {
   };
 }
 
+const NAV = [["s-pico", "Why PICO"], ["s-boards", "Boards"], ["s-fit", "Fit"], ["s-ai", "AI trace"], ["s-drc", "KiCad DRC"], ["s-gate", "Headset"], ["s-agents", "How it’s built"], ["s-thermal", "Thermal"], ["s-limits", "Limits"]];
+
 function header(d) {
-  const links = [["s-boards", "Boards"], ["s-drc", "KiCad DRC"], ["s-fit", "Fit"], ["s-ai", "AI trace"], ["s-thermal", "Thermal"], ["s-gate", "Headset"], ["s-limits", "Limits"]];
   return `<header class="rhead">
     <span class="wm">${esc(d.product.name)}</span>
-    <nav aria-label="Sections">${links.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("")}</nav>
-    <div class="rev"><span>Results · sheet 1 of 1<br></span>${esc(d.product.date)} · ${esc(d.product.kicad)}</div>
+    <nav aria-label="Sections">${NAV.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("")}</nav>
+    <div class="rev"><span>Sheet 1 of 1 · ${esc(d.product.tag)}<br></span>${esc(d.product.date)} · ${esc(d.product.kicad)}</div>
   </header>`;
 }
 
+const findingsTail = (d, s) => `new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.`;
+
 export function headline(d, s) {
-  return `${s.newFindings} new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.`;
+  return `${s.newFindings} ${findingsTail(d, s)}`;
 }
+
+const kicadMajor = (d) => d.product.kicad.replace(/\.\d+\.\d+$/, "");
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
 
 function hero(d, s, asset) {
   const b = s.heroBoard;
   const f = b.fault;
   const i = d.install;
-  const controls = s.controls.length;
-  const caughtLine = controls ? ` KiCad caught ${s.caught} of the ${controls} ${plural(controls, "board")} we broke on purpose.${s.caught < controls ? " The miss is explained below." : ""}` : "";
+  const bite = fix(Math.abs(f.closureMm.before));
   return `<div class="hero">
-    <div>
-      <div class="eyebrow">${esc(d.product.kicad)} DRC · after zone refill</div>
-      <div class="zero"><div class="z num" data-k="hero-new">${s.newFindings}</div><h1>new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} <span>across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.</span></h1></div>
-      <p class="lede">In the headset, TRACELAB moves a part out from under an enclosure rib, reroutes its copper and exports the board. <b>All ${d.drcFiles.length} exported files went through ${esc(d.product.kicad)}. The ${s.repairs.length} checked repairs add ${s.newFindings} ${plural(s.newFindings, "finding")} and ${s.newUnconnected} unconnected ${plural(s.newUnconnected, "item")} over their baselines.</b>${caughtLine}</p>
+    <div class="pitch">
+      <div class="eyebrow">${esc(d.product.line)} · PICO OS 6</div>
+      <h1>This drone’s case won’t close.</h1>
+      <p class="lede">A capacitor on the flight controller sticks ${bite} mm into the lid rib. Move it in PICO space, watch the copper reroute live, and export a ${esc(kicadMajor(d))} board with no new DRC findings.</p>
       <div class="cta">
-        <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK</a>
+        <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK<span class="ver">${esc(d.product.tag)}</span></a>
         <a class="gh" href="${esc(d.product.repo)}">Source on GitHub</a>
       </div>
+      <div class="cmd"><pre><code id="cmd">${i.commands.map(esc).join("\n")}</code></pre><button type="button" id="copy">Copy</button></div>
+      <p class="copy-msg" id="copyMsg" role="status"></p>
       <dl class="apk">
         <div><dt>File</dt><dd>${esc(i.apkFile)} · ${mb(i.apkBytes)} <small>${int(i.apkBytes)} bytes</small></dd></div>
         <div><dt>SHA-256</dt><dd class="mono">${esc(i.apkSha256.slice(0, 32))}<wbr>${esc(i.apkSha256.slice(32))}</dd></div>
       </dl>
-      <div class="cmd"><pre><code id="cmd">${i.commands.map(esc).join("\n")}</code></pre><button type="button" id="copy">Copy</button></div>
-      <p class="copy-msg" id="copyMsg" role="status"></p>
     </div>
-    <figure>
+    <figure class="hfig">
       <div class="shot" id="shot" data-state="clash">
         <img class="a" src="${esc(asset(b.images.clash))}" width="850" height="480" alt="${esc(b.part.ref)} under the ${esc(f.lid)} ${esc(f.rib)}, shown red">
         <img class="b" src="${esc(asset(b.images.repaired))}" width="850" height="480" aria-hidden="true" alt="${esc(b.part.ref)} moved clear of the ${esc(f.rib)}, shown green, with rerouted copper">
         <div class="flip" role="group" aria-label="Before and after"><button type="button" aria-pressed="true" data-f="clash">Clash</button><button type="button" aria-pressed="false" data-f="repaired">Repaired</button></div>
-        <div class="stag" data-for="clash"><i class="red"></i>${esc(f.lid)} · closes ${sgn(f.closureMm.before)} mm into ${esc(b.part.ref)}</div>
-        <div class="stag" data-for="repaired"><i class="green"></i>Clear · ${sgn(f.planGapMm.after)} mm plan gap</div>
+        <div class="stag" data-for="clash"><i class="red"></i>Rib cuts ${bite} mm into ${esc(b.part.ref)}</div>
+        <div class="stag" data-for="repaired"><i class="green"></i>Clear · ${sgn(f.planGapMm.after)} mm gap</div>
       </div>
-      <figcaption class="figcap">${esc(b.images.caption)}</figcaption>
+      <figcaption class="figcap">${esc(b.images.caption)} · modeled benchmark lid</figcaption>
     </figure>
   </div>`;
 }
 
-function kpis(d, s) {
-  const t = d.thermal;
-  const r = d.gateA.rayProbes;
+function receipt(d, s) {
+  const g = d.gateA;
+  const r = g.rayProbes;
   const items = [
-    [`${s.newFindings}`, "new KiCad findings", `across ${s.repairs.length} checked repairs · ${s.newUnconnected} new unconnected`, 100],
-    [`${t.p95Ms.toFixed(2)}<small>ms</small>`, "thermal solve, p95", `${esc(t.workload)} · ${t.runsMs.length} runs · ${t.budgetMs} ms budget`, (t.p95Ms / t.budgetMs) * 100],
-    [`${r.passed}<small>/${r.total}</small>`, "PICO ray probes agree", `${esc(r.scope)} · worst ${r.worstDeltaMm.toFixed(3)} mm`, (r.passed / r.total) * 100],
-    [`${s.accepted}<small>/${d.trials.length}</small>`, "AI trials accepted", `each after a real rejection, under ${d.aiLimits.deadlineMs / 1000} s`, (s.accepted / d.trials.length) * 100]
+    [`${(median(g.coldLaunchMs) / 1000).toFixed(1)}<small>s</small>`, "cold launch", `median of ${g.coldLaunchMs.length}, offline`],
+    [`${g.fpsMedian}<small>fps</small>`, "median frame rate", `over ${int(g.frames)} frames`],
+    [`${esc(s.heroTrial.exportSha.slice(0, 8))}`, "export hash", "same bytes KiCad checked"],
+    [`${r.passed}/${r.total}`, "PICO ray probes agree", esc(r.scope)]
   ];
-  return `<div class="kpis">${items.map(([n, t1, sub, f]) => `<div class="kpi"><div class="n num">${n}</div><div class="dim"><i style="width:${f.toFixed(1)}%"></i></div><div class="t">${t1}</div><div class="s">${sub}</div></div>`).join("")}</div>`;
+  return `<section class="receipt" id="s-receipt" aria-label="Verification receipt">
+    <div class="rc-head"><span>Verification receipt</span><span>${esc(d.product.emulator)} · ${esc(d.product.kicad)}</span></div>
+    <div class="rc-grid">
+      <a class="rc-drc" href="#s-drc"><b class="num">${s.newFindings}</b><span>${findingsTail(d, s)}</span></a>
+      ${items.map(([n, t, sub]) => `<div class="rc"><b class="num">${n}</b><span>${t}</span><small>${sub}</small></div>`).join("")}
+    </div>
+  </section>`;
 }
 
 function sech(no, title, body, id) {
   return `<div class="sech"><div><div class="no">${no}</div><h2 id="${id}-h">${title}</h2></div><p>${body}</p></div>`;
+}
+
+function pico(d) {
+  const acts = d.agents.actions.map((a) => `<code>${esc(a)}</code>`).join(", ");
+  const points = [
+    ["See the bite in depth", "A lid closes in Z. A flat layout can’t show which tall part a rib lands on. In the headset the real board and lid geometry sit in front of you, and the part glows red where they meet."],
+    ["Look inside the copper", `Z-explode pulls all ${d.board.copperLayers} copper layers of the flight controller apart, with a leader from each layer to its row in the stackup.`],
+    ["Fix fit and copper in one loop", "Move the part and fit, copper, keep-outs and path length re-check on that exact pose. New 45° copper draws in place. Export turns on when all four pass."],
+    ["Built for agents too", `The app publishes its controls as semantic <code>pico-cli interact</code> actions: ${acts}. Our own verification drives the app through them.`]
+  ];
+  return `<section class="sec" id="s-pico" aria-labelledby="s-pico-h">
+    ${sech("01 · WHY PICO OS 6 SPATIAL", "Fit is a 3D problem. Fix it in 3D.", "Clearance lives between two physical objects: a board and the case around it. PICO puts both in one space, so you can see the clash, move the part, and check the copper without switching tools.", "s-pico")}
+    <ol class="pts">${points.map(([t, b], i) => `<li><span class="pn">${String(i + 1).padStart(2, "0")}</span><b>${t}</b><p>${b}</p></li>`).join("")}</ol>
+  </section>`;
+}
+
+function agents(d) {
+  const steps = [
+    ["Build", "Coding agents write the Kotlin engine and PICO app, run the unit tests, and build the APK."],
+    ["Drive", `<code>tools/verify-tracelab.sh</code> installs it on ${esc(d.product.emulator)}, cold-launches it, and drives it through <code>pico-cli interact</code>, reading the app’s state back after every action and hashing the exported file on the device.`],
+    ["Measure", "<code>tools/measure-tracelab.sh</code> moves the part and switches loads to record the emulator timings on this page."],
+    ["Check in KiCad", `<code>tools/kicad/verify.sh</code> sends each exported board through ${esc(d.product.kicad)} on an AWS host: refill zones, run DRC, and <code>drc_diff.py</code> pairs every finding with the baseline by UUID.`]
+  ];
+  return `<section class="sec" id="s-agents" aria-labelledby="s-agents-h">
+    ${sech("07 · HOW AGENTS BUILT IT", "Agents built it. PICO CLI checked it.", "Four steps: build, drive the real app in the emulator, measure, and check each exported board in KiCad. Below: three bugs, their fixes, and what guards them now.", "s-agents")}
+    <ol class="loop">${steps.map(([t, b], i) => `<li><span class="pn">${i + 1}</span><b>${t}</b><p>${b}</p></li>`).join("")}</ol>
+    <h3 class="sub3">Three bugs, fixed and guarded</h3>
+    <div class="bugs">${d.agents.bugs.map((b) => `<article class="bug">
+      <h4>${esc(b.title)}</h4>
+      <p><span>Bug</span>${esc(b.bug)}</p>
+      <p><span>Fix</span>${esc(b.fix)}</p>
+      <p><span>Guard</span>${esc(b.guard)}</p>
+      <a class="cm" href="${esc(b.commitUrl)}"><code>${esc(b.commit)}</code>${esc(b.subject)}</a>
+    </article>`).join("")}</div>
+  </section>`;
 }
 
 function boardCard(d, b) {
@@ -148,7 +194,7 @@ function boardCard(d, b) {
 function boards(d) {
   const n = d.boards.length;
   return `<section class="sec" id="s-boards" aria-labelledby="s-boards-h">
-    ${sech("01 · BOARDS", `${n} real open-source ${plural(n, "board")}.`, "Each is a public KiCad 8 design. A TRACELAB benchmark lid clashes with one part. TRACELAB moves it, reroutes its copper, and the export goes back to KiCad.", "s-boards")}
+    ${sech("02 · BOARDS", `${n} real open-source ${plural(n, "board")}.`, "Each is a public KiCad 8 design. A TRACELAB benchmark lid clashes with one part. TRACELAB moves it, reroutes its copper, and the export goes back to KiCad.", "s-boards")}
     <div class="bgrid">${d.boards.map((b) => boardCard(d, b)).join("")}</div>
   </section>`;
 }
@@ -180,6 +226,12 @@ function drcRow(r) {
   </tr>${detail}`;
 }
 
+function caughtLine(s) {
+  const n = s.controls.length;
+  if (!n) return "";
+  return ` KiCad caught ${s.caught} of the ${n} ${plural(n, "board")} we broke on purpose.${s.caught < n ? " The miss is explained below." : ""}`;
+}
+
 function drc(d, s) {
   const files = d.drcFiles.length;
   const designs = new Set(d.drcFiles.map((r) => r.board)).size;
@@ -191,7 +243,12 @@ function drc(d, s) {
   }).join("");
   const counts = s.baselines.map((r) => `<li><span>${esc(name(r.board))}</span><span>${int(r.refilled.warnings)} ${plural(r.refilled.warnings, "warning")} · ${int(r.refilled.errors)} ${plural(r.refilled.errors, "error")} · exit ${r.refilled.exit}</span></li>`).join("");
   return `<section class="sec" id="s-drc" aria-labelledby="s-drc-h">
-    ${sech("02 · KICAD DRC", `All ${files} files went back through KiCad.`, `${files} ${plural(files, "file")} from ${designs} ${plural(designs, "design")}: ${s.baselines.length} baselines, ${s.repairs.length} checked repairs and ${s.controls.length} negative controls. Each was reopened in ${esc(d.product.kicad)}, zones refilled, and checked with every severity on. ${esc(d.drc.matching)}`, "s-drc")}
+    ${sech("05 · KICAD DRC", `All ${files} files went back through KiCad.`, `${files} ${plural(files, "file")} from ${designs} ${plural(designs, "design")}: ${s.baselines.length} baselines, ${s.repairs.length} checked repairs and ${s.controls.length} negative controls. Each was reopened in ${esc(d.product.kicad)}, zones refilled, and checked with every severity on. ${esc(d.drc.matching)}`, "s-drc")}
+    <div class="zero">
+      <div class="z num" data-k="drc-new">${s.newFindings}</div>
+      <div><h3>new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} <span>across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.</span></h3>
+      <p class="lede">The ${s.repairs.length} checked repairs add ${s.newFindings} ${plural(s.newFindings, "finding")} and ${s.newUnconnected} unconnected ${plural(s.newUnconnected, "item")} over their baselines.${caughtLine(s)}</p></div>
+    </div>
     <div class="tbl"><table class="drc">
       <thead><tr><th scope="col">File</th><th scope="col">Kind</th><th scope="col">After refill</th><th scope="col" class="r">New findings</th><th scope="col" class="r">New unconnected</th><th scope="col">Verdict</th><th scope="col">Export sha256</th></tr></thead>
       <tbody>${groups}</tbody>
@@ -393,7 +450,7 @@ function thermal(d) {
     ["Left out", A.excluded]
   ];
   return `<section class="sec" id="s-thermal" aria-labelledby="s-thermal-h">
-    ${sech("05 · THERMAL", `A warmed solve takes ${ms2(t.p95Ms)} at p95.`, `${esc(t.workload)}: ${t.runsMs.length} solves of the ${esc(hb.name)}’s real copper and vias on a ${t.grid.replace(/x/g, " × ")} grid. In the headset the heat map re-solves when you switch boards or change the load step, not while a part moves. It models an example load; it isn’t a measurement.`, "s-thermal")}
+    ${sech("08 · THERMAL", `A warmed solve takes ${ms2(t.p95Ms)} at p95.`, `${esc(t.workload)}: ${t.runsMs.length} solves of the ${esc(hb.name)}’s real copper and vias on a ${t.grid.replace(/x/g, " × ")} grid. In the headset the heat map re-solves when you switch boards or change the load step, not while a part moves. It models an example load; it isn’t a measurement.`, "s-thermal")}
     <div class="two">
       <div>
         <div class="chart">
@@ -455,7 +512,7 @@ function gate(d) {
     [`${g.loadChangeP95Ms} ms`, `heat map after a load change, p95 of ${g.loadChanges} changes`]
   ];
   return `<section class="sec" id="s-gate" aria-labelledby="s-gate-h">
-    ${sech("06 · IN THE HEADSET", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. Moves are driven by accessibility actions, not real hand or pointer drags. These are emulator numbers, not headset numbers.", "s-gate")}
+    ${sech("06 · IN THE HEADSET", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. The timings come from accessibility moves, not hand or pointer drags. These are emulator numbers, not headset numbers.", "s-gate")}
     <div class="gate">
       <div><h3>Ray probes vs Kotlin BVH</h3><div class="n num">${r.passed}<small>of ${r.total}</small></div><div class="probes" aria-hidden="true">${"<i></i>".repeat(r.passed)}${"<i class='off'></i>".repeat(r.total - r.passed)}</div><p>${esc(r.scope)}. Worst difference ${r.worstDeltaMm.toFixed(3)} mm. Tolerance ${r.toleranceMm.toFixed(2)} mm.</p></div>
       <div><h3>Cold launch, offline</h3><div class="n num">${(best / 1000).toFixed(1)}<small>s best</small></div>
@@ -474,7 +531,7 @@ function timingLimit(d) {
 
 function limits(d) {
   return `<section class="sec" id="s-limits" aria-labelledby="s-limits-h">
-    ${sech("07 · LIMITS WE PUBLISH", "What these numbers don’t show.", "Read these before you trust the rest.", "s-limits")}
+    ${sech("09 · LIMITS WE PUBLISH", "What these numbers don’t show.", "Read these before you trust the rest.", "s-limits")}
     <ol class="limits">${[...d.limits, timingLimit(d)].map((l) => `<li>${esc(l)}</li>`).join("")}</ol>
   </section>`;
 }
@@ -494,5 +551,5 @@ function footer(d) {
 
 export function renderPage(d, asset = (p) => p) {
   const s = summarize(d);
-  return `${header(d)}${hero(d, s, asset)}${kpis(d, s)}${boards(d)}${drc(d, s)}${fit(d, s)}${ai(d, s)}${thermal(d)}${gate(d)}${limits(d)}${footer(d)}`;
+  return `${header(d)}${hero(d, s, asset)}${receipt(d, s)}${pico(d)}${boards(d)}${fit(d, s)}${ai(d, s)}${drc(d, s)}${gate(d)}${agents(d)}${thermal(d)}${limits(d)}${footer(d)}`;
 }

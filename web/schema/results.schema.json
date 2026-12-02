@@ -25,7 +25,8 @@
     "limits",
     "hud",
     "boards",
-    "drcFiles"
+    "drcFiles",
+    "agents"
   ],
   "additionalProperties": false,
   "properties": {
@@ -643,6 +644,79 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/drcFile"
+      }
+    },
+    "agents": {
+      "type": "object",
+      "required": [
+        "actions",
+        "bugs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]+(_[a-z0-9]+)*$"
+          }
+        },
+        "bugs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "bug",
+              "fix",
+              "guard",
+              "commit",
+              "subject",
+              "files",
+              "commitUrl"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bug": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fix": {
+                "type": "string",
+                "minLength": 1
+              },
+              "guard": {
+                "type": "string",
+                "minLength": 1
+              },
+              "commit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{7,40}$"
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1
+              },
+              "files": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "commitUrl": {
+                "type": "string",
+                "pattern": "^https://github\\.com/markmdev/tracelab/commit/[0-9a-f]{7,40}$"
+              }
+            }
+          }
+        }
       }
     }
   },
