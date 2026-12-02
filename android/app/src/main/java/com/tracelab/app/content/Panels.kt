@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,7 +76,12 @@ private const val RULER_MIN = -4.0
 private const val RULER_MAX = 8.0
 private const val LOUPE_HALF_MM = 0.25
 
-fun signed(v: Double, digits: Int = 2) = (if (v < 0) "−" else "+") + "%.${digits}f".us(abs(v))
+fun signed(v: Double, digits: Int = 2): String {
+    val half = java.math.BigDecimal(abs(v) + HALF_UP_NUDGE).setScale(digits, java.math.RoundingMode.HALF_UP)
+    return (if (v < 0 && half.signum() != 0) "−" else "+") + half.toPlainString()
+}
+
+private const val HALF_UP_NUDGE = 1e-7
 
 @Composable
 private fun T(
@@ -193,7 +200,7 @@ fun ToolBar(state: WorkbenchState, send: (Command) -> Unit) {
             state.spec.lids.forEach { v -> CeramicChoice(v.id, selected = state.lid.id == v.id) { send(Command.SelectLid(v.id)) } }
             Divider()
             Caps("Z-explode", Foundry.CERAMIC_INK_3)
-            Slider(value = state.explode, onValueChange = { send(Command.Explode(it)) }, modifier = Modifier.width(150.dp), valueRange = 0f..1f)
+            Slider(value = state.explode, onValueChange = { send(Command.Explode(it)) }, modifier = Modifier.width(150.dp).semantics { contentDescription = "Z-explode" }, valueRange = 0f..1f)
             T("%3.0f %%".us(state.explode * 100), 15.sp, Foundry.CERAMIC_INK, MONO, modifier = Modifier.width(56.dp))
             CeramicChoice(if (state.sheetOpen) "Checks" else "Verification", selected = false) { send(Command.Sheet(!state.sheetOpen)) }
             CeramicChoice("Export .kicad_pcb", selected = state.exportReady, enabled = state.exportReady) { send(Command.Export) }
@@ -201,25 +208,37 @@ fun ToolBar(state: WorkbenchState, send: (Command) -> Unit) {
     }
 }
 
-fun receiptLines(state: WorkbenchState): Pair<String, String>? {
+data class Receipt(val ok: Boolean, val title: String, val file: String, val detail: String, val next: String)
+
+fun receipt(state: WorkbenchState): Receipt? {
     val e = state.visibleExport ?: return null
-    if (!e.ok) return "Couldn't save ${e.fileName}" to (e.error ?: "Unknown error")
-    return "Saved now · ${e.fileName} · ${e.sha256!!.take(12)}" to "${e.path.substringBeforeLast('/')}/ · Refill zones (B) in KiCad 8 before DRC"
+    if (!e.ok) return Receipt(false, "Couldn't save the board", e.fileName, e.error ?: "Unknown error", "Nothing was written. Check storage and export again.")
+    return Receipt(true, "Saved · KiCad 8 board", e.fileName, "SHA-256 ${e.sha256!!.take(12)}", "Refill zones (B) in KiCad before DRC")
 }
 
 @Composable
 private fun ExportReceipt(state: WorkbenchState) {
-    val lines = receiptLines(state) ?: return
-    val ok = state.visibleExport?.ok == true
-    Column(
+    val r = receipt(state) ?: return
+    val tint = if (r.ok) Foundry.CLEAR else Foundry.CLASH
+    Row(
         Modifier.clip(CARD_SHAPE)
             .background(Foundry.MASK_BOTTOM)
-            .border(1.5.dp, if (ok) Foundry.CLEAR else Foundry.CLASH, CARD_SHAPE)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .border(2.dp, tint, CARD_SHAPE)
+            .padding(horizontal = 28.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-        T(lines.first, 16.sp, if (ok) Foundry.CLEAR else Foundry.CLASH, MONO, FontWeight.Medium)
-        T(lines.second, 13.sp, Foundry.MASK_INK_2, MONO)
+        Box(Modifier.size(52.dp).clip(CONTROL_SHAPE).background(tint), contentAlignment = Alignment.Center) {
+            T(if (r.ok) "✓" else "✕", 32.sp, Foundry.MASK_BOTTOM, Foundry.BODY, FontWeight.Bold)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Caps(r.title, tint, 16.sp)
+            T(r.file, 26.sp, Foundry.MASK_INK, Foundry.HEAD, FontWeight.ExtraBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                T(r.detail, 20.sp, Foundry.MASK_INK, MONO, FontWeight.Medium)
+                T(r.next, 20.sp, Foundry.COPPER_LIGHT, MONO, FontWeight.Medium)
+            }
+        }
     }
 }
 
@@ -243,39 +262,44 @@ fun LeftColumn(state: WorkbenchState, send: (Command) -> Unit) {
     }
 }
 
+fun trialLabel(run: AiRun?) = when {
+    run == null -> "Trial 2"
+    run.live -> "Live run"
+    else -> run.trialId.replace("trial-", "Trial ")
+}
+
 @Composable
 private fun AiCard(state: WorkbenchState, send: (Command) -> Unit) {
     val run = state.ai
     val ref = state.spec.editable.ref
     MaskCard(LEFT_COLUMN_WIDTH) {
         CardHeader("AI REPAIR", run?.source ?: Workbench.RECORDED)
-        val trial = run?.trialId?.replace("trial-", "Trial ")?.replace("live-", "Live ") ?: "Trial 2"
+        val trial = trialLabel(run)
         T("$trial · Lid ${state.lid.id}. Claude Sonnet 5.5 proposes one $ref pose at a time. Kotlin checks accept or reject it.", 15.sp, Foundry.MASK_INK_2, lines = 2)
         ViaChain(run, state.xyLimitMm)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MaskButton("Replay", primary = true, enabled = !state.aiBusy) { send(Command.ReplayRecorded("trial-2")) }
             MaskButton("Trial 1", enabled = !state.aiBusy) { send(Command.ReplayRecorded("trial-1")) }
             MaskButton("Try live · relay", enabled = !state.aiBusy) { send(Command.TryLive) }
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                val seconds = run?.proposalToExportMillis?.takeIf { run.accepted }
-                if (seconds != null) {
-                    T((if (run.live) "accepted in %.1f s" else "recorded export %.1f s").us(seconds / 1000), 14.sp, Foundry.MASK_INK_2, MONO)
-                    T("$%.4f".us(run.costUsd), 14.sp, Foundry.MASK_INK_3, MONO)
-                } else {
-                    T("${RepairLoop.MAX_CALLS} calls max", 14.sp, Foundry.MASK_INK_3, MONO)
-                    T("${RepairLoop.DEADLINE_MS / 1000} s limit", 14.sp, Foundry.MASK_INK_3, MONO)
-                }
-            }
         }
-        if (run?.needsRelay == true) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                T(run.status, 14.sp, Foundry.COPPER_LIGHT, lines = 2, modifier = Modifier.weight(1f))
-                MaskButton("Replay", primary = true) { send(Command.ReplayRecorded("trial-2")) }
-            }
-        } else {
-            T(run?.status ?: "Replay needs no key. Try live needs the optional local relay.", 14.sp, if (run?.accepted == true) Foundry.CLEAR else Foundry.MASK_INK_3, lines = 2)
-        }
+        val seconds = run?.proposalToExportMillis?.takeIf { run.accepted }
+        T(
+            if (seconds != null) (if (run.live) "Proposal to accept %.1f s · $%.4f" else "Proposal to export %.1f s · $%.4f").us(seconds / 1000, run.costUsd)
+            else "Up to ${RepairLoop.MAX_CALLS} calls · ${RepairLoop.DEADLINE_MS / 1000} s limit",
+            14.sp,
+            if (seconds != null) Foundry.MASK_INK_2 else Foundry.MASK_INK_3,
+            MONO,
+        )
+        T(
+            run?.status ?: "Replay needs no key. Try live needs the optional local relay.",
+            14.sp,
+            when {
+                run?.needsRelay == true -> Foundry.COPPER_LIGHT
+                run?.accepted == true -> Foundry.CLEAR
+                else -> Foundry.MASK_INK_3
+            },
+            lines = 2,
+        )
     }
 }
 
@@ -363,7 +387,7 @@ private fun RepairCard(state: WorkbenchState, send: (Command) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Caps("Search", Foundry.MASK_INK, 15.sp)
                 if (n == null) {
-                    T(if (state.evaluating) "Searching…" else "Not run yet", 16.sp, Foundry.MASK_INK_3)
+                    T(if (state.searching) "Searching…" else "Not run yet", 16.sp, if (state.searching) Foundry.COPPER_LIGHT else Foundry.MASK_INK_3)
                 } else {
                     T("%.2f, %.2f · %.0f°".us(n.pose.x, n.pose.y, n.pose.rotation), 20.sp, Foundry.MASK_INK, MONO)
                     T(listOfNotNull(n.planGapMm?.let { "plan gap %.3f mm".us(it) }, n.closureMm?.let { "closure ${signed(it)} mm" }).joinToString(" · "), 14.sp, Foundry.MASK_INK_2)
@@ -372,7 +396,7 @@ private fun RepairCard(state: WorkbenchState, send: (Command) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MaskButton("Find nearest clear", primary = true) { send(Command.NearestClear) }
+            MaskButton(if (state.searching) "Searching…" else "Find nearest clear", primary = true, enabled = !state.searching) { send(Command.NearestClear) }
             MaskButton("Reset ${spec.editable.ref}") { send(Command.Reset) }
         }
         T(state.message ?: " ", 14.sp, Foundry.MASK_INK_3)
@@ -387,7 +411,7 @@ private fun ThermalCard(state: WorkbenchState, send: (Command) -> Unit) {
             T("THERMAL", 24.sp, Foundry.MASK_INK, WIDE, FontWeight.Black, modifier = Modifier.weight(1f))
             Caps("Peak rise", Foundry.MASK_INK_3)
             Spacer(Modifier.width(10.dp))
-            T(th.peakRiseC?.takeIf { th.enabled && !th.pending }?.let { "${signed(it, 1)} °C" } ?: if (th.enabled) "Solving…" else "—", 30.sp, if (th.pending) Foundry.MASK_INK_3 else Foundry.MASK_INK, WIDE, FontWeight.Black)
+            T(th.peakRiseC?.takeIf { th.enabled && !th.pending }?.let { "${signed(it, 1)} °C" } ?: if (th.enabled) "Solving…" else "Off", 30.sp, if (th.pending) Foundry.MASK_INK_3 else Foundry.MASK_INK, WIDE, FontWeight.Black)
         }
         val stops = (0..8).map { k -> Color(Overlays.heat(th.minC + (th.maxC - th.minC) * k / 8, th.minC, th.maxC)) }
         Box(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(2.dp)).background(Brush.horizontalGradient(stops)).border(1.dp, Foundry.MASK_INK_3, RoundedCornerShape(2.dp)))
@@ -403,7 +427,7 @@ private fun ThermalCard(state: WorkbenchState, send: (Command) -> Unit) {
             }
             CeramicChoice(if (th.enabled) "Hide" else "Show", selected = false, dark = true) { send(Command.Thermal(!th.enabled)) }
         }
-        T(th.label.removePrefix("Example load: ").let { "Modeled heat loss · $it" }, 14.sp, Foundry.MASK_INK_2, lines = 2)
+        T(if (th.enabled) th.label.removePrefix("Example load: ").let { "Modeled heat loss · $it" } else "Heat map hidden. Pick a load to show modeled heat on the board.", 14.sp, Foundry.MASK_INK_2, lines = 2)
     }
 }
 
@@ -420,7 +444,7 @@ fun RightColumn(state: WorkbenchState, send: (Command) -> Unit, anchors: PanelAn
             state.stackupShown -> StackupCard(state, anchors)
             else -> ChecksCard(state, anchors)
         }
-        TitleBlock(state)
+        if (!state.sheetOpen) TitleBlock(state)
     }
 }
 
@@ -431,7 +455,7 @@ private fun ChecksCard(state: WorkbenchState, anchors: PanelAnchors) {
     MaskCard(RIGHT_COLUMN_WIDTH) {
         val badge = CheckText.badge(v)
         CardHeader("CHECKS", badge ?: "Checking", if (badge == "4 of 4 pass") Foundry.CLEAR else if (badge == null) Foundry.MASK_INK_3 else Foundry.CLASH, filled = badge != null)
-        CheckText.lines(v, state.liveFit, state.xyLimitMm).forEachIndexed { i, line ->
+        CheckText.lines(v, state.liveFit, state.xyLimitMm, state.unedited).forEachIndexed { i, line ->
             if (i > 0) CopperRule(0.35f)
             CheckRow(
                 line,
@@ -487,7 +511,7 @@ private fun StackupCard(state: WorkbenchState, anchors: PanelAnchors) {
 @Composable
 private fun LayerRow(layer: com.tracelab.app.scene.LayerStats, added: Int, modifier: Modifier) {
     Row(
-        modifier.fillMaxWidth().height(64.dp).clip(CONTROL_SHAPE)
+        modifier.fillMaxWidth().height(56.dp).clip(CONTROL_SHAPE)
             .background(Brush.verticalGradient(listOf(Foundry.CERAMIC_HI, Foundry.CERAMIC)))
             .border(1.dp, Foundry.CERAMIC_SHADE, CONTROL_SHAPE),
         verticalAlignment = Alignment.CenterVertically,
@@ -553,8 +577,7 @@ private fun TitleBlock(state: WorkbenchState) {
             T("Lid ${state.lid.id}", 14.sp, Foundry.MASK_INK_2, MONO)
             T("${spec.editable.ref} %.2f, %.2f".us(state.pose.x, state.pose.y), 14.sp, Foundry.MASK_INK, MONO)
         }
-        T("TRACELAB benchmark lid · ${state.lid.label.substringAfter(" · ")}", 13.sp, Foundry.MASK_INK_2, MONO)
-        T("${spec.provenance.author} · ${spec.provenance.repo.removePrefix("https://")}", 12.sp, Foundry.MASK_INK_3, MONO)
+        T("Modeled benchmark lid · ${state.lid.label.substringAfter(" · ")} · board by ${spec.provenance.author}", 13.sp, Foundry.MASK_INK_2, MONO, lines = 2)
     }
 }
 
@@ -564,7 +587,7 @@ private fun VerificationCard(state: WorkbenchState, onProbe: () -> Unit) {
     MaskCard(RIGHT_COLUMN_WIDTH) {
         val badge = CheckText.badge(v)
         CardHeader("VERIFICATION", badge ?: "Checking", if (badge == "4 of 4 pass") Foundry.CLEAR else if (badge == null) Foundry.MASK_INK_3 else Foundry.CLASH, filled = badge != null)
-        T("Deterministic Kotlin checks on the real board. The model only proposes a pose.", 14.sp, Foundry.MASK_INK_2)
+        T("Deterministic Kotlin checks on the real board. The model only proposes a pose.", 14.sp, Foundry.MASK_INK_2, lines = 2)
         v?.checks?.forEach { c ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Caps(c.id.title, if (c.pass) Foundry.CLEAR else Foundry.CLASH, 13.sp)

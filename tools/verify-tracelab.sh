@@ -137,21 +137,30 @@ baseline_pose() {
 pico-cli app install "$APK" --replace >>"$LOG" 2>&1 || fail "install failed"
 
 cold=()
+checks=()
 for run in $(seq 1 "$COLD_RUNS"); do
     pico-cli app stop "$PKG" >>"$LOG" 2>&1 || true
     pico-cli shell "pm clear $PKG" >>"$LOG" 2>&1 || fail "could not clear app data"
     pico-cli app launch "$PKG" >>"$LOG" 2>&1 || fail "launch failed"
-    expect "cold launch $run opens Board 1 with the planted clash and the thermal field on" ready=true busy=false board=esp32-fc-rev2 thermal=on
+    expect "cold launch $run opens Board 1 on the planted clash, original copper and the heat map off" ready=true busy=false board=esp32-fc-rev2 thermal=off unedited=true rerouted=0 newSegments=0
     ms="$(field "$(readback)" readyMs)"
     [ -n "$ms" ] && [ "$ms" -le "$COLD_LAUNCH_BUDGET_MS" ] || fail "cold launch $run took ${ms:-?} ms (budget $COLD_LAUNCH_BUDGET_MS ms)"
     cold+=("$ms")
-    say "  cold launch $run to interactive: $ms ms"
+    checks+=("$(field "$(readback)" checksMs)")
+    say "  cold launch $run to interactive: $ms ms; all four checks shown at ${checks[$((run - 1))]} ms"
 done
-printf '{"budgetMs": %s, "runsMs": [%s]}\n' "$COLD_LAUNCH_BUDGET_MS" "$(IFS=,; echo "${cold[*]}")" > "$OUT/cold-launch.json"
+printf '{"budgetMs": %s, "runsMs": [%s], "checksShownMs": [%s]}\n' "$COLD_LAUNCH_BUDGET_MS" "$(IFS=,; echo "${cold[*]}")" "$(IFS=,; echo "${checks[*]}")" > "$OUT/cold-launch.json"
 
 expect "Board 1: the real Rev 2 board with C3 clashing Lid B's rib" \
-    ready=true busy=false board=esp32-fc-rev2 lid=B ref=C3 "part=$START_POSE" fit=Clash nominalMm=-1.40 worstMm=-2.06 verdict=fail thermal=on peakRiseC=60.4
+    ready=true busy=false board=esp32-fc-rev2 lid=B ref=C3 "part=$START_POSE" fit=Clash nominalMm=-1.40 worstMm=-2.06 verdict=fail thermal=off unedited=true rerouted=0 newSegments=0
 shot 01-board-1-clash
+
+act try_live_repair
+expect "Try live without the local relay stops cleanly and every check returns to the planted pose's result" \
+    busy=false aiBusy=false verified=true "part=$START_POSE" "checks=FIT:fail,COPPER:pass,RULES:pass,LOOP:pass"
+case "$(field "$(readback)" ai)" in "Live AI/"*"/stopped") ;; *) fail "offline Try live run state: $(field "$(readback)" ai)" ;; esac
+case "$(field "$(readback)" aiStatus)" in *"local relay"*) say "PASS: the offline notice points at the optional relay" ;; *) fail "offline Try live status: $(field "$(readback)" aiStatus)" ;; esac
+shot 01b-try-live-offline
 
 act open_verification
 act run_ray_probes
@@ -164,7 +173,7 @@ expect "recorded AI run reaches call 2, which lands exactly on the 0.45 mm limit
     "ai=Recorded AI run/trial-2/2 calls/running" "aiGapsMm=none,0.450"
 shot 03-ai-retry-call-2
 expect "recorded AI run: rejected, retried with measured feedback, then accepted at 0.550 mm" \
-    busy=false lid=B "ai=Recorded AI run/trial-2/3 calls/accepted" rejectThenAccept=true "aiGapsMm=none,0.450,0.550" aiSeconds=12.1 "part=$TRIAL2_POSE" "checks=$ALL_PASS" verdict=pass
+    busy=false lid=B "ai=Recorded AI run/trial-2/3 calls/accepted" rejectThenAccept=true "aiGapsMm=none,0.450,0.550" aiSeconds=12.1 "part=$TRIAL2_POSE" "checks=$ALL_PASS" verdict=pass unedited=false rerouted=2 newSegments=8
 shot 04-ai-accepted
 
 act export_board
@@ -217,6 +226,8 @@ act close_verification
 act collapse_layers
 expect "layers collapse back" explode=0.00 stackup=hidden
 
+act thermal_on
+expect "the heat map is one tap away and shows the example 1.5 A peak" thermal=on thermalPending=false loadA=1.5 peakRiseC=60.4
 act load_low
 expect "thermal field re-solves at 0.5 A and the peak matches that load" thermal=on thermalPending=false loadA=0.5 peakRiseC=36.7
 shot 06-thermal-0-5a
@@ -238,11 +249,20 @@ for board in 2 3; do
         3) id=ws2812-controller ;;
     esac
     act "board_$board"
-    expect "Board $board ($id) loads with its planted part clashing the lid" ready=true busy=false "board=$id" boardIndex=$board fit=Clash verdict=fail thermal=on
+    expect "Board $board ($id) loads with its planted part clashing the lid and its original copper" ready=true busy=false "board=$id" boardIndex=$board fit=Clash verdict=fail unedited=true rerouted=0 newSegments=0
+    act thermal_off
     shot "$(printf '%02d' $((board * 2 + 5)))-board-$board-clash"
+    act reset_metrics
     act nearest_clear_pose
     want="$(baseline_pose "$id" A)"
-    expect "Board $board nearest clear repair passes all four checks" busy=false "board=$id" "checks=$ALL_PASS" verdict=pass ${want:+"part=$want"}
+    expect "Board $board nearest clear repair passes all four checks" busy=false searching=false "board=$id" "checks=$ALL_PASS" verdict=pass ${want:+"part=$want"}
+    state="$(readback)"
+    long="$(field "$state" longFrames)"
+    worst="$(field "$state" maxFrameMs)"
+    say "  Board $board search: $(field "$state" message); longest frame ${worst} ms, frames over 100 ms: ${long}"
+    printf '{"board": "%s", "message": "%s", "maxFrameMs": %s, "longFrames": %s}\n' "$id" "$(field "$state" message)" "${worst:-null}" "${long:-null}" > "$OUT/nearest-clear-board-$board.json"
+    [ "${long:-1}" -eq 0 ] || fail "Board $board nearest clear stalled the frame loop: $long frames over 100 ms, longest $worst ms"
+    say "PASS: Board $board nearest clear ran off the frame thread with no frame over 100 ms"
     shot "$(printf '%02d' $((board * 2 + 6)))-board-$board-repaired"
 done
 

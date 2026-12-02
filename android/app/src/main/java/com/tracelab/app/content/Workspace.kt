@@ -33,6 +33,7 @@ import com.pico.spatial.ui.foundation.gesture.TargetEntity
 import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
+import com.tracelab.app.platform.Tones
 import com.tracelab.app.scene.BoardScene
 import com.tracelab.app.scene.FrameDriverComponent
 import com.tracelab.app.scene.FrameDriverSystem
@@ -88,9 +89,9 @@ private object Layout {
     val RIGHT = Placement(Vector3(0.35f, 0.21f, 0.1f), -18f, SCALE)
     val TOOLBAR = Placement(Vector3(0f, 0.25f, 0.06f), 0f, SCALE)
     val CALIPER = Placement(Vector3(0f, -0.2f, 0.16f), 0f, SCALE)
-    const val TAG_W_M = 0.07f
+    const val TAG_W_M = 0.09f
     const val TAG_ASPECT = 4.6f
-    val TAG_OFFSET = Vector3(0.03f, -0.03f, 0.03f)
+    val TAG_OFFSET = Vector3(-0.085f, 0.02f, 0.08f)
     const val LEADER_W_M = 0.0026f
 }
 
@@ -103,6 +104,7 @@ fun Workspace() {
     val anchors = remember { PanelAnchors() }
     val metresPerDp = converter.dpToLength(1.dp, LengthUnit.Meters)
     val rig = remember { Look.loadFonts(context.resources); Rig(anchors, metresPerDp) }
+    val tones = remember { Tones() }
     val bench = remember {
         Workbench(
             assets = { path -> context.assets.open(path).bufferedReader().use { it.readText() } },
@@ -114,11 +116,13 @@ fun Workspace() {
         hmd.start()
         registerSystem<FrameDriverSystem>()
         bench.onPoseInput = rig::placePart
+        bench.onCue = tones::play
         bench.start()
         onDispose {
             unregisterSystem<FrameDriverSystem>()
             hmd.stop()
             bench.shutdown()
+            tones.release()
         }
     }
 
@@ -402,7 +406,8 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
             publish(bench)
             return
         }
-        if (applied != bench.sceneVersion) {
+        val sceneChanged = applied != bench.sceneVersion
+        if (sceneChanged) {
             applied = bench.sceneVersion
             currentEnclosure = bench.enclosure
             b.scene.apply(model, state.explode, state.liveFit, bench.enclosure, state.thermal, bench.sceneVersion)
@@ -416,8 +421,9 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
                 if (shownField != null) bench.metrics.thermalMillis += (System.nanoTime() - state.thermal.requestedAt) / 1e6
                 shownField = field
             }
-            if (shownField != null) bench.markInteractive(SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
+            bench.markInteractive(SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
         }
+        if (state.verified) bench.markChecked(SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
         checksShown = state.checksShown
         val anchorKey = listOf(anchors.fitRowDp, anchors.stack, state.stackupShown, checksShown, stageT)
         if (lastExplode != b.scene.explode || anchorKey != lastAnchors) {
@@ -430,11 +436,11 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
             probeRequested = false
             bench.send(Command.ProbesMeasured(b.scene.probes(bench.enclosure, state.pose, state.spec.enclosure.internalHeight)))
         }
-        publish(bench)
+        publish(bench, panels = !sceneChanged)
     }
 
-    private fun publish(bench: Workbench) {
-        bench.publishUi()
+    private fun publish(bench: Workbench, panels: Boolean = true) {
+        if (panels) bench.publishUi()
         val now = System.nanoTime()
         val state = bench.state
         if (state === readbackState && now - readbackAt < READBACK_EVERY_NS) return

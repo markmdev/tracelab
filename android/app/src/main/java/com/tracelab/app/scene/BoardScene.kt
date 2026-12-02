@@ -40,6 +40,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 class BoardScene(private val board: Board, scenario: BoardScenario, val s: Double, val root: Entity) {
+    private val startPose = scenario.startPose
     private val frameRect: Rect = board.outlineBounds
     private val cx = frameRect.center.x
     private val cy = frameRect.center.y
@@ -55,6 +56,7 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
     private val lid = Entity().apply { setName("lid-cutaway") }
     val part = Entity().apply { setName("${scenario.editable} part") }
     val grab = Entity().apply { setName("${scenario.editable} grab") }
+    private val ghost = Entity().apply { setName("${scenario.editable} original pose") }
     private val core = ModelEntity(
         MeshResource.createBox(Vector3((frameRect.width * s).toFloat(), (frameRect.height * s).toFloat(), (t * s).toFloat()), (1.0 * s).toFloat()),
         Look.pbr(Look.FR4, 0f, 0.8f),
@@ -230,6 +232,7 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
             }
             null -> extent = Rect.of(editable.pads.map { it.local })
         }
+        buildGhost(plan, extent, h)
         val grabMm = maxOf(extent.width, extent.height, MIN_GRAB_MM) + GRAB_MARGIN_MM
         grab.components.set(
             CollisionComponent(
@@ -241,6 +244,46 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
         grab.transform.setPosition(Vector3(0f, 0f, ((t + h / 2) * s).toFloat()))
         part.addChild(grab)
         parts.addChild(part)
+    }
+
+    private fun buildGhost(plan: Footprint2D?, extent: Rect, h: Double) {
+        val body = Look.unlit(Look.CLASH, alpha = GHOST_BODY_ALPHA)
+        val line = Look.unlit(Look.CLASH, alpha = GHOST_LINE_ALPHA)
+        val z = t + Z_GHOST
+        when (plan) {
+            is Footprint2D.Circle -> {
+                val centre = Vector3((plan.center.x * s).toFloat(), (-plan.center.y * s).toFloat(), 0f)
+                ghost.addChild(ModelEntity(MeshResource.createCylinder((h * s).toFloat(), (plan.radius * s).toFloat()), body).apply {
+                    transform.setPosition(Vector3(centre.x, centre.y, ((t + h / 2) * s).toFloat()))
+                    transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
+                })
+                ghost.addChild(ModelEntity(MeshResource.createCylinder((GHOST_LINE_MM * s).toFloat(), ((plan.radius + GHOST_LINE_MM) * s).toFloat()), Look.unlit(Look.CLASH, alpha = GHOST_DISC_ALPHA)).apply {
+                    transform.setPosition(Vector3(centre.x, centre.y, (z * s).toFloat()))
+                    transform.setEulerAngles(EulerAngles(pitch = 90f, yaw = 0f, roll = 0f))
+                })
+            }
+            else -> {
+                ghost.addChild(ModelEntity(MeshResource.createBox(Vector3((extent.width * s).toFloat(), (extent.height * s).toFloat(), (h * s).toFloat())), body).apply {
+                    transform.setPosition(Vector3((extent.center.x * s).toFloat(), (-extent.center.y * s).toFloat(), ((t + h / 2) * s).toFloat()))
+                })
+                val w = GHOST_LINE_MM
+                val bars = listOf(
+                    Rect(extent.minX - w, extent.minY - w, extent.maxX + w, extent.minY),
+                    Rect(extent.minX - w, extent.maxY, extent.maxX + w, extent.maxY + w),
+                    Rect(extent.minX - w, extent.minY, extent.minX, extent.maxY),
+                    Rect(extent.maxX, extent.minY, extent.maxX + w, extent.maxY),
+                )
+                for (r in bars) {
+                    ghost.addChild(ModelEntity(MeshResource.createBox(Vector3((r.width * s).toFloat(), (r.height * s).toFloat(), (w * s).toFloat())), line).apply {
+                        transform.setPosition(Vector3((r.center.x * s).toFloat(), (-r.center.y * s).toFloat(), (z * s).toFloat()))
+                    })
+                }
+            }
+        }
+        ghost.transform.setPosition(local(startPose.x, startPose.y, 0.0))
+        ghost.transform.setEulerAngles(EulerAngles(pitch = 0f, yaw = 0f, roll = startPose.rotation.toFloat()))
+        ghost.enabled = false
+        parts.addChild(ghost)
     }
 
     fun buildLid(enclosure: Enclosure) {
@@ -335,6 +378,7 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
     val cachedMeshes get() = designMeshes.size
 
     fun placePart(p: Pose) {
+        ghost.enabled = p != startPose
         part.transform.setPosition(local(p.x, p.y, 0.0))
         part.transform.setEulerAngles(EulerAngles(pitch = 0f, yaw = 0f, roll = p.rotation.toFloat()))
     }
@@ -463,6 +507,11 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
         const val Z_HOLES = 0.1
         const val Z_THERMAL = 0.14
         const val SLEEVE_MM = 0.6
+        const val Z_GHOST = 0.12
+        const val GHOST_LINE_MM = 0.18
+        const val GHOST_BODY_ALPHA = 0.16f
+        const val GHOST_LINE_ALPHA = 0.9f
+        const val GHOST_DISC_ALPHA = 0.45f
         const val UNKNOWN_HEIGHT_MM = 3.0
         const val MIN_GRAB_MM = 6.0
         const val GRAB_MARGIN_MM = 2.0
@@ -477,7 +526,5 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
         const val LID_LAYER = 0x80u
 
         fun scaleFor(outline: Rect) = TARGET_SPAN_M / maxOf(outline.width, outline.height)
-
-        fun signedMm(v: Double) = (if (v < 0) "−" else "+") + "%.2f mm".format(java.util.Locale.US, abs(v))
     }
 }

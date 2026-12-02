@@ -135,6 +135,8 @@ node -e '
         frames: num("frames"),
         thermalUpdateP95Ms: num("thermalP95Ms"),
         thermalEdits: num("thermalEdits"),
+        longFrames: num("longFrames"),
+        maxFrameMs: num("maxFrameMs"),
     };
     r.bars = {
         inputToTransformP95: { limitMs: 16.7, pass: r.moveEvents >= 100 && r.inputToTransformP95Ms <= 16.7 },
