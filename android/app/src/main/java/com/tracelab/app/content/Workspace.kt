@@ -91,7 +91,7 @@ private object Layout {
     val CALIPER = Placement(Vector3(0f, -0.2f, 0.16f), 0f, SCALE)
     const val TAG_W_M = 0.09f
     const val TAG_ASPECT = 4.6f
-    val TAG_OFFSET = Vector3(-0.085f, 0.02f, 0.08f)
+    val TAG_OFFSET = Vector3(-0.11f, 0.03f, 0.08f)
     const val LEADER_W_M = 0.0026f
 }
 
