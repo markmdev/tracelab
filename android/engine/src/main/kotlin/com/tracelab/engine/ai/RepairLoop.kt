@@ -21,7 +21,7 @@ data class ModelReply(
 
 interface ModelTransport {
     val label: String
-    fun send(system: String, messages: List<ChatMessage>, maxTokens: Int): ModelReply
+    fun send(system: String, messages: List<ChatMessage>, maxTokens: Int, timeoutMillis: Long): ModelReply
 }
 
 class ProviderRefused(message: String) : Exception(message)
@@ -64,6 +64,7 @@ data class Attempt(
     val schemaError: String?,
     val verdict: RepairVerdict?,
     val feedback: String,
+    val late: Boolean = false,
 )
 
 data class TrialOutcome(
@@ -80,8 +81,10 @@ data class TrialOutcome(
     val calls get() = attempts.size
     val costUsd get() = attempts.sumOf { it.reply.costUsd }
     val rejectThenAccept: Boolean
-        get() = accepted != null && attempts.size >= 2 && attempts.dropLast(1).any { it.verdict?.pass != true } &&
-            attempts.dropLast(1).none { it.proposal?.pose == accepted.proposal?.pose }
+        get() = accepted != null && attempts.dropLast(1).any { a ->
+            val v = a.verdict
+            v != null && v.inBounds && !v.pass && a.proposal?.pose != accepted.proposal?.pose
+        }
 }
 
 class RepairLoop(
@@ -89,9 +92,10 @@ class RepairLoop(
     private val transport: ModelTransport,
     private val maxCalls: Int = MAX_CALLS,
     private val deadlineMillis: Long = DEADLINE_MS,
+    private val clock: () -> Long = System::nanoTime,
 ) {
     fun run(trialId: String, goal: String): TrialOutcome {
-        val started = System.nanoTime()
+        val started = clock()
         val system = RepairPrompt.system()
         val messages = ArrayList<ChatMessage>()
         messages += ChatMessage("user", RepairPrompt.context(verifier, goal))
@@ -99,15 +103,20 @@ class RepairLoop(
         var accepted: Attempt? = null
         var reason = "call budget spent"
         while (attempts.size < maxCalls) {
-            val elapsed = (System.nanoTime() - started) / 1_000_000
-            if (elapsed >= deadlineMillis) {
+            val remaining = deadlineMillis - (clock() - started) / 1_000_000
+            if (remaining <= 0) {
                 reason = "deadline"
                 break
             }
             val reply = try {
-                transport.send(system, messages, MAX_TOKENS)
+                transport.send(system, messages, MAX_TOKENS, remaining)
             } catch (e: ProviderRefused) {
                 reason = "provider refused: ${e.message}"
+                break
+            }
+            if ((clock() - started) / 1_000_000 >= deadlineMillis) {
+                attempts += Attempt(attempts.size + 1, reply, null, LATE, null, LATE, late = true)
+                reason = "deadline"
                 break
             }
             messages += ChatMessage("assistant", reply.text)
@@ -128,13 +137,14 @@ class RepairLoop(
             }
             messages += ChatMessage("user", RepairPrompt.retry(feedback, attempts.size, maxCalls))
         }
-        return TrialOutcome(trialId, verifier.variant.id, goal, attempts, accepted, (System.nanoTime() - started) / 1e6, reason, messages, system)
+        return TrialOutcome(trialId, verifier.variant.id, goal, attempts, accepted, (clock() - started) / 1e6, reason, messages, system)
     }
 
     companion object {
         const val MAX_CALLS = 3
         const val DEADLINE_MS = 20_000L
         const val MAX_TOKENS = 700
+        const val LATE = "reply arrived after the 20 s limit, so it was not checked"
     }
 }
 
