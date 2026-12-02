@@ -36,21 +36,27 @@ json_field() {
     node -e '
         let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
             const start = s.indexOf("{");
-            let v; try { v = JSON.parse(s.slice(start, s.lastIndexOf("}") + 1)); } catch (e) { process.exit(2); }
+            let v; try { v = JSON.parse(s.slice(start, s.lastIndexOf("}") + 1)); } catch (e) { process.stderr.write(`json_field: unparseable output: ${s.slice(0, 300)}\n`); process.exit(2); }
             for (const k of process.argv[1].split(".")) v = v == null ? undefined : v[k];
             process.stdout.write(v === undefined || v === null ? "" : String(v));
         });' "$1"
 }
 
 readback() {
-    { pico-cli interact query --package "$PKG" --semantic-id "$BENCH" --format json 2>>"$LOG" || true; } | node -e '
+    local raw status=0
+    raw="$(pico-cli interact query --package "$PKG" --semantic-id "$BENCH" --format json 2>>"$LOG")" || status=$?
+    if [ "$status" -ne 0 ]; then
+        printf 'readback: pico-cli query exited %s: %s\n' "$status" "$raw" >>"$LOG"
+        return 0
+    fi
+    printf '%s' "$raw" | node -e '
         let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
-            try {
-                const q = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
-                const node = (q.controls || []).concat(q.content || []).find(n => n.semanticId === process.argv[1]);
-                process.stdout.write(node && node.value ? node.value : "");
-            } catch (e) { process.stdout.write(""); }
-        });' "$BENCH"
+            let q;
+            try { q = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)); }
+            catch (e) { process.stderr.write(`readback: unparseable query output: ${e.message}: ${s.slice(0, 300)}\n`); process.exit(3); }
+            const node = (q.controls || []).concat(q.content || []).find(n => n.semanticId === process.argv[1]);
+            process.stdout.write(node && node.value ? node.value : "");
+        });' "$BENCH" 2>>"$LOG" || fail "query output could not be parsed (see $LOG)"
 }
 
 field() {
@@ -81,9 +87,10 @@ expect() {
 }
 
 act() {
-    local key="$1" out
-    out="$(pico-cli interact act --package "$PKG" --semantic-id "$BENCH" --action "$key" --format json 2>&1 || true)"
-    printf 'act %s %s\n' "$key" "$out" >>"$LOG"
+    local key="$1" out status=0
+    out="$(pico-cli interact act --package "$PKG" --semantic-id "$BENCH" --action "$key" --format json 2>&1)" || status=$?
+    printf 'act %s exit=%s %s\n' "$key" "$status" "$out" >>"$LOG"
+    [ "$status" -eq 0 ] || fail "action $key: pico-cli exited $status: $out"
     [ "$(printf '%s' "$out" | json_field performed)" == "true" ] || fail "action $key was not performed: $out"
 }
 
@@ -98,8 +105,10 @@ move_part_by() {
             process.stdout.write(a ? String(a.id) : "");
         });')"
     [ -n "$node" ] && [ -n "$action" ] || fail "part move action is not published: $query"
-    out="$(pico-cli interact perform --package "$PKG" --node "$node" --action-id "$action" --arguments "{\"translation\":[$dx_m,$dy_m,0]}" --format json 2>&1 || true)"
-    printf 'perform move [%s,%s,0] %s\n' "$dx_m" "$dy_m" "$out" >>"$LOG"
+    local status=0
+    out="$(pico-cli interact perform --package "$PKG" --node "$node" --action-id "$action" --arguments "{\"translation\":[$dx_m,$dy_m,0]}" --format json 2>&1)" || status=$?
+    printf 'perform move [%s,%s,0] exit=%s %s\n' "$dx_m" "$dy_m" "$status" "$out" >>"$LOG"
+    [ "$status" -eq 0 ] || fail "part move: pico-cli exited $status: $out"
     [ "$(printf '%s' "$out" | json_field performed)" == "true" ] || fail "part move was not performed: $out"
 }
 
@@ -159,21 +168,58 @@ expect "recorded AI run: rejected, retried with measured feedback, then accepted
 shot 04-ai-accepted
 
 act export_board
-expect "export writes the repaired board with the same bytes KiCad checked" busy=false "export=$TRIAL2_EXPORT"
+expect "export writes the repaired board with the same bytes KiCad checked and shows a receipt" busy=false "export=$TRIAL2_EXPORT" "exportFile=Android/data/$PKG/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb"
+device_sha="$(pico-cli shell "sha256sum /sdcard/Android/data/$PKG/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb" 2>>"$LOG" | awk '{print $1}' | tail -1)"
+[ "${device_sha:0:12}" == "$TRIAL2_EXPORT" ] || fail "exported file on the device hashes to '${device_sha}', not $TRIAL2_EXPORT"
+say "PASS: the exported file on the device hashes to $device_sha"
+shot 04b-export-receipt
+act lid_a
+expect "switching to Lid A re-checks the same pose under the other rib and drops the receipt" busy=false lid=A "part=$TRIAL2_POSE" export=
+act lid_b
+expect "back on Lid B the pose is re-verified before Export turns on" busy=false lid=B "part=$TRIAL2_POSE" verdict=pass exportReady=true export=
 
+threads="$(field "$(readback)" threads)"
+frame_t="$(printf '%s' "$threads" | sed -E 's/.*frame:([^,]*).*/\1/')"
+input_t="$(printf '%s' "$threads" | sed -E 's/.*input:([^,]*).*/\1/')"
+post_t="$(printf '%s' "$threads" | sed -E 's/.*post:([^,]*).*/\1/')"
+[ -n "$frame_t" ] && [ "$frame_t" == "$input_t" ] && [ "$frame_t" == "$post_t" ] || fail "ECS frame, input and completion threads differ: $threads"
+say "PASS: ECS frame callbacks, input commands and worker completions all run on '$frame_t'"
+
+act explode_49
+expect "at 49% the layers separate and the Checks card stays (no stackup leaders)" explode=0.49 stackup=hidden
+shot 05a-explode-49
+act explode_51
+expect "at 51% the stackup card takes over the right column" explode=0.51 stackup=shown
+shot 05b-explode-51
 act explode_layers
-expect "Z-explode separates all four copper layers and raises the stackup pills" explode=1.00
-shot 05-exploded-pills
+expect "at 100% all four copper layers separate inside the stage" explode=1.00 stackup=shown
+shot 05c-explode-100
+before="$(field "$(readback)" part)"
+move_part_by 0.004 0
+after_exploded="$(field "$(readback)" part)"
+expect "dragging C3 while exploded is re-verified" busy=false explode=1.00
+act reset_part
+expect "reset while exploded" busy=false "part=$START_POSE"
 act collapse_layers
-expect "layers collapse back" explode=0.00
+move_part_by 0.004 0
+after_collapsed="$(field "$(readback)" part)"
+[ "$after_exploded" == "$after_collapsed" ] || fail "the same semantic move lands at $after_exploded exploded but $after_collapsed collapsed (from $before)"
+say "PASS: the same move lands at $after_collapsed in both collapsed and exploded views"
+act reset_part
+act explode_layers
+act open_verification
+expect "Verification while exploded hides the stackup leaders" sheet=open stackup=hidden explode=1.00
+shot 05d-verification-exploded
+act close_verification
+act collapse_layers
+expect "layers collapse back" explode=0.00 stackup=hidden
 
 act load_low
-expect "thermal field re-solves at 0.5 A" thermal=on loadA=0.5
+expect "thermal field re-solves at 0.5 A and the peak matches that load" thermal=on thermalPending=false loadA=0.5 peakRiseC=36.7
 shot 06-thermal-0-5a
 act load_high
-expect "thermal field shows the example 1.5 A peak rise" thermal=on loadA=1.5 peakRiseC=60.4
+expect "thermal field shows the example 1.5 A peak rise" thermal=on thermalPending=false loadA=1.5 peakRiseC=60.4
 shot 07-thermal-1-5a
-
 act lid_a
 act reset_part
 expect "Lid A puts the same rib fault under C3" busy=false lid=A "part=$START_POSE" fit=Clash nominalMm=-1.20 worstMm=-1.86 verdict=fail
@@ -198,10 +244,40 @@ for board in 2 3; do
 done
 
 act explode_layers
-expect "Board 3 explodes into its two copper layers" explode=1.00
+expect "Board 3 explodes into its two copper layers" explode=1.00 stackup=shown
 shot 13-board-3-exploded
-act collapse_layers
 act board_1
-expect "switching back to Board 1 restores the hero clash" busy=false board=esp32-fc-rev2 lid=B fit=Clash
+expect "back on Board 1 while exploded, the stackup belongs to Board 1" busy=false board=esp32-fc-rev2 lid=B fit=Clash stackup=shown explode=1.00
+shot 14-board-1-back-exploded
+act collapse_layers
+
+mem() { pico-cli shell "dumpsys meminfo $PKG" 2>>"$LOG" | awk '/TOTAL PSS|TOTAL:/ { print $3; exit }'; }
+pico-cli shell "logcat -c" >>"$LOG" 2>&1 || true
+mem_before="$(mem)"
+scene_before="$(field "$(readback)" scene)"
+for round in 1 2 3 4 5; do
+    act replay_trial_2
+    expect "stress $round: Trial 2 accepted" busy=false board=esp32-fc-rev2 "ai=Recorded AI run/trial-2/3 calls/accepted"
+    act reset_part
+    act board_2
+    expect "stress $round: Board 2" busy=false board=pico-ice
+    act board_3
+    expect "stress $round: Board 3" busy=false board=ws2812-controller
+    act nearest_clear_pose
+    expect "stress $round: Board 3 repaired" busy=false verdict=pass
+    act explode_layers
+    act thermal_off
+    act thermal_on
+    act collapse_layers
+    act board_1
+    expect "stress $round: back on Board 1" busy=false board=esp32-fc-rev2 thermalPending=false
+done
+mem_after="$(mem)"
+scene_after="$(field "$(readback)" scene)"
+crashes="$(pico-cli shell "logcat -d -b crash,main" 2>>"$LOG" | grep -E "FATAL EXCEPTION|SIGSEGV|SIGABRT|Entity nullptr|native crash" || true)"
+[ -z "$crashes" ] || fail "native or fatal errors during the stress loop: $crashes"
+say "PASS: 5 repair/reset/board-switch/explode/heat rounds with no fatal or native errors"
+say "  memory PSS before ${mem_before:-?} kB, after ${mem_after:-?} kB; scene before [$scene_before] after [$scene_after]"
+printf '{"rounds": 5, "pssBeforeKb": "%s", "pssAfterKb": "%s", "sceneBefore": "%s", "sceneAfter": "%s"}\n' "$mem_before" "$mem_after" "$scene_before" "$scene_after" > "$OUT/stress.json"
 
 say "ALL CHECKS PASSED"
