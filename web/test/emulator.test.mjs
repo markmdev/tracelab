@@ -73,3 +73,18 @@ test("pointer drag renders its summary calmly for every status, and the takes wh
     }
   }
 });
+
+test("cold start, nearest clear and long frames on the page come straight from the bench files", () => {
+  const launch = benchJson("cold-launch.json");
+  const nearest = benchJson("nearest-clear.json");
+  const built = build(data);
+  assert.deepEqual(built.gateA.checksShownMs, launch.checksShownMs);
+  assert.deepEqual(built.gateA.nearestClear, nearest.boards);
+  assert.equal(built.gateA.maxFrameMs, metrics.maxFrameMs);
+  assert.equal(built.gateA.longFrames, metrics.longFrames);
+  const gate = section(renderPage(built), "s-gate");
+  const median = [...launch.checksShownMs].sort((a, b) => a - b)[Math.floor(launch.checksShownMs.length / 2)];
+  assert.ok(gate.includes(`${(median / 1000).toFixed(1)} s`), "checks-shown median");
+  for (const b of nearest.boards) assert.ok(gate.includes(`${b.maxFrameMs} ms`), `${b.board} longest frame`);
+  assert.ok(gate.includes(`${metrics.maxFrameMs} ms`), "longest frame in the interactive run");
+});

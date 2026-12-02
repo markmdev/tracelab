@@ -509,8 +509,11 @@ function gate(d) {
     [`${g.fpsMedian} FPS`, `median over ${int(g.frames)} frames`],
     [`${g.moveToPoseP95Ms} ms`, `accessibility move to new pose and fit, p95 of ${g.moves} moves`],
     [`${g.moveToEcsTickP95Ms} ms`, `accessibility move to next ECS tick (emulator p95), ${ecsVerdict(g)} the ${g.moveToEcsTickTargetMs} ms target`],
-    [`${g.loadChangeP95Ms} ms`, `heat map after a load change, p95 of ${g.loadChanges} changes`]
+    [`${g.loadChangeP95Ms} ms`, `heat map after a load change, p95 of ${g.loadChanges} changes`],
+    [`${g.maxFrameMs} ms`, `longest frame in the ${g.runSeconds} s run, ${g.longFrames} over 100 ms`]
   ];
+  const checks = median(g.checksShownMs);
+  const search = g.nearestClear.map((b) => `${esc(d.boards.find((x) => x.id === b.board)?.name ?? b.board)} ${b.maxFrameMs} ms`).join(", ");
   return `<section class="sec" id="s-gate" aria-labelledby="s-gate-h">
     ${sech("06 · IN THE HEADSET", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. The timings come from accessibility moves, not hand or pointer drags. These are emulator numbers, not headset numbers.", "s-gate")}
     <div class="gate">
@@ -518,15 +521,15 @@ function gate(d) {
       <div><h3>Cold launch, offline</h3><div class="n num">${(best / 1000).toFixed(1)}<small>s best</small></div>
         <table class="t launch"><thead><tr><th scope="col">Run</th><th scope="col">vs ${int(g.coldBudgetMs)} ms</th><th scope="col" class="r">ms</th></tr></thead>
         <tbody>${g.coldLaunchMs.map((m, i) => `<tr><td>${i + 1}</td><td><span class="lt"><i style="width:${((m / g.coldBudgetMs) * 100).toFixed(1)}%"></i></span></td><td class="r">${int(m)}</td></tr>`).join("")}</tbody></table>
-        <p>${under} of ${g.coldLaunchMs.length} under the ${(g.coldBudgetMs / 1000).toFixed(1)} s budget, after clearing app data.</p></div>
-      <div><h3>Interaction</h3><div class="mini">${mini.map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("")}</div><p>Panel updates are coalesced, so rendered-frame lag wasn’t measured.</p>${pointerDrag(g.pointerDrag)}</div>
+        <p>${under} of ${g.coldLaunchMs.length} under the ${(g.coldBudgetMs / 1000).toFixed(1)} s budget, after clearing app data. The board is movable from launch; all four checks finish at ${(checks / 1000).toFixed(1)} s (median).</p></div>
+      <div><h3>Interaction</h3><div class="mini">${mini.map(([a, b]) => `<div><b class="num">${a}</b><span>${b}</span></div>`).join("")}</div><p>Find nearest clear runs on a background thread. Longest frame during the search: ${search}. Panel updates are coalesced, so rendered-frame lag wasn’t measured.</p>${pointerDrag(g.pointerDrag)}</div>
     </div>
   </section>`;
 }
 
 function timingLimit(d) {
   const g = d.gateA;
-  return `Interaction numbers come from ${d.product.emulator} driven by accessibility moves, not a headset or hand drags. ${g.moveToEcsTickP95Ms} ms is a move to the next ECS tick at p95, ${ecsVerdict(g)} the ${g.moveToEcsTickTargetMs} ms target. Panel updates are coalesced, so rendered-frame timing wasn’t measured.`;
+  return `Interaction numbers come from ${d.product.emulator} driven by accessibility moves, not a headset or hand drags. ${g.moveToEcsTickP95Ms} ms is a move to the next ECS tick at p95, ${ecsVerdict(g)} the ${g.moveToEcsTickTargetMs} ms target. Panel updates are coalesced, so rendered-frame timing wasn’t measured. The longest frame in that run was ${g.maxFrameMs} ms, and the first visit to each board builds its 3D scene in one frame of up to about 1.8 s.`;
 }
 
 function limits(d) {

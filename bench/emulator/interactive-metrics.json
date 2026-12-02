@@ -1,13 +1,15 @@
 {
-  "runSeconds": 64,
-  "moveEvents": 161,
-  "inputToTransformP95Ms": 7.3,
+  "runSeconds": 63,
+  "moveEvents": 147,
+  "inputToTransformP95Ms": 8,
   "inputToNextFrameP95Ms": 17.2,
-  "inputSamples": 161,
+  "inputSamples": 147,
   "fpsMedian": 60,
-  "frames": 3730,
-  "thermalUpdateP95Ms": 116,
-  "thermalEdits": 54,
+  "frames": 3639,
+  "thermalUpdateP95Ms": 115,
+  "thermalEdits": 49,
+  "longFrames": 2,
+  "maxFrameMs": 236,
   "bars": {
     "inputToTransformP95": {
       "limitMs": 16.7,

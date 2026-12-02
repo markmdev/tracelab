@@ -1,0 +1,18 @@
+{
+  "boards": [
+    {
+      "board": "pico-ice",
+      "searchMs": 3331,
+      "posesScreened": 1050,
+      "maxFrameMs": 66,
+      "framesOver100Ms": 0
+    },
+    {
+      "board": "ws2812-controller",
+      "searchMs": 1217,
+      "posesScreened": 6222,
+      "maxFrameMs": 67,
+      "framesOver100Ms": 0
+    }
+  ]
+}

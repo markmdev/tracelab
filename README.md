@@ -10,7 +10,7 @@ Four deterministic Kotlin checks decide every pose: fit, copper, keep-outs and p
 |---|---|
 | ![Clash](docs/img/esp32-fc-rev2-clash.png) | ![Repaired](docs/img/esp32-fc-rev2-repaired.png) |
 
-- **Download the APK:** [tracelab-debug.apk, v1.0.1](https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk) · SHA-256 `APK_SHA256_PENDING`
+- **Download the APK:** [tracelab-debug.apk, v1.0.1](https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk) · SHA-256 `04c39f2c889f0bebadbc854096f2bdcc08b6ed4133fe9ee3a347a7e398afdf10`
 - **Results sheet:** https://tracelab.markmorgan-dev.workers.dev/
 - **Release:** [v1.0.1](https://github.com/markmdev/tracelab/releases/tag/v1.0.1)
 
@@ -20,7 +20,7 @@ You need a PICO OS 6 device or PICO Emulator 6.2.1 and [`pico-cli`](https://deve
 
 ```sh
 curl -LO https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk
-shasum -a 256 tracelab-debug.apk   # APK_SHA256_PENDING
+shasum -a 256 tracelab-debug.apk   # 04c39f2c889f0bebadbc854096f2bdcc08b6ed4133fe9ee3a347a7e398afdf10
 pico-cli app install tracelab-debug.apk --replace
 pico-cli app launch com.tracelab.app
 ```
@@ -65,7 +65,8 @@ Three bugs, their fixes, and what guards them now:
 - **Enclosures are TRACELAB benchmark lids.** The ribs, the simulated fence on pico-ice and the edge rib on the LED controller are our fixtures, planted against each layout. They are not defects in the upstream designs, and they say nothing about EMI performance. The LED controller's C3 can height (8 × 11.5 mm) is assumed.
 - **KiCad 8.0.9 checked 14 files:** 3 baselines, 7 repairs and 4 negative controls (repairs with the new copper deliberately left out). After zone refill the 7 repairs add **0 new findings and 0 new unconnected items** over their baselines, and KiCad catches all 4 controls. Baselines are not clean: ESP32 64 warnings / 0 errors, pico-ice 114 warnings / 12 errors, WS2812 38 warnings / 9 errors. Every report is in [`kicad-drc/`](kicad-drc/).
 - **The on-device copper check is a preflight.** It models pour splits on a 25 µm raster from the saved fills. KiCad refill and DRC are the final word, which is why every export says so.
-- **Device testing:** PICO Emulator 6.2.1 only. No physical headset and no real hand or pointer drags were used. The emulator latency number (17.2 ms p95, above the 16.7 ms target) is an accessibility move to the next ECS tick, not a rendered-frame measurement.
+- **Device testing:** PICO Emulator 6.2.1 only, no physical headset. Moves use the app's published accessibility move action: adb-injected taps and swipes don't reach the spatial scene on the headless emulator, so no pointer drag was recorded. The emulator latency number (17.2 ms p95, above the 16.7 ms target) is an accessibility move to the next ECS tick, not a rendered-frame measurement.
+- **Cold start:** the board is movable in about 2 s; all four checks finish about 6 s after launch and read Checking… until then.
 
 ## Build
 

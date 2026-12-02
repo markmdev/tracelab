@@ -457,7 +457,12 @@
         "loadChanges",
         "rayProbes",
         "moveToEcsTickTargetMs",
-        "pointerDrag"
+        "pointerDrag",
+        "checksShownMs",
+        "nearestClear",
+        "maxFrameMs",
+        "longFrames",
+        "runSeconds"
       ],
       "properties": {
         "coldLaunchMs": {
@@ -609,6 +614,59 @@
               "takes": {
                 "type": "array",
                 "maxItems": 0
+              }
+            }
+          }
+        },
+        "checksShownMs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "maxFrameMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "longFrames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "nearestClear": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "board",
+              "searchMs",
+              "posesScreened",
+              "maxFrameMs",
+              "framesOver100Ms"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "board": {
+                "type": "string"
+              },
+              "searchMs": {
+                "type": "integer"
+              },
+              "posesScreened": {
+                "type": "integer"
+              },
+              "maxFrameMs": {
+                "type": "number"
+              },
+              "framesOver100Ms": {
+                "type": "integer",
+                "minimum": 0
               }
             }
           }

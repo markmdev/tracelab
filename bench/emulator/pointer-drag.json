@@ -1,6 +1,6 @@
 {
-  "status": "pending",
-  "method": "",
-  "summary": "Pointer drag not yet measured on the emulator.",
+  "status": "not-possible-headless",
+  "method": "adb input swipe and tap on the emulator display",
+  "summary": "Pointer drag couldn't be recorded on the headless emulator: injected adb taps and swipes don't reach the spatial scene (they don't press panel buttons either), and we don't drive the desktop mouse. Moves here use the published accessibility move action. The drag gesture path ships in the APK and needs a headset or an emulator window to film.",
   "takes": []
 }

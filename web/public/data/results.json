@@ -788,14 +788,14 @@
   },
   "gateA": {
     "coldLaunchMs": [
-      2202,
-      2148,
-      2398
+      1919,
+      1963,
+      1965
     ],
     "coldBudgetMs": 3000,
     "fpsMedian": 60,
-    "frames": 3730,
-    "moves": 161,
+    "frames": 3639,
+    "moves": 147,
     "rayProbes": {
       "passed": 12,
       "total": 12,
@@ -803,17 +803,41 @@
       "toleranceMm": 0.02,
       "scope": "Flight Controller · Lid B probe set"
     },
-    "moveToPoseP95Ms": 7.3,
+    "moveToPoseP95Ms": 8,
     "moveToEcsTickP95Ms": 17.2,
-    "loadChangeP95Ms": 116,
-    "loadChanges": 54,
+    "loadChangeP95Ms": 115,
+    "loadChanges": 49,
     "moveToEcsTickTargetMs": 16.7,
     "pointerDrag": {
-      "status": "pending",
-      "method": "",
-      "summary": "Pointer drag not yet measured on the emulator.",
+      "status": "not-possible-headless",
+      "method": "adb input swipe and tap on the emulator display",
+      "summary": "Pointer drag couldn't be recorded on the headless emulator: injected adb taps and swipes don't reach the spatial scene (they don't press panel buttons either), and we don't drive the desktop mouse. Moves here use the published accessibility move action. The drag gesture path ships in the APK and needs a headset or an emulator window to film.",
       "takes": []
-    }
+    },
+    "checksShownMs": [
+      6181,
+      6066,
+      6168
+    ],
+    "longFrames": 2,
+    "maxFrameMs": 236,
+    "runSeconds": 63,
+    "nearestClear": [
+      {
+        "board": "pico-ice",
+        "searchMs": 3331,
+        "posesScreened": 1050,
+        "maxFrameMs": 66,
+        "framesOver100Ms": 0
+      },
+      {
+        "board": "ws2812-controller",
+        "searchMs": 1217,
+        "posesScreened": 6222,
+        "maxFrameMs": 67,
+        "framesOver100Ms": 0
+      }
+    ]
   },
   "tests": {
     "total": 101,
@@ -914,8 +938,8 @@
   "install": {
     "apkFile": "tracelab-debug.apk",
     "apkReleaseUrl": "https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk",
-    "apkSha256": "5863d99737653e7ef9a1fbe34efe8f3dbf910ce63d30c0204a01c4ce2e629e13",
-    "apkBytes": 35706201,
+    "apkSha256": "04c39f2c889f0bebadbc854096f2bdcc08b6ed4133fe9ee3a347a7e398afdf10",
+    "apkBytes": 35762077,
     "commands": [
       "pico-cli app install tracelab-debug.apk --replace",
       "pico-cli app launch com.tracelab.app"
