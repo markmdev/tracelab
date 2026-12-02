@@ -13,12 +13,14 @@ import com.tracelab.engine.mech.ToleranceStack
 import com.tracelab.engine.mech.LidVariant
 import com.tracelab.engine.route.RerouteResult
 import com.tracelab.engine.route.Rerouter
+import com.tracelab.engine.route.Violation
 import com.tracelab.engine.rules.AntennaKeepout
 import com.tracelab.engine.rules.AntennaReport
 import com.tracelab.engine.rules.PathMeasure
 import com.tracelab.engine.rules.RoutedPaths
+import com.tracelab.engine.scenario.BoardScenario
+import com.tracelab.engine.scenario.BoardSpec
 import com.tracelab.engine.rules.Silkscreen
-import com.tracelab.engine.scenario.HeroScenario
 import com.tracelab.engine.scenario.Pose
 import java.util.Locale
 
@@ -50,25 +52,48 @@ data class RepairVerdict(
     }.trim()
 }
 
-class RepairVerifier(val board: Board, val rules: DesignRules, val variant: LidVariant) {
-    val scenario = HeroScenario(board, rules, variant)
+class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRules, val variant: LidVariant) {
+    val scenario = BoardScenario(spec, board, rules, variant)
+    private val paths = spec.paths
     private val fit = FitVerifier(scenario.enclosure)
     private val rerouter = Rerouter(board, rules)
     private val baseCourtyards = board.footprints.associate { it.ref to it.courtyard() }
     private val basePaths = pathsFor(board.tracks, null)
     val baselineFit: FitResult = fit.check(scenario.bodies().first { it.ref == scenario.editable })
+    private val sameSide = board.footprints.filter { it.isBack == board.footprint(scenario.editable).isBack }.map { it.ref }.toSet()
+    private val designedCourtyard = baseCourtyards[scenario.editable]
+    private val designedOverlapArea: Map<String, Double> = baseCourtyards.filter { (r, c) -> r != scenario.editable && r in sameSide && c != null && designedCourtyard != null && c.overlaps(designedCourtyard) }
+        .mapValues { (_, c) -> overlapArea(c!!, designedCourtyard!!) }
+    val designedOverlaps: Set<String> get() = designedOverlapArea.keys
+    private val designedOutside = designedCourtyard?.points?.any { !board.outline.contains(it) } ?: false
+
+    private fun newOverlaps(moved: Polygon) = baseCourtyards.filter { (r, c) ->
+        r != scenario.editable && r in sameSide && c != null && c.overlaps(moved) && overlapArea(c, moved) > (designedOverlapArea[r] ?: -1.0) + 1e-6
+    }.keys.toList()
+
+    private fun overlapArea(a: Polygon, b: Polygon): Double {
+        val r = a.bounds
+        val t = b.bounds
+        val w = minOf(r.maxX, t.maxX) - maxOf(r.minX, t.minX)
+        val h = minOf(r.maxY, t.maxY) - maxOf(r.minY, t.minY)
+        return if (w > 0 && h > 0) w * h else 0.0
+    }
+
+    private fun leavesOutline(moved: Polygon) = !designedOutside && moved.points.any { !board.outline.contains(it) }
 
     fun baselinePaths() = basePaths
 
-    fun placementBlocked(pose: Pose): Boolean {
+    fun placementBlocked(pose: Pose): Boolean = blockReason(pose) != null
+
+    fun blockReason(pose: Pose): String? {
         val ref = scenario.editable
         val body = scenario.bodies(ref to pose).first { it.ref == ref }
-        val status = fit.check(body).status
-        if (status != FitStatus.CLEAR && status != FitStatus.UNCOVERED) return true
-        val moved = board.footprint(ref).courtyard(Vec2(pose.x, pose.y), pose.rotation) ?: return false
-        val outline = board.outline
-        return moved.points.any { !outline.contains(it) } || baseCourtyards.any { (r, c) -> r != ref && c != null && c.overlaps(moved) } ||
-            Silkscreen.conflicts(board, ref, Vec2(pose.x, pose.y), pose.rotation).isNotEmpty()
+        val fitResult = fit.check(body)
+        if (fitResult.status != FitStatus.CLEAR && fitResult.status != FitStatus.UNCOVERED) return "fit ${fitResult.status.name} vs ${fitResult.governing?.id}"
+        val moved = board.footprint(ref).courtyard(Vec2(pose.x, pose.y), pose.rotation) ?: return null
+        if (leavesOutline(moved)) return "courtyard leaves outline"
+        newOverlaps(moved).firstOrNull()?.let { return "courtyard overlaps $it" }
+        return Silkscreen.conflicts(board, ref, Vec2(pose.x, pose.y), pose.rotation).firstOrNull()?.let { "silk $it" }
     }
 
     fun evaluate(pose: Pose): RepairVerdict {
@@ -95,52 +120,63 @@ class RepairVerifier(val board: Board, val rules: DesignRules, val variant: LidV
         val copperCheck = CheckResult(
             CheckId.COPPER,
             reroute.ok,
-            "${reroute.reroutedPads} pads rerouted, ${reroute.newTracks.size} new segments, ${reroute.danglingEnds} dangling ends, ${reroute.violations.size} clearance violations",
+            "${reroute.reroutedPads} pads rerouted, ${reroute.newTracks.size} new segments, ${reroute.danglingEnds} dangling ends, ${reroute.violations.count { it.rule != Violation.POUR_SPLIT }} clearance violations" +
+                (if (reroute.violations.any { it.rule == Violation.POUR_SPLIT }) ", ${reroute.violations.count { it.rule == Violation.POUR_SPLIT }} pour split" else "") +
+                (if (reroute.zonePads.isEmpty()) "" else ", ${reroute.zonePads.size} pads rejoin their pour on refill"),
             reroute.failures + reroute.violations.map { it.describe() } +
                 listOfNotNull(if (!reroute.partitionsPreserved && reroute.failures.isEmpty()) "pad connectivity on touched nets changed" else null),
         )
 
         val fp = board.footprint(ref)
         val movedCourtyard = fp.courtyard(Vec2(pose.x, pose.y), pose.rotation)
-        val courtyardHits = baseCourtyards.filter { (r, c) -> r != ref && c != null && movedCourtyard != null && c.overlaps(movedCourtyard) }.keys.toList()
-        val outline = board.outline
-        val outside = movedCourtyard?.points?.any { !outline.contains(it) } ?: false
+        val courtyardHits = movedCourtyard?.let { newOverlaps(it) }.orEmpty()
+        val outside = movedCourtyard?.let { leavesOutline(it) } ?: false
         val editedTracks = editedTracks(reroute)
         val model = CopperModel.of(board, editedTracks, mapOf(fp to (Vec2(pose.x, pose.y) to pose.rotation)), includeFills = false)
-        val antenna = AntennaKeepout.check(board, model, baseCourtyards + (ref to movedCourtyard), scenario.enclosure.lid)
+        val keepout = scenario.rfKeepout
+        val antenna = if (keepout == null) null else AntennaKeepout.check(board, model, baseCourtyards + (ref to movedCourtyard), scenario.enclosure.lid, spec.rf!!.ref, keepout)
         val silk = Silkscreen.conflicts(board, ref, Vec2(pose.x, pose.y), pose.rotation)
-        val rulesPass = courtyardHits.isEmpty() && !outside && antenna.clear && silk.isEmpty()
+        val rulesPass = courtyardHits.isEmpty() && !outside && (antenna?.clear ?: true) && silk.isEmpty()
+        val antennaText = when {
+            antenna == null -> "no RF module on this board"
+            antenna.clear -> "antenna keep-out clear"
+            else -> "antenna keep-out intruded"
+        }
         val rulesCheck = CheckResult(
             CheckId.RULES,
             rulesPass,
-            "${courtyardHits.size} courtyard overlaps, ${silk.size} silkscreen-over-pad conflicts, antenna keep-out ${if (antenna.clear) "clear" else "intruded"}",
+            "${courtyardHits.size} ${if (designedOverlaps.isEmpty()) "" else "new "}courtyard overlaps, ${silk.size} silkscreen-over-pad conflicts, $antennaText",
             courtyardHits.map { "courtyard overlaps $it" } +
                 listOfNotNull(if (outside) "courtyard leaves the board outline" else null) +
-                antenna.copperIntrusions.map { "copper in ${antenna.module} antenna keep-out: $it" } +
-                antenna.courtyardIntrusions.map { "part in antenna keep-out: $it" } +
-                antenna.lidMetalOverKeepout.map { "lid metal over antenna keep-out: $it" } + silk,
+                antenna?.copperIntrusions.orEmpty().map { "copper in ${antenna!!.module} antenna keep-out: $it" } +
+                antenna?.courtyardIntrusions.orEmpty().map { "part in antenna keep-out: $it" } +
+                antenna?.lidMetalOverKeepout.orEmpty().map { "lid metal over antenna keep-out: $it" } + silk,
         )
 
         val paths = pathsFor(editedTracks, ref to (Vec2(pose.x, pose.y) to pose.rotation))
         val loopIssues = ArrayList<String>()
-        for (spec in RoutedPaths.HOT_LOOP) {
+        for (spec in this.paths.protected) {
             val before = basePaths.first { it.spec == spec }.lengthMm
             val after = paths.first { it.spec == spec }.lengthMm
             if (before == null || after == null || kotlin.math.abs(before - after) > 0.01) loopIssues += "${spec.id} changed: ${fmt(before)} → ${fmt(after)} mm"
         }
-        val hotNets = RoutedPaths.HOT_LOOP.map { board.netCode(it.net) }.toSet()
-        if (reroute.touchedNets.any { it in hotNets }) loopIssues += "candidate touches a hot-loop net"
-        val outBefore = basePaths.first { it.spec == RoutedPaths.OUTPUT }.lengthMm
-        val outAfter = paths.first { it.spec == RoutedPaths.OUTPUT }.lengthMm
-        if (outBefore == null || outAfter == null) loopIssues += "${RoutedPaths.OUTPUT.id} has no routed path"
-        else if (outAfter > outBefore + HeroScenario.OUTPUT_PATH_ALLOWANCE_MM) {
-            loopIssues += "${RoutedPaths.OUTPUT.id} %.2f mm exceeds baseline %.2f + %.1f mm".us(outAfter, outBefore, HeroScenario.OUTPUT_PATH_ALLOWANCE_MM)
+        val protectedNets = this.paths.protected.map { board.netCode(it.net) }.toSet()
+        if (reroute.touchedNets.any { it in protectedNets }) loopIssues += "candidate touches a protected net"
+        val output = this.paths.output
+        val allowance = this.paths.allowanceMm
+        val outBefore = basePaths.first { it.spec == output }.lengthMm
+        val outAfter = paths.first { it.spec == output }.lengthMm
+        if (outBefore == null || outAfter == null) loopIssues += "${output.id} has no routed path"
+        else if (outAfter > outBefore + allowance) {
+            loopIssues += "${output.id} %.2f mm exceeds baseline %.2f + %.1f mm".us(outAfter, outBefore, allowance)
         }
+        val protectedIds = this.paths.protected.map { it.id }.toSet()
         val loopCheck = CheckResult(
             CheckId.LOOP,
             loopIssues.isEmpty() && reroute.failures.isEmpty(),
-            "L1→C3 routed %s mm (baseline %s, allowance +%.1f); MP1584 hot-loop paths unchanged: %s".us(
-                fmt(outAfter), fmt(outBefore), HeroScenario.OUTPUT_PATH_ALLOWANCE_MM, if (loopIssues.none { it.startsWith("HL") }) "yes" else "no",
+            "%s routed %s mm (baseline %s, allowance +%.1f); %s unchanged: %s".us(
+                "${output.from.substringBefore('.')}→${output.to.substringBefore('.')}",
+                fmt(outAfter), fmt(outBefore), allowance, this.paths.protectedLabel, if (loopIssues.none { it.substringBefore(' ') in protectedIds }) "yes" else "no",
             ),
             loopIssues,
         )
@@ -154,7 +190,7 @@ class RepairVerifier(val board: Board, val rules: DesignRules, val variant: LidV
 
     private fun pathsFor(tracks: List<Track>, override: Pair<String, Pair<Vec2, Double>>?): List<PathMeasure> {
         val pads = RoutedPaths.padIndex(board, override)
-        return (RoutedPaths.HOT_LOOP + RoutedPaths.OUTPUT + RoutedPaths.RETURN).map { RoutedPaths.measure(board, tracks, pads, it) }
+        return spec.paths.all.map { RoutedPaths.measure(board, tracks, pads, it) }
     }
 
     fun courtyard(ref: String): Polygon? = baseCourtyards[ref]

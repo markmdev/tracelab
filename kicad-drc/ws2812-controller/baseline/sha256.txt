@@ -1,0 +1,2 @@
+31d6cbbaee22e63e6eb2d76a59b484ae7100193ba779c24e3d5b0503fa294366  out/ws2812-controller/baseline/as-exported/WS2812Controller.kicad_pcb
+595afb246b19f5edf6bf760ba94934c1cabdeb008b77e617908ea9492e636ed3  out/ws2812-controller/baseline/refilled/WS2812Controller.kicad_pcb

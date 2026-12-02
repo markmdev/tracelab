@@ -5,12 +5,18 @@ usage() { echo "usage: verify.sh <baseline-project-dir> <out-dir> <candidate-pro
 [ $# -ge 3 ] || usage
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE="$1"; OUT="$2"; shift 2
-STEM=flight_controller_rev2
+stem_of() {
+    local pcbs=("$1"/*.kicad_pcb)
+    [ ${#pcbs[@]} -eq 1 ] && [ -f "${pcbs[0]}" ] || { echo "expected exactly one .kicad_pcb in $1" >&2; exit 2; }
+    basename "${pcbs[0]}" .kicad_pcb
+}
 mkdir -p "$OUT"
 kicad-cli version > "$OUT/kicad-version.txt"
 
 check() {
     local name="$1" dir="$2" work="$OUT/$1"
+    local STEM
+    STEM="$(stem_of "$dir")"
     rm -rf "$work"; mkdir -p "$work/as-exported" "$work/refilled"
     cp "$dir/$STEM.kicad_pcb" "$dir/$STEM.kicad_pro" "$dir/$STEM.kicad_sch" "$work/as-exported/"
     cp "$dir/$STEM.kicad_pro" "$dir/$STEM.kicad_sch" "$work/refilled/"

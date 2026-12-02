@@ -15,7 +15,12 @@ import kotlin.math.min
 import kotlin.math.sign
 
 data class Violation(val rule: String, val subject: String, val other: String, val required: Double, val actual: Double, val at: Vec2) {
-    fun describe() = String.format(java.util.Locale.US, "%s: %s vs %s needs %.3f mm, has %.3f mm", rule, subject, other, required, actual)
+    fun describe() = if (rule == POUR_SPLIT) String.format(java.util.Locale.US, "%s: %s cuts the %s from %.0f into %.0f islands", rule, other, subject, required, actual)
+    else String.format(java.util.Locale.US, "%s: %s vs %s needs %.3f mm, has %.3f mm", rule, subject, other, required, actual)
+
+    companion object {
+        const val POUR_SPLIT = "pour_split"
+    }
 }
 
 class Obstacles(val board: Board, val rules: DesignRules, items: List<CopperItem>) {

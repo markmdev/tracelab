@@ -71,7 +71,7 @@ class BoardThermalModel(
     fun power(load: LoadCase): Array<FloatArray> {
         val p = Array(problem.layers) { FloatArray(problem.cellCount) }
         for (loss in load.losses) {
-            val cells = sourceCells[loss.ref] ?: continue
+            val cells = sourceCells[loss.ref] ?: error("no thermal source cells for ${loss.ref}")
             val each = (loss.watts / cells.size).toFloat()
             for (c in cells) p[0][c] += each
         }
@@ -85,7 +85,7 @@ class BoardThermalModel(
         const val PLATING_MM = 0.025
         private const val SAMPLES = 3
 
-        fun build(board: Board, model: CopperModel = CopperModel.of(board), poses: Map<String, Pair<Vec2, Double>> = emptyMap(), load: LoadCase = LoadCase.DEFAULT): BoardThermalModel {
+        fun build(board: Board, model: CopperModel = CopperModel.of(board), poses: Map<String, Pair<Vec2, Double>> = emptyMap(), load: LoadCase = LoadCase.DEFAULT, sourceRefs: List<String> = load.losses.map { it.ref }): BoardThermalModel {
             val frame = board.outlineBounds
             val nx = GRID
             val ny = GRID
@@ -102,9 +102,43 @@ class BoardThermalModel(
                     (if (pose == null) pad.center() else pad.center(pose.first, pose.second)) to pad
                 }
             }
-            val fillRows = layers.map { name ->
+            val sw = nx * SAMPLES
+            val sh = ny * SAMPLES
+            fun sampleX(si: Int) = frame.minX + (si + 0.5) * cw / SAMPLES
+            fun sampleY(sj: Int) = frame.minY + (sj + 0.5) * ch / SAMPLES
+            fun range(lo: Double, hi: Double, origin: Double, step: Double, n: Int) =
+                kotlin.math.ceil((lo - origin) / step - 0.5).toInt().coerceAtLeast(0)..floor((hi - origin) / step - 0.5).toInt().coerceAtMost(n - 1)
+            val inOutline = BooleanArray(sw * sh)
+            for (sj in 0 until sh) for (si in 0 until sw) inOutline[si + sj * sw] = outline.contains(Vec2(sampleX(si), sampleY(sj)))
+            val inHole = BooleanArray(sw * sh)
+            for ((c, pad) in holes) {
+                val r = pad.drill!! / 2
+                for (sj in range(c.y - r, c.y + r, frame.minY, ch / SAMPLES, sh)) for (si in range(c.x - r, c.x + r, frame.minX, cw / SAMPLES, sw)) {
+                    if (Vec2(sampleX(si), sampleY(sj)).dist(c) <= r) inHole[si + sj * sw] = true
+                }
+            }
+            val covered = layers.map { BooleanArray(sw * sh) }
+            for ((l, name) in layers.withIndex()) {
+                val cov = covered[l]
                 val polys = model.items.filterIsInstance<CopperItem.FillItem>().filter { it.layer == name }.map { it.polygon }
-                Array(ny * SAMPLES) { row -> polys.map { crossings(it, frame.minY + (row + 0.5) / SAMPLES * ch) } }
+                for (sj in 0 until sh) {
+                    val y = sampleY(sj)
+                    for (poly in polys) {
+                        val xs = crossings(poly, y)
+                        for (si in 0 until sw) if (!cov[si + sj * sw] && insideSpans(xs, sampleX(si))) cov[si + sj * sw] = true
+                    }
+                }
+            }
+            for (item in model.items) {
+                if (item is CopperItem.FillItem) continue
+                val b = item.shape.bounds
+                val ls = layers.indices.filter { layers[it] in item.layers }
+                if (ls.isEmpty()) continue
+                for (sj in range(b.minY, b.maxY, frame.minY, ch / SAMPLES, sh)) for (si in range(b.minX, b.maxX, frame.minX, cw / SAMPLES, sw)) {
+                    val k = si + sj * sw
+                    if (ls.all { covered[it][k] }) continue
+                    if (ShapeDistance.pointTo(Vec2(sampleX(si), sampleY(sj)), item.shape) <= 0.0) ls.forEach { covered[it][k] = true }
+                }
             }
             for (j in 0 until ny) for (i in 0 until nx) {
                 val idx = i + j * nx
@@ -112,19 +146,14 @@ class BoardThermalModel(
                 var holeCount = 0
                 val counts = IntArray(layers.size)
                 for (sj in 0 until SAMPLES) for (si in 0 until SAMPLES) {
-                    val p = Vec2(frame.minX + (i + (si + 0.5) / SAMPLES) * cw, frame.minY + (j + (sj + 0.5) / SAMPLES) * ch)
-                    if (!outline.contains(p)) continue
+                    val k = (i * SAMPLES + si) + (j * SAMPLES + sj) * sw
+                    if (!inOutline[k]) continue
                     inCount++
-                    if (holes.any { (c, pad) -> p.dist(c) <= pad.drill!! / 2 }) {
+                    if (inHole[k]) {
                         holeCount++
                         continue
                     }
-                    val near = model.near(Rect(p.x, p.y, p.x, p.y)).filter { it !is CopperItem.FillItem }
-                    val row = j * SAMPLES + sj
-                    for ((l, name) in layers.withIndex()) {
-                        val inFill = fillRows[l][row].any { xs -> insideSpans(xs, p.x) }
-                        if (inFill || near.any { it.layers.contains(name) && ShapeDistance.pointTo(p, it.shape) <= 0.0 }) counts[l]++
-                    }
+                    for (l in layers.indices) if (covered[l][k]) counts[l]++
                 }
                 val total = SAMPLES * SAMPLES
                 inside[idx] = inCount * 2 > total && holeCount * 2 <= inCount
@@ -149,9 +178,9 @@ class BoardThermalModel(
                 ring.forEach { barrel[it] += share }
             }
             val sources = HashMap<String, IntArray>()
-            for (loss in LoadCase.DEFAULT.losses + load.losses) {
-                if (loss.ref in sources) continue
-                val fp = board.footprints.firstOrNull { it.ref == loss.ref } ?: continue
+            for (ref in sourceRefs + load.losses.map { it.ref }) {
+                if (ref in sources) continue
+                val fp = board.footprints.firstOrNull { it.ref == ref } ?: continue
                 val pose = poses[fp.ref] ?: (fp.at to fp.rotation)
                 val body = fp.bodyOutlineLocal() ?: Rect.of(fp.pads.map { it.local })
                 val cells = ArrayList<Int>()
@@ -162,7 +191,7 @@ class BoardThermalModel(
                     if (body.contains(KicadTransform.toLocal(pose.first, pose.second, center))) cells += idx
                 }
                 if (cells.isEmpty()) cellOf(pose.first)?.let { cells += it }
-                sources[loss.ref] = cells.toIntArray()
+                sources[ref] = cells.toIntArray()
             }
             val stack = board.stackup
             val cuThickness = stack.filter { it.type == "copper" }.map { it.thicknessMm / 1000.0 }.toDoubleArray()

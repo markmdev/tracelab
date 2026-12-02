@@ -1,0 +1,77 @@
+{
+  "kicad_version": "8.0.9",
+  "baseline": {
+    "violations": 64,
+    "unconnected": 0,
+    "by_type": {
+      "lib_footprint_issues": 64
+    }
+  },
+  "candidate": {
+    "violations": 67,
+    "unconnected": 2,
+    "by_type": {
+      "lib_footprint_issues": 64,
+      "track_dangling": 3
+    }
+  },
+  "new_findings": [
+    {
+      "type": "track_dangling",
+      "severity": "warning",
+      "items": [
+        [
+          "Track [+5V] on F.Cu, length 0.9670 mm",
+          199.692,
+          84.37
+        ]
+      ],
+      "count": 2
+    },
+    {
+      "type": "track_dangling",
+      "severity": "warning",
+      "items": [
+        [
+          "Track [+5V] on F.Cu, length 4.9180 mm",
+          195.34,
+          95.405
+        ]
+      ],
+      "count": 1
+    }
+  ],
+  "resolved_findings": [],
+  "new_unconnected": [
+    {
+      "items": [
+        [
+          "Pad 1 [+5V] of C19 on F.Cu",
+          201.175,
+          83.7
+        ],
+        [
+          "Pad 1 [+5V] of C3 on F.Cu",
+          205.562,
+          86.8
+        ]
+      ],
+      "count": 1
+    },
+    {
+      "items": [
+        [
+          "Track [+5V] on F.Cu, length 4.9180 mm",
+          195.34,
+          95.405
+        ],
+        [
+          "Pad 1 [+5V] of C3 on F.Cu",
+          205.562,
+          86.8
+        ]
+      ],
+      "count": 1
+    }
+  ]
+}

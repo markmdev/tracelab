@@ -24,13 +24,12 @@ data class AntennaReport(
 }
 
 object AntennaKeepout {
-    fun check(board: Board, model: CopperModel, courtyards: Map<String, Polygon?>, lid: List<Solid>, moduleRef: String = "U1"): AntennaReport {
+    fun check(board: Board, model: CopperModel, courtyards: Map<String, Polygon?>, lid: List<Solid>, moduleRef: String, poly: Polygon): AntennaReport {
         val module = board.footprint(moduleRef)
-        val zone = module.zones.first { it.keepout != null }
-        val poly = zone.outline
+        val zone = module.zones.firstOrNull { it.keepout != null }
         val area = CopperShape.Area(poly)
         val copper = model.near(poly.bounds).filter { item ->
-            item.layers.any { zone.onLayer(it, board) } &&
+            item.layers.any { l -> zone?.onLayer(l, board) ?: true } &&
                 !(item is CopperItem.PadItem && item.pad.footprint === module) &&
                 ShapeDistance.between(item.shape, area) <= 0.0
         }.map { it.label }.distinct()
@@ -59,14 +58,6 @@ data class PathSpec(val id: String, val label: String, val from: String, val to:
 data class PathMeasure(val spec: PathSpec, val lengthMm: Double?)
 
 object RoutedPaths {
-    val HOT_LOOP = listOf(
-        PathSpec("HL-VIN", "Input cap C16 to MP1584 VIN", "C16.1", "U6.7", "/VIN"),
-        PathSpec("HL-SW", "MP1584 SW to diode D5", "U6.1", "D5.2", "Net-(D5-A)"),
-        PathSpec("HL-SW-L", "MP1584 SW to inductor L1", "U6.1", "L1.2", "Net-(D5-A)"),
-    )
-    val OUTPUT = PathSpec("OUT-5V", "Inductor L1 to bulk cap C3", "L1.1", "C3.1", "+5V")
-    val RETURN = PathSpec("RET-GND", "Input cap C16 return to D5 (track-only)", "C16.2", "D5.1", "GND")
-
     fun measure(board: Board, tracks: List<Track>, pads: Map<String, Pair<Pad, CopperShape>>, spec: PathSpec): PathMeasure {
         val net = board.netCode(spec.net)
         val a = pads[spec.from] ?: return PathMeasure(spec, null)

@@ -1,0 +1,2 @@
+7891e1ff35d20e39b1208c87e5ed826e4206151d171d1622b47aa28e904397ea  out/esp32-fc-rev2/negative-control-lid-b/as-exported/flight_controller_rev2.kicad_pcb
+41d2e3cd56e84ceebf29daa112f5e2ef152eecdb97b3bd8edbb507dbbde32e83  out/esp32-fc-rev2/negative-control-lid-b/refilled/flight_controller_rev2.kicad_pcb

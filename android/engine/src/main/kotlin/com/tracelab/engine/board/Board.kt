@@ -168,6 +168,14 @@ class Zone(
 
 class StackLayer(val name: String, val type: String, val thicknessMm: Double)
 
+// WHY: boards saved without a (stackup) block use KiCad's built-in default: 35 µm copper, the rest split evenly between dielectrics.
+private fun defaultStackup(copper: List<String>, thickness: Double): List<StackLayer> {
+    val dielectric = (thickness - copper.size * Board.DEFAULT_COPPER_MM) / (copper.size - 1)
+    return copper.flatMapIndexed { i, name ->
+        listOfNotNull(StackLayer(name, "copper", Board.DEFAULT_COPPER_MM), if (i < copper.size - 1) StackLayer("dielectric ${i + 1}", "core", dielectric) else null)
+    }
+}
+
 class Board(val doc: SDocument) {
     val root: SList = doc.root
     val version: String = root.value("version") ?: error("missing version")
@@ -191,6 +199,7 @@ class Board(val doc: SDocument) {
         root.list("setup")?.list("stackup")?.lists("layer")?.forEach { l ->
             stackup += StackLayer(l.string(1)!!, l.value("type") ?: "", l.doubleValue("thickness") ?: 0.0)
         }
+        if (stackup.isEmpty()) stackup += defaultStackup(copperLayers, thickness)
         for (child in root.children) {
             if (child !is SList) continue
             when (child.head) {
@@ -330,6 +339,7 @@ class Board(val doc: SDocument) {
     private fun strokeWidth(n: SList) = n.list("stroke")?.doubleValue("width") ?: n.doubleValue("width") ?: 0.0
 
     companion object {
+        const val DEFAULT_COPPER_MM = 0.035
         fun parse(text: String) = Board(SDocument.parse(text))
 
         fun xy(n: SList) = Vec2(n.double(1)!!, n.double(2)!!)

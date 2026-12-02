@@ -24,14 +24,14 @@ object BoardPatcher {
         return patch.apply()
     }
 
-    fun moveOnly(board: Board, ref: String, pose: Pose): PatchedBoard {
-        val patch = TextPatch(board.doc)
-        val fp = board.footprint(ref)
-        moveFootprint(patch, fp, pose)
-        return PatchedBoard(patch.apply(), PatchSummary(ref, Pose(fp.at.x, fp.at.y, fp.rotation), pose, 0, 0, emptyList(), emptyList()))
+    fun apply(board: Board, result: RerouteResult, ref: String): PatchedBoard = patch(board, result, ref, result.newTracks)
+
+    fun dropRoute(board: Board, result: RerouteResult, ref: String, padId: String): PatchedBoard {
+        require(result.routes.any { it.padId == padId }) { "no rerouted copper for $padId" }
+        return patch(board, result, ref, result.newTracks.filter { it.forPad != padId })
     }
 
-    fun apply(board: Board, result: RerouteResult, ref: String): PatchedBoard {
+    private fun patch(board: Board, result: RerouteResult, ref: String, tracks: List<NewTrack>): PatchedBoard {
         require(result.ok) { "refusing to export a candidate that failed rerouting" }
         val patch = TextPatch(board.doc)
         val fp = board.footprint(ref)
@@ -41,7 +41,7 @@ object BoardPatcher {
         val lastSegment = board.tracks.last { it !in removed }
         val added = ArrayList<String>()
         val text = StringBuilder()
-        for (t in result.newTracks) {
+        for (t in tracks) {
             val uuid = UUID.nameUUIDFromBytes("tracelab:${t.layer}:${t.net}:${fmt(t.start.x)},${fmt(t.start.y)}:${fmt(t.end.x)},${fmt(t.end.y)}".toByteArray()).toString()
             added += uuid
             text.append("\t(segment\n")
@@ -56,7 +56,7 @@ object BoardPatcher {
         patch.insertAfterLine(lastSegment.node, text.toString(), "add rerouted copper")
         return PatchedBoard(
             patch.apply(),
-            PatchSummary(ref, Pose(fp.at.x, fp.at.y, fp.rotation), result.pose, removed.size, result.newTracks.size, removed.map { it.uuid }, added),
+            PatchSummary(ref, Pose(fp.at.x, fp.at.y, fp.rotation), result.pose, removed.size, tracks.size, removed.map { it.uuid }, added),
         )
     }
 

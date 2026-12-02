@@ -1,0 +1,42 @@
+{
+  "kicad_version": "8.0.9",
+  "baseline": {
+    "violations": 126,
+    "unconnected": 0,
+    "by_type": {
+      "silk_over_copper": 13,
+      "starved_thermal": 10,
+      "lib_footprint_issues": 101,
+      "footprint_type_mismatch": 2
+    }
+  },
+  "candidate": {
+    "violations": 126,
+    "unconnected": 1,
+    "by_type": {
+      "silk_over_copper": 13,
+      "starved_thermal": 10,
+      "lib_footprint_issues": 101,
+      "footprint_type_mismatch": 2
+    }
+  },
+  "new_findings": [],
+  "resolved_findings": [],
+  "new_unconnected": [
+    {
+      "items": [
+        [
+          "Track [/ICE_DONE] on B.Cu, length 0.8262 mm",
+          72.096,
+          101.862
+        ],
+        [
+          "Pad 1 [/ICE_DONE] of R25 on F.Cu",
+          75.29,
+          101.7
+        ]
+      ],
+      "count": 1
+    }
+  ]
+}

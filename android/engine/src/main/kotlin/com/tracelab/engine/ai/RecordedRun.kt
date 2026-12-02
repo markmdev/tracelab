@@ -2,7 +2,7 @@ package com.tracelab.engine.ai
 
 import com.tracelab.engine.json.Json
 
-data class RecordedTrial(val trialId: String, val variantId: String, val goal: String, val replies: List<ModelReply>)
+data class RecordedTrial(val trialId: String, val variantId: String, val goal: String, val replies: List<ModelReply>, val totalMillis: Double, val proposalToExportMillis: Double?)
 
 object RecordedRun {
     fun toJson(outcome: TrialOutcome, exportSha: String?, exportPath: String?): Map<String, Any?> = linkedMapOf(
@@ -58,6 +58,8 @@ object RecordedRun {
                         stopReason = a["stopReason"] as String,
                     )
                 },
+                (t["totalMillis"] as Number).toDouble(),
+                (t["proposalToExportMillis"] as Number?)?.toDouble(),
             )
         }
     }

@@ -1,0 +1,50 @@
+{
+  "kicad_version": "8.0.9",
+  "baseline": {
+    "violations": 47,
+    "unconnected": 0,
+    "by_type": {
+      "silk_over_copper": 4,
+      "solder_mask_bridge": 6,
+      "starved_thermal": 2,
+      "text_height": 8,
+      "lib_footprint_issues": 22,
+      "holes_co_located": 1,
+      "footprint_type_mismatch": 1,
+      "silk_edge_clearance": 3
+    }
+  },
+  "candidate": {
+    "violations": 47,
+    "unconnected": 1,
+    "by_type": {
+      "silk_over_copper": 4,
+      "solder_mask_bridge": 6,
+      "starved_thermal": 2,
+      "text_height": 8,
+      "lib_footprint_issues": 22,
+      "holes_co_located": 1,
+      "footprint_type_mismatch": 1,
+      "silk_edge_clearance": 3
+    }
+  },
+  "new_findings": [],
+  "resolved_findings": [],
+  "new_unconnected": [
+    {
+      "items": [
+        [
+          "PTH pad 1 [+5V] of C3",
+          122.5,
+          78.1
+        ],
+        [
+          "Track [+5V] on B.Cu, length 2.8363 mm",
+          122.53,
+          83.56
+        ]
+      ],
+      "count": 1
+    }
+  ]
+}

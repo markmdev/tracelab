@@ -158,7 +158,7 @@ Coordinates are KiCad board millimetres: x grows right, y grows DOWN. Stay insid
         val pads = fp.pads.filter { it.net != 0 }.map { p ->
             linkedMapOf("pad" to p.id, "net" to v.board.netName(p.net), "offsetFromOrigin" to listOf(r(p.local.x), r(p.local.y)), "size" to listOf(r(p.size.x), r(p.size.y)))
         }
-        val paths = v.baselinePaths().first { it.spec.id == "OUT-5V" }
+        val paths = v.baselinePaths().first { it.spec == v.spec.paths.output }
         val body = s.bodies().first { it.ref == fp.ref }
         val xyTol = com.tracelab.engine.mech.ToleranceStack().xyStack(body.planTolerance)
         val silkText = v.board.footprints.filter { it.ref != fp.ref && it.at.dist(fp.at) < 14.0 }.flatMap { n ->
@@ -167,11 +167,11 @@ Coordinates are KiCad board millimetres: x grows right, y grows DOWN. Stay insid
             }
         }
         val ctx = linkedMapOf(
-            "board" to "ESP32 Flight Controller Rev 2 (MIT, KiCad 8), outline ${r(v.board.outlineBounds.minX)}..${r(v.board.outlineBounds.maxX)} x ${r(v.board.outlineBounds.minY)}..${r(v.board.outlineBounds.maxY)} mm",
+            "board" to "${v.spec.title} (${v.spec.provenance.licence}, KiCad 8), outline ${r(v.board.outlineBounds.minX)}..${r(v.board.outlineBounds.maxX)} x ${r(v.board.outlineBounds.minY)}..${r(v.board.outlineBounds.maxY)} mm",
             "movable" to linkedMapOf(
                 "ref" to fp.ref,
                 "value" to fp.value,
-                "package" to "aluminium electrolytic, body Ø6.3 mm, height 5.8 mm (+0.30 mm assumed tolerance)",
+                "package" to v.spec.editable.packageNote,
                 "currentPose" to linkedMapOf("x" to start.x, "y" to start.y, "rotation" to start.rotation),
                 "currentCourtyard" to v.courtyard(fp.ref)?.bounds?.let { listOf(r(it.minX), r(it.minY), r(it.maxX), r(it.maxY)) },
                 "pads" to pads,
@@ -181,17 +181,17 @@ Coordinates are KiCad board millimetres: x grows right, y grows DOWN. Stay insid
             "lid" to linkedMapOf(
                 "variant" to s.variant.label,
                 "rib" to linkedMapOf("xRange" to listOf(r(ribBox.minX), r(ribBox.maxX)), "yRange" to listOf(r(ribBox.minY), r(ribBox.maxY)), "bottomAboveBoardTopMm" to s.variant.ribBottomAboveBoard),
-                "ceilingAboveBoardTopMm" to 12.5,
+                "ceilingAboveBoardTopMm" to v.spec.enclosure.internalHeight,
                 "currentNominalMarginMm" to v.baselineFit.nominalMargin?.let { r(it) },
             ),
             "neighbourCourtyards" to neighbours,
             "neighbourSilkscreenText" to silkText,
-            "outputInductorL1Pad" to v.board.footprint("L1").pads.first { v.board.netName(it.net) == "+5V" }.center().let { listOf(r(it.x), r(it.y)) },
+            "outputAnchorPad" to linkedMapOf("pad" to v.spec.paths.output.from, "at" to v.board.footprints.flatMap { it.pads }.first { it.id == v.spec.paths.output.from }.center().let { listOf(r(it.x), r(it.y)) }),
             "rules" to listOf(
                 "FIT: worst-case closure margin ≥ +0.30 mm after the tolerance stack; the body is under the rib unless its plan stays MORE than ${r(xyTol)} mm from the rib in XY (XY tolerance stack)",
-                "COPPER: Kotlin must reconnect every C3 pad to its fixed same-net anchors with 45° copper at original widths (+5V 0.6 mm, GND 0.2 mm), ≥${r(v.rules.defaultClearance)} mm copper clearance and ≥${r(v.rules.copperEdgeClearance)} mm pad-to-board-edge clearance; any unreachable pad rejects the candidate",
-                "RULES: courtyard inside the board outline, no courtyard overlap, no neighbour silkscreen over C3 pads, nothing in the ESP32 antenna keep-out",
-                "LOOP: MP1584 hot-loop copper untouched; routed L1→C3 +5V path ≤ ${r(paths.lengthMm!!)} + ${com.tracelab.engine.scenario.HeroScenario.OUTPUT_PATH_ALLOWANCE_MM} mm",
+                "COPPER: Kotlin must reconnect every ${fp.ref} pad to its fixed same-net anchors with 45° copper at original widths, ≥${r(v.rules.defaultClearance)} mm copper clearance and ≥${r(v.rules.copperEdgeClearance)} mm pad-to-board-edge clearance; any unreachable pad rejects the candidate",
+                "RULES: courtyard inside the board outline, no courtyard overlap, no neighbour silkscreen over ${fp.ref} pads" + (v.spec.rf?.let { ", nothing in the ${it.ref} antenna keep-out" } ?: ""),
+                "LOOP: ${v.spec.paths.protectedLabel} untouched; routed ${v.spec.paths.output.label} path ≤ ${r(paths.lengthMm!!)} + ${v.spec.paths.allowanceMm} mm",
             ),
             "goal" to goal,
         )

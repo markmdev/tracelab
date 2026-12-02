@@ -3,9 +3,13 @@ package com.tracelab.engine
 import com.tracelab.engine.board.Board
 import com.tracelab.engine.board.DesignRules
 import com.tracelab.engine.json.Json
+import com.tracelab.engine.scenario.Boards
 import java.io.File
 
 object Fixtures {
+    val spec = Boards.FLIGHT_CONTROLLER
+    val lidA = spec.lid("A")
+    val lidB = spec.lid("B")
     val boardsDir = File(System.getProperty("tracelab.boards") ?: error("tracelab.boards system property is not set"))
     val upstreamDir = File(boardsDir, "esp32-fc-rev2/upstream")
     val upstreamPcb = File(upstreamDir, "flight_controller_rev2.kicad_pcb")

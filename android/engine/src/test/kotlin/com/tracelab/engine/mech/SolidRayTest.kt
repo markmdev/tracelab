@@ -2,14 +2,14 @@ package com.tracelab.engine.mech
 
 import com.tracelab.engine.Fixtures
 import com.tracelab.engine.geom.Rect
-import com.tracelab.engine.scenario.HeroScenario
+import com.tracelab.engine.scenario.BoardScenario
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.random.Random
 
 class SolidRayTest {
-    private val scenario = HeroScenario(Fixtures.upstream, Fixtures.rules, Enclosure.LID_A)
+    private val scenario = BoardScenario(Fixtures.spec, Fixtures.upstream, Fixtures.rules, Fixtures.lidA)
     private val enc = scenario.enclosure
     private val top = enc.boardTop
 
@@ -31,7 +31,7 @@ class SolidRayTest {
     @Test
     fun probeRaysMatchEnclosureGeometry() {
         val c3 = scenario.footprint.at
-        val ribY = Enclosure.LID_A.ribCenterY
+        val ribY = Fixtures.lidA.ribCenterY
         val antenna = enc.rfWindow!!
         val xt30 = enc.lidOpenings.single()
         val hole = Fixtures.upstream.footprints.filter { it.lib.startsWith("MountingHole") }.minBy { it.ref }.at
@@ -39,9 +39,9 @@ class SolidRayTest {
             Triple("south half of C3 up to rib A", up(c3.x, c3.y + 2.0), 4.6),
             Triple("rib centreline up", up(205.0, ribY), 4.6),
             Triple("rib north edge up", up(205.0, ribY - 0.999), 4.6),
-            Triple("just north of rib up to plate", up(205.0, ribY - 1.001), Enclosure.INTERNAL_HEIGHT),
-            Triple("left of rib start up to plate", up(200.9, ribY), Enclosure.INTERNAL_HEIGHT),
-            Triple("board middle up to plate", up(170.0, 75.0), Enclosure.INTERNAL_HEIGHT),
+            Triple("just north of rib up to plate", up(205.0, ribY - 1.001), Fixtures.spec.enclosure.internalHeight),
+            Triple("left of rib start up to plate", up(200.9, ribY), Fixtures.spec.enclosure.internalHeight),
+            Triple("board middle up to plate", up(170.0, 75.0), Fixtures.spec.enclosure.internalHeight),
             Triple("mounting boss starts at board top", up(hole.x, hole.y), 0.0),
         )
         for ((label, hit, z) in probes) assertEquals(label, z, hit!!.second, 1e-9)

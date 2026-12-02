@@ -1,0 +1,2 @@
+e74528c9fd78af44d0f3732dbfb6820a46ad161529cc6234cd779f00ff731aae  out/ws2812-controller/repaired-lid-a/as-exported/WS2812Controller.kicad_pcb
+4233cb3e0ef4685bd7babd2a60edae0d26b5fcf04aeeed4c0b6f5ade65dffc39  out/ws2812-controller/repaired-lid-a/refilled/WS2812Controller.kicad_pcb

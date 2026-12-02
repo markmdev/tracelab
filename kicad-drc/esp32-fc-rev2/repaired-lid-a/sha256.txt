@@ -1,0 +1,2 @@
+e09a18d9746679af36b6dc781824a9da1812b4e5fa7f6b0b34f4d18863a2d9a3  out/esp32-fc-rev2/repaired-lid-a/as-exported/flight_controller_rev2.kicad_pcb
+81b43285ecfe2f6b5bfe737f1b0ee87a29f5a6d033241962d043f3d9a686a437  out/esp32-fc-rev2/repaired-lid-a/refilled/flight_controller_rev2.kicad_pcb

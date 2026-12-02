@@ -2,12 +2,10 @@ package com.tracelab.engine.repair
 
 import com.tracelab.engine.Fixtures
 import com.tracelab.engine.board.Board
-import com.tracelab.engine.mech.Enclosure
 import com.tracelab.engine.mech.FitStatus
 import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.pipeline.ExportAudit
 import com.tracelab.engine.route.BoardPatcher
-import com.tracelab.engine.scenario.HeroScenario
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +13,7 @@ import org.junit.Test
 
 class HeroRepairTest {
     private val board = Fixtures.cosmetic
-    private val verifiers = HeroScenario.VARIANTS.associate { it.id to RepairVerifier(board, Fixtures.rules, it) }
+    private val verifiers = Fixtures.spec.lids.associate { it.id to RepairVerifier(Fixtures.spec, board, Fixtures.rules, it) }
 
     @Test
     fun plantedClashIsTheOnlyClashOnTheBoard() {
@@ -39,7 +37,7 @@ class HeroRepairTest {
 
     @Test
     fun nearestClearPoseReroutesTwoPadsAndExportsCleanBoard() {
-        for (variant in HeroScenario.VARIANTS) {
+        for (variant in Fixtures.spec.lids) {
             val v = verifiers.getValue(variant.id)
             val verdict = NearestClearPose.search(v).verdict!!
             assertTrue(verdict.feedback(), verdict.pass)
@@ -49,7 +47,7 @@ class HeroRepairTest {
             assertTrue(reroute.violations.isEmpty())
             val patched = BoardPatcher.apply(board, reroute, "C3")
             val after = Board.parse(patched.text)
-            val again = RepairVerifier(after, Fixtures.rules, variant).baselineFit
+            val again = RepairVerifier(Fixtures.spec, after, Fixtures.rules, variant).baselineFit
             assertTrue(again.worstCaseMargin == null || again.worstCaseMargin!! >= FitVerifier.REQUIRED_MARGIN)
             val audit = ExportAudit.touchedNets(board, after, setOf("+5V", "GND"))
             assertTrue(audit.partitionsPreserved)
@@ -57,16 +55,6 @@ class HeroRepairTest {
             assertTrue(audit.isolatedPads.isEmpty())
             assertTrue(ExportAudit.untouchedLinesIdentical(Fixtures.cosmeticText, patched.text, patched.summary.removedUuids, "C3"))
         }
-    }
-
-    @Test
-    fun footprintOnlyMoveOnLidBIsolatesTheOutputPad() {
-        val v = verifiers.getValue(Enclosure.LID_B.id)
-        val pose = NearestClearPose.search(v).verdict!!.pose
-        val moved = Board.parse(BoardPatcher.moveOnly(board, "C3", pose).text)
-        val audit = ExportAudit.touchedNets(board, moved, setOf("+5V", "GND"))
-        assertFalse(audit.partitionsPreserved)
-        assertTrue(audit.isolatedPads.toString(), "C3.1" in audit.isolatedPads)
     }
 
     @Test

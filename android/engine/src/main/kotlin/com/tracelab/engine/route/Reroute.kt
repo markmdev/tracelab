@@ -6,6 +6,8 @@ import com.tracelab.engine.board.CopperItem
 import com.tracelab.engine.board.CopperModel
 import com.tracelab.engine.board.DesignRules
 import com.tracelab.engine.board.Footprint
+import com.tracelab.engine.board.CopperShape
+import com.tracelab.engine.board.ShapeDistance
 import com.tracelab.engine.board.Track
 import com.tracelab.engine.geom.Vec2
 import com.tracelab.engine.scenario.Pose
@@ -33,24 +35,23 @@ data class RerouteResult(
     val failures: List<String>,
     val violations: List<Violation>,
     val reroutedPads: Int,
+    val zonePads: List<String>,
+    val connectedPads: Int,
     val danglingEnds: Int,
     val partitionsPreserved: Boolean,
     val touchedNets: Set<Int>,
     val millis: Double,
 ) {
-    val ok get() = failures.isEmpty() && violations.isEmpty() && danglingEnds == 0 && partitionsPreserved && reroutedPads >= MIN_REROUTED_PADS
+    val ok get() = failures.isEmpty() && violations.isEmpty() && danglingEnds == 0 && partitionsPreserved && reroutedPads >= 1 && reroutedPads + zonePads.size == connectedPads
     val removedTracks: List<Track> get() = (routes.flatMap { it.removed } + removedOnly).distinct()
     val newTracks: List<NewTrack>
         get() = routes.flatMap { r -> r.path.segments.map { (a, b) -> NewTrack(a, b, r.width, r.layer, r.removed.first().net, r.padId) } }
-
-    companion object {
-        const val MIN_REROUTED_PADS = 2
-    }
 }
 
 class Rerouter(private val board: Board, private val rules: DesignRules) {
     private val baseModel = CopperModel.of(board)
     private val noFillBaseline = CopperModel.of(board, includeFills = false)
+    private val pourCuts = PourCuts(board, rules)
 
     fun branchesOf(fp: Footprint): Map<String, List<Branch>> = fp.pads.filter { it.net != 0 }.associate { pad ->
         pad.id to BranchFinder.branches(board, baseModel, pad)
@@ -63,12 +64,16 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
         val failures = ArrayList<String>()
         val touchedNets = fp.pads.filter { it.net != 0 }.map { it.net }.toSet()
         val allChains = branches.values.flatten().flatMap { it.tracks }.toSet()
+        val movedPads = fp.pads.associateWith { it.copperShape(Vec2(pose.x, pose.y), pose.rotation) }
+        val zonePads = ArrayList<String>()
         for (pad in fp.pads.filter { it.net != 0 }) {
             val bs = branches.getValue(pad.id)
-            if (bs.isEmpty()) failures += "${pad.id} (${board.netName(pad.net)}) reaches its net only through a zone; zone-only escapes are locked"
+            if (bs.isEmpty()) {
+                if (zoneReconnects(pad, movedPads.getValue(pad))) zonePads += pad.id
+                else failures += "${pad.id} (${board.netName(pad.net)}) reaches its net only through a zone that does not cover the new pad position"
+            }
             bs.filter { it.locked }.forEach { failures += "${pad.id} branch ${it.anchorKind}; locked" }
         }
-        val movedPads = fp.pads.associateWith { it.copperShape(Vec2(pose.x, pose.y), pose.rotation) }
         val routes = ArrayList<BranchRoute>()
         if (failures.isEmpty()) {
             val ordered = branches.values.flatten().filter { it.mode == BranchMode.ROUTE }.sortedByDescending { b -> b.vertices.last().dist(b.pad.center(Vec2(pose.x, pose.y), pose.rotation)) }
@@ -93,11 +98,24 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
             preserved = touchedNets.all { after.partitions[it] == before.partitions[it] }
         }
         val rerouted = routes.map { it.padId }.distinct().size
-        return RerouteResult(pose, routes, removeOnly, failures, violations, rerouted, dangling, preserved, touchedNets, (System.nanoTime() - started) / 1e6)
+        val connected = fp.pads.filter { it.net != 0 }.map { it.id }.distinct().size
+        return RerouteResult(pose, routes, removeOnly, failures, violations, rerouted, zonePads.distinct(), connected, dangling, preserved, touchedNets, (System.nanoTime() - started) / 1e6)
+    }
+
+    private fun zoneReconnects(pad: com.tracelab.engine.board.Pad, moved: com.tracelab.engine.board.CopperShape): Boolean {
+        val layers = pad.copperLayers(board)
+        val now = pad.copperShape()
+        val box = moved.bounds
+        val corners = listOf(Vec2(box.minX, box.minY), Vec2(box.maxX, box.minY), Vec2(box.maxX, box.maxY), Vec2(box.minX, box.maxY))
+        return board.zones.any { z ->
+            z.keepout == null && z.net == pad.net && layers.any { l ->
+                z.onLayer(l, board) && z.fills[l].orEmpty().any { f -> ShapeDistance.between(now, CopperShape.Area(f)) <= 1e-6 } && corners.all { z.outline.contains(it) }
+            }
+        }
     }
 
     private fun syntheticTrack(a: Vec2, b: Vec2, r: BranchRoute) =
-        Track(a, b, r.width, r.layer, r.removed.first().net, "new", board.root)
+        Track(a, b, r.width, r.layer, r.removed.first().net, PourCuts.NEW_TRACK, board.root)
 
     private fun routeBranch(
         b: Branch,
@@ -164,6 +182,13 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
                 }
             }
         }
-        return out
+        if (out.isNotEmpty()) return out
+        val edited = CopperModel.of(
+            board,
+            board.tracks.filter { it !in removed } + routes.flatMap { r -> r.path.segments.map { (a, c) -> syntheticTrack(a, c, r) } },
+            mapOf(fp to (Vec2(pose.x, pose.y) to pose.rotation)),
+            includeFills = false,
+        )
+        return pourCuts.splits(edited, newItems)
     }
 }

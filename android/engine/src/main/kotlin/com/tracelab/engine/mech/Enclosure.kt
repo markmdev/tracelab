@@ -27,7 +27,9 @@ data class ToleranceStack(
     )
 }
 
-data class LidVariant(val id: String, val label: String, val ribCenterY: Double, val ribWidth: Double, val ribBottomAboveBoard: Double, val ribStartX: Double)
+data class LidVariant(val id: String, val label: String, val ribCenterY: Double, val ribWidth: Double, val ribBottomAboveBoard: Double, val ribStartX: Double, val ribEndX: Double? = null)
+
+data class EnclosureSize(val internalHeight: Double, val partingAboveBoard: Double, val bossRadius: Double)
 
 class Enclosure(
     val outline: Rect,
@@ -36,25 +38,26 @@ class Enclosure(
     val variant: LidVariant,
     val rfWindow: Rect?,
     val lidOpenings: List<Rect>,
+    val size: EnclosureSize,
 ) {
     val boardTop get() = boardThickness
-    val ceiling get() = boardThickness + INTERNAL_HEIGHT
-    val partingZ get() = boardThickness + PARTING_ABOVE_BOARD
+    val ceiling get() = boardThickness + size.internalHeight
+    val partingZ get() = boardThickness + size.partingAboveBoard
     val inner get() = outline.inflate(WALL_GAP)
     val outer get() = inner.inflate(WALL)
 
     val plannedRib: Solid
-        get() = Solid(
-            "rib ${variant.id}",
-            Footprint2D.Box(
-                Vec2((variant.ribStartX + inner.maxX) / 2, variant.ribCenterY),
-                Vec2((inner.maxX - variant.ribStartX) / 2, variant.ribWidth / 2),
-            ),
-            boardTop + variant.ribBottomAboveBoard,
-            ceiling,
-            LID_MACHINING,
-            SolidKind.LID_RIB,
-        )
+        get() {
+            val end = variant.ribEndX ?: inner.maxX
+            return Solid(
+                "rib ${variant.id}",
+                Footprint2D.Box(Vec2((variant.ribStartX + end) / 2, variant.ribCenterY), Vec2((end - variant.ribStartX) / 2, variant.ribWidth / 2)),
+                boardTop + variant.ribBottomAboveBoard,
+                ceiling,
+                LID_MACHINING,
+                SolidKind.LID_RIB,
+            )
+        }
 
     val lid: List<Solid> by lazy {
         val out = ArrayList<Solid>()
@@ -62,7 +65,7 @@ class Enclosure(
         out += walls("lid wall", partingZ, ceiling, SolidKind.LID_WALL)
         out += plannedRib
         mountingHoles.forEachIndexed { i, h ->
-            out += Solid("lid boss H${i + 1}", Footprint2D.Circle(h, BOSS_RADIUS), boardTop, ceiling, LID_MACHINING, SolidKind.LID_BOSS)
+            out += Solid("lid boss H${i + 1}", Footprint2D.Circle(h, size.bossRadius), boardTop, ceiling, LID_MACHINING, SolidKind.LID_BOSS)
         }
         out
     }
@@ -72,7 +75,7 @@ class Enclosure(
         out += box("base floor", outer, -STANDOFF - FLOOR, -STANDOFF, SolidKind.BASE_FLOOR)
         out += walls("base wall", -STANDOFF, partingZ, SolidKind.BASE_WALL)
         mountingHoles.forEachIndexed { i, h ->
-            out += Solid("standoff H${i + 1}", Footprint2D.Circle(h, BOSS_RADIUS), -STANDOFF, 0.0, STANDOFF_TOL, SolidKind.BASE_STANDOFF)
+            out += Solid("standoff H${i + 1}", Footprint2D.Circle(h, size.bossRadius), -STANDOFF, 0.0, STANDOFF_TOL, SolidKind.BASE_STANDOFF)
         }
         out
     }
@@ -85,13 +88,24 @@ class Enclosure(
     private fun walls(prefix: String, z0: Double, z1: Double, kind: SolidKind): List<Solid> {
         val i = inner
         val o = outer
-        val north = Rect(o.minX, o.minY, o.maxX, i.minY)
-        val northParts = rfWindow?.let { w -> subtract(north, Rect(w.minX, o.minY, w.maxX, i.minY)) } ?: listOf(north)
-        return northParts.mapIndexed { k, r -> box("$prefix north $k", r, z0, z1, kind) } + listOf(
-            box("$prefix south", Rect(o.minX, i.maxY, o.maxX, o.maxY), z0, z1, kind),
-            box("$prefix west", Rect(o.minX, i.minY, i.minX, i.maxY), z0, z1, kind),
-            box("$prefix east", Rect(i.maxX, i.minY, o.maxX, i.maxY), z0, z1, kind),
+        val sides = listOf(
+            "north" to Rect(o.minX, o.minY, o.maxX, i.minY),
+            "south" to Rect(o.minX, i.maxY, o.maxX, o.maxY),
+            "west" to Rect(o.minX, i.minY, i.minX, i.maxY),
+            "east" to Rect(i.maxX, i.minY, o.maxX, i.maxY),
         )
+        val cut = rfWindow?.let { w ->
+            Rect(
+                if (w.minX <= i.minX + EPS) o.minX else w.minX,
+                if (w.minY <= i.minY + EPS) o.minY else w.minY,
+                if (w.maxX >= i.maxX - EPS) o.maxX else w.maxX,
+                if (w.maxY >= i.maxY - EPS) o.maxY else w.maxY,
+            )
+        }
+        return sides.flatMap { (name, r) ->
+            val parts = cut?.let { subtract(r, it) } ?: listOf(r)
+            if (parts.size == 1 && parts[0] == r) listOf(box("$prefix $name", r, z0, z1, kind)) else parts.mapIndexed { k, p -> box("$prefix $name $k", p, z0, z1, kind) }
+        }
     }
 
     private fun plateTiles(): List<Rect> {
@@ -113,19 +127,15 @@ class Enclosure(
     }
 
     companion object {
-        const val INTERNAL_HEIGHT = 12.5
-        const val PARTING_ABOVE_BOARD = 6.0
         const val PLATE = 2.0
         const val WALL = 2.0
         const val WALL_GAP = 0.5
         const val STANDOFF = 5.0
         const val FLOOR = 2.0
-        const val BOSS_RADIUS = 3.0
         const val TOOL_RADIUS = 1.0
         const val LID_MACHINING = 0.05
         const val STANDOFF_TOL = 0.05
+        private const val EPS = 1e-6
 
-        val LID_A = LidVariant("A", "Lid A · rib at y 93.0", ribCenterY = 93.0, ribWidth = 2.0, ribBottomAboveBoard = 4.6, ribStartX = 201.0)
-        val LID_B = LidVariant("B", "Lid B · wide rib at y 92.0", ribCenterY = 92.0, ribWidth = 3.0, ribBottomAboveBoard = 4.4, ribStartX = 202.5)
     }
 }

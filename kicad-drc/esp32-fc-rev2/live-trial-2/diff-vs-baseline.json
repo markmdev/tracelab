@@ -1,0 +1,20 @@
+{
+  "kicad_version": "8.0.9",
+  "baseline": {
+    "violations": 64,
+    "unconnected": 0,
+    "by_type": {
+      "lib_footprint_issues": 64
+    }
+  },
+  "candidate": {
+    "violations": 64,
+    "unconnected": 0,
+    "by_type": {
+      "lib_footprint_issues": 64
+    }
+  },
+  "new_findings": [],
+  "resolved_findings": [],
+  "new_unconnected": []
+}

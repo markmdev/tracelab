@@ -1,0 +1,2 @@
+b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875  out/esp32-fc-rev2/live-trial-2/as-exported/flight_controller_rev2.kicad_pcb
+5a73d82f3d5e3c7030ea15521c0f1c1db7ec0a20fbc189bb2bd33f0c7fc02b62  out/esp32-fc-rev2/live-trial-2/refilled/flight_controller_rev2.kicad_pcb

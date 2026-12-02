@@ -1,0 +1,2 @@
+9af12ee6414f5977c2d069940b3835637ff9bd32e5a373c64a65832d393a3d09  out/pico-ice/repaired-lid-a/as-exported/pico-ice.kicad_pcb
+5721f5bc5e8c5dea60e2896b37240e4a71eee57247f31ce4e4c56d6b2df9ba47  out/pico-ice/repaired-lid-a/refilled/pico-ice.kicad_pcb

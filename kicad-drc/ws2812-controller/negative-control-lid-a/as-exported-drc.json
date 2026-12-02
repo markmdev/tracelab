@@ -1,0 +1,882 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-02T13:55:35+0000",
+    "kicad_version": "8.0.9",
+    "schematic_parity": [],
+    "source": "WS2812Controller.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "PTH pad 1 [+5V] of C3",
+                    "pos": {
+                        "x": 122.5,
+                        "y": 78.1
+                    },
+                    "uuid": "88d2c4b8-79f2-4e8b-9f70-b7e0ed9c70f8"
+                },
+                {
+                    "description": "Track [+5V] on B.Cu, length 2.8363 mm",
+                    "pos": {
+                        "x": 122.5296,
+                        "y": 83.56
+                    },
+                    "uuid": "3b686d17-1000-4762-ba31-589d599a3edf"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 130.28842,
+                        "y": 91.90806
+                    },
+                    "uuid": "2f215f15-3d52-4c91-93e6-3ea03a95622f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 133.98842,
+                        "y": 98.02806
+                    },
+                    "uuid": "b88717bd-086f-46cd-9d3f-0396009d0996"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 130.29096,
+                        "y": 81.77854
+                    },
+                    "uuid": "bdc7face-9f7c-4701-80bb-4cc144448db1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 133.99096,
+                        "y": 87.89854
+                    },
+                    "uuid": "1bf544e3-5940-4576-9291-2464e95c0ee2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Front solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "PTH pad 1 [+5V] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 83.9216
+                    },
+                    "uuid": "9186fd02-f30d-4e17-aa38-378ab73e3908"
+                },
+                {
+                    "description": "PTH pad 2 [Net-(J3-Pad2)] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 86.4616
+                    },
+                    "uuid": "477892a1-722e-4cda-bb6c-fcdb8ba5f93e"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Rear solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "PTH pad 1 [+5V] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 83.9216
+                    },
+                    "uuid": "9186fd02-f30d-4e17-aa38-378ab73e3908"
+                },
+                {
+                    "description": "PTH pad 2 [Net-(J3-Pad2)] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 86.4616
+                    },
+                    "uuid": "477892a1-722e-4cda-bb6c-fcdb8ba5f93e"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Front solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "PTH pad 2 [Net-(J3-Pad2)] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 86.4616
+                    },
+                    "uuid": "477892a1-722e-4cda-bb6c-fcdb8ba5f93e"
+                },
+                {
+                    "description": "PTH pad 3 [GND] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 89.0016
+                    },
+                    "uuid": "479331ff-c540-41f4-84e6-b48d65171e59"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Rear solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "PTH pad 2 [Net-(J3-Pad2)] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 86.4616
+                    },
+                    "uuid": "477892a1-722e-4cda-bb6c-fcdb8ba5f93e"
+                },
+                {
+                    "description": "PTH pad 3 [GND] of J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 89.0016
+                    },
+                    "uuid": "479331ff-c540-41f4-84e6-b48d65171e59"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Front solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "PTH pad 2 [GND] of J1",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 95.8596
+                    },
+                    "uuid": "0fd35a3e-b394-4aae-875a-fac843f9cbb7"
+                },
+                {
+                    "description": "PTH pad 3 [/SUPPLY] of J1",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 98.3996
+                    },
+                    "uuid": "c088f712-1abe-4cac-9a8b-d564931395aa"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Rear solder mask aperture bridges items with different nets",
+            "items": [
+                {
+                    "description": "PTH pad 2 [GND] of J1",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 95.8596
+                    },
+                    "uuid": "0fd35a3e-b394-4aae-875a-fac843f9cbb7"
+                },
+                {
+                    "description": "PTH pad 3 [/SUPPLY] of J1",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 98.3996
+                    },
+                    "uuid": "c088f712-1abe-4cac-9a8b-d564931395aa"
+                }
+            ],
+            "severity": "error",
+            "type": "solder_mask_bridge"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone [GND] on F.Cu",
+                    "pos": {
+                        "x": 104.14,
+                        "y": 66.04
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000615520a7"
+                },
+                {
+                    "description": "Pad 2 [GND] of C2 on F.Cu",
+                    "pos": {
+                        "x": 143.74114,
+                        "y": 72.70104
+                    },
+                    "uuid": "9ccf03e8-755a-4cd9-96fc-30e1d08fa253"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Thermal relief connection to zone incomplete (layer F.Cu; zone min spoke count 2; actual 1)",
+            "items": [
+                {
+                    "description": "Zone [GND] on F.Cu",
+                    "pos": {
+                        "x": 104.14,
+                        "y": 66.04
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000615520a7"
+                },
+                {
+                    "description": "Pad 4 [GND] of U3 on F.Cu",
+                    "pos": {
+                        "x": 135.922,
+                        "y": 72.2356
+                    },
+                    "uuid": "a7098063-91db-4dae-8c97-631051e8de0e"
+                }
+            ],
+            "severity": "error",
+            "type": "starved_thermal"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text 'GND' on F.Silkscreen",
+                    "pos": {
+                        "x": 111.79836,
+                        "y": 89.44864
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd208da"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text '5V' on F.Silkscreen",
+                    "pos": {
+                        "x": 111.79836,
+                        "y": 83.22564
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd20980"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text 'Data' on F.Silkscreen",
+                    "pos": {
+                        "x": 111.79836,
+                        "y": 86.27364
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061553484"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text 'GND' on F.Silkscreen",
+                    "pos": {
+                        "x": 150.89632,
+                        "y": 105.10022
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061554040"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text 'IO0' on F.Silkscreen",
+                    "pos": {
+                        "x": 148.35632,
+                        "y": 105.10022
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061554043"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text 'TX' on F.Silkscreen",
+                    "pos": {
+                        "x": 145.81632,
+                        "y": 105.10022
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061554046"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text 'RX' on F.Silkscreen",
+                    "pos": {
+                        "x": 143.27632,
+                        "y": 105.10022
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061554049"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "Text height out of range (board setup constraints silk text height min height 0.8000 mm; actual 0.7000 mm)",
+            "items": [
+                {
+                    "description": "PCB Text '3V3' on F.Silkscreen",
+                    "pos": {
+                        "x": 140.73632,
+                        "y": 105.10022
+                    },
+                    "uuid": "00000000-0000-0000-0000-00006155404c"
+                }
+            ],
+            "severity": "warning",
+            "type": "text_height"
+        },
+        {
+            "description": "The current configuration does not include the library 'Capacitor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 143.74114,
+                        "y": 73.72604
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1d753"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Capacitor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 143.74114,
+                        "y": 77.53604
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1d783"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Package_TO_SOT_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 149.71014,
+                        "y": 75.63104
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1d7b8"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Button_Switch_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint SW2",
+                    "pos": {
+                        "x": 132.13842,
+                        "y": 94.96806
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1d7fc"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Button_Switch_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint SW1",
+                    "pos": {
+                        "x": 132.14096,
+                        "y": 84.83854
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1d84a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Resistor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint R4",
+                    "pos": {
+                        "x": 135.50392,
+                        "y": 102.0064
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1eb88"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Resistor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint R3",
+                    "pos": {
+                        "x": 155.27528,
+                        "y": 77.6605
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd1f43f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Resistor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint R6",
+                    "pos": {
+                        "x": 129.7432,
+                        "y": 75.2348
+                    },
+                    "uuid": "00000000-0000-0000-0000-00005dd20456"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'TerminalBlock_Phoenix'.",
+            "items": [
+                {
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 83.9216
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000609696d1"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Resistor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 155.27274,
+                        "y": 73.74382
+                    },
+                    "uuid": "00000000-0000-0000-0000-00006096a5db"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'TerminalBlock_Phoenix'.",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 115.824,
+                        "y": 93.3196
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000609caca9"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MountingHole'.",
+            "items": [
+                {
+                    "description": "Footprint REF**",
+                    "pos": {
+                        "x": 114.2365,
+                        "y": 73.7616
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000609ccd76"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'MountingHole'.",
+            "items": [
+                {
+                    "description": "Footprint REF**",
+                    "pos": {
+                        "x": 156.718,
+                        "y": 102.616
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000609cce5c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Capacitor_THT'.",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 122.5,
+                        "y": 78.1
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000609cd8c7"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'RF_Module'.",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 148.00326,
+                        "y": 89.47712
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000609cde52"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'halibs'.",
+            "items": [
+                {
+                    "description": "Footprint F1",
+                    "pos": {
+                        "x": 129.2352,
+                        "y": 93.0656
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061552164"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Resistor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint R5",
+                    "pos": {
+                        "x": 137.668,
+                        "y": 102.0064
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061553f53"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Resistor_SMD'.",
+            "items": [
+                {
+                    "description": "Footprint R2",
+                    "pos": {
+                        "x": 133.33984,
+                        "y": 102.0064
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061553f83"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Connector_PinHeader_2.54mm'.",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 150.89632,
+                        "y": 102.58646
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061553fbb"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'haus-automatisierung'.",
+            "items": [
+                {
+                    "description": "Footprint U3",
+                    "pos": {
+                        "x": 141.732,
+                        "y": 75.2856
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061554006"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'Symbol'.",
+            "items": [
+                {
+                    "description": "Footprint REF**",
+                    "pos": {
+                        "x": 115.2398,
+                        "y": 79.4258
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061557a26"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the library 'haus-automatisierung'.",
+            "items": [
+                {
+                    "description": "Footprint G***",
+                    "pos": {
+                        "x": 145.125,
+                        "y": 89.65
+                    },
+                    "uuid": "ff3cd1b3-211a-4b0b-840e-7683d04ebaef"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Drilled holes co-located",
+            "items": [
+                {
+                    "description": "Via [GPIO0] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 142.0876,
+                        "y": 99.7204
+                    },
+                    "uuid": "18d11f32-e1a6-4f29-8e3c-0bfeb07299bd"
+                },
+                {
+                    "description": "Via [GPIO0] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 142.0876,
+                        "y": 99.7204
+                    },
+                    "uuid": "6afc19cf-38b4-47a3-bc2b-445b18724310"
+                }
+            ],
+            "severity": "warning",
+            "type": "holes_co_located"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads (expected 'SMD'; actual 'Through hole')",
+            "items": [
+                {
+                    "description": "Footprint U3",
+                    "pos": {
+                        "x": 141.732,
+                        "y": 75.2856
+                    },
+                    "uuid": "00000000-0000-0000-0000-000061554006"
+                }
+            ],
+            "severity": "error",
+            "type": "footprint_type_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 160.16,
+                        "y": 81.62852
+                    },
+                    "uuid": "00000000-0000-0000-0000-00006155419c"
+                },
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 152.50326,
+                        "y": 81.35712
+                    },
+                    "uuid": "4a21e717-d46d-4d9e-8b98-af4ecb02d3ec"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 160.16,
+                        "y": 81.62852
+                    },
+                    "uuid": "00000000-0000-0000-0000-00006155419c"
+                },
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 160.12326,
+                        "y": 81.35712
+                    },
+                    "uuid": "d3d7e298-1d39-4294-a3ab-c84cc0dc5e5a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 160.16,
+                        "y": 104.07028
+                    },
+                    "uuid": "29bb7297-26fb-4776-9266-2355d022bab0"
+                },
+                {
+                    "description": "Segment on F.Silkscreen",
+                    "pos": {
+                        "x": 160.12326,
+                        "y": 97.59712
+                    },
+                    "uuid": "70e15522-1572-4451-9c0d-6d36ac70d8c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Clearance violation (zone clearance 0.5080 mm; actual 0.4289 mm)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [+5V] of C3",
+                    "pos": {
+                        "x": 122.5,
+                        "y": 78.1
+                    },
+                    "uuid": "88d2c4b8-79f2-4e8b-9f70-b7e0ed9c70f8"
+                },
+                {
+                    "description": "Zone [GND] on F.Cu",
+                    "pos": {
+                        "x": 104.14,
+                        "y": 66.04
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000615520a7"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation (zone clearance 0.5080 mm; actual 0.4289 mm)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [+5V] of C3",
+                    "pos": {
+                        "x": 122.5,
+                        "y": 78.1
+                    },
+                    "uuid": "88d2c4b8-79f2-4e8b-9f70-b7e0ed9c70f8"
+                },
+                {
+                    "description": "Zone [GND] on B.Cu",
+                    "pos": {
+                        "x": 104.14,
+                        "y": 66.04
+                    },
+                    "uuid": "00000000-0000-0000-0000-0000615520aa"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        }
+    ]
+}

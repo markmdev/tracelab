@@ -17,6 +17,7 @@ class FitVerifierTest {
         variant = LidVariant("T", "test rib", ribCenterY = 30.0, ribWidth = ribWidth, ribBottomAboveBoard = 4.6, ribStartX = 10.0),
         rfWindow = null,
         lidOpenings = listOf(opening),
+        size = EnclosureSize(internalHeight = 12.5, partingAboveBoard = 6.0, bossRadius = 3.0),
     )
 
     private val verifier = FitVerifier(enclosure())

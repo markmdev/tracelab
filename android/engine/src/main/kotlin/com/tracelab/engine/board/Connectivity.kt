@@ -102,7 +102,7 @@ data class ConnectivityReport(
 object Connectivity {
     private const val EPS = 1e-4
 
-    fun analyze(model: CopperModel, nets: Set<Int>? = null, findShorts: Boolean = false): ConnectivityReport {
+    fun analyze(model: CopperModel, nets: Set<Int>? = null, findShorts: Boolean = false, links: List<List<CopperItem>> = emptyList()): ConnectivityReport {
         val items = model.items
         val index = items.withIndex().associate { (i, it) -> it to i }
         val parent = IntArray(items.size) { it }
@@ -153,6 +153,7 @@ object Connectivity {
                 if (o.net == item.net) union(i, index.getValue(o)) else if (findShorts) shorts += item.label to o.label
             }
         }
+        for (group in links) group.zipWithNext { a, b -> union(index.getValue(a), index.getValue(b)) }
         val partitions = HashMap<Int, MutableMap<Int, MutableSet<String>>>()
         for ((i, item) in items.withIndex()) {
             if (item !is CopperItem.PadItem || item.net == 0) continue

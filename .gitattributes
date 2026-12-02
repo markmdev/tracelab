@@ -3,6 +3,8 @@
 *.jar binary
 *.png binary
 *.wav binary
+*.ttf binary
+*.woff2 binary
 *.kicad_pcb -text linguist-vendored
 *.kicad_pro -text linguist-vendored
 *.kicad_sch -text linguist-vendored
@@ -10,3 +12,4 @@ android/gradlew linguist-vendored
 android/gradlew.bat linguist-vendored
 android/gradle/wrapper/** linguist-vendored
 boards/** linguist-vendored
+kicad-drc/** linguist-generated
