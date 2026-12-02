@@ -1,0 +1,1516 @@
+{
+  "product": {
+    "name": "TRACELAB",
+    "line": "PCB × enclosure co-pilot",
+    "event": "PICO Space Program",
+    "sdk": "PICO Spatial SDK 6.2.8",
+    "emulator": "PICO Emulator 6.2.1",
+    "kicad": "KiCad 8.0.9",
+    "model": "Claude Sonnet 5.5",
+    "date": "2 Dec 2026",
+    "licence": "MIT"
+  },
+  "board": {
+    "name": "ESP32 Flight Controller Rev 2",
+    "licence": "MIT",
+    "fileVersion": "20240108",
+    "footprints": 64,
+    "upstreamFootprints": 65,
+    "segments": 993,
+    "vias": 45,
+    "copperLayers": 4,
+    "nets": 88,
+    "zones": 2,
+    "thicknessMm": 1.6,
+    "outlineMm": [
+      67.525,
+      53.525
+    ],
+    "sha": "6243d822dcfefebdd4d72b209324554e213af686fbbf760f1320818aafb4b01d",
+    "upstreamSha": "3037e55623d61e58d3b73a73d017a89485bbea39819eb76cae2fa8c66919d090",
+    "noOpExportByteIdentical": true,
+    "removed": "NextPCB logo footprint G*** (no pads, no copper)",
+    "c3": {
+      "ref": "C3",
+      "value": "100 µF 16 V",
+      "package": "aluminium electrolytic, body Ø6.3 mm, height 5.8 mm",
+      "net1": "+5V",
+      "net2": "GND"
+    }
+  },
+  "stackup": [
+    {
+      "layer": "F.Cu",
+      "role": "Signal + GND pour",
+      "cuUm": 35,
+      "segments": 848,
+      "nets": 50,
+      "routedMm": 1653.4,
+      "note": "848 track segments"
+    },
+    {
+      "gap": "Prepreg FR4",
+      "mm": 0.1
+    },
+    {
+      "layer": "In1.Cu",
+      "role": "No routed copper",
+      "cuUm": 35,
+      "segments": 0,
+      "nets": 0,
+      "routedMm": 0,
+      "note": "via and through-hole copper only"
+    },
+    {
+      "gap": "Core FR4",
+      "mm": 1.24
+    },
+    {
+      "layer": "In2.Cu",
+      "role": "No routed copper",
+      "cuUm": 35,
+      "segments": 0,
+      "nets": 0,
+      "routedMm": 0,
+      "note": "via and through-hole copper only"
+    },
+    {
+      "gap": "Prepreg FR4",
+      "mm": 0.1
+    },
+    {
+      "layer": "B.Cu",
+      "role": "Signal + GND pour",
+      "cuUm": 35,
+      "segments": 145,
+      "nets": 18,
+      "routedMm": 747.2,
+      "note": "145 track segments"
+    }
+  ],
+  "viaBarrels": 45,
+  "lids": [
+    {
+      "id": "A",
+      "label": "Lid A · rib at y 93.0",
+      "nominalMm": -1.2,
+      "worstMm": -1.86,
+      "ribGapMm": -1.78
+    },
+    {
+      "id": "B",
+      "label": "Lid B · wide rib at y 92.0",
+      "nominalMm": -1.4,
+      "worstMm": -2.06,
+      "ribGapMm": -3.28
+    }
+  ],
+  "views": {
+    "clash": {
+      "frame": "01-board-1-clash.png",
+      "lid": "B",
+      "c3": "207.575, 90.625",
+      "source": "As designed",
+      "fit": "Clash",
+      "nominalMm": -1.4,
+      "worstMm": -2.06,
+      "ribGapMm": -3.28,
+      "needsClosureMm": 0.3,
+      "needsGapMm": 0.45,
+      "checks": {
+        "FIT": false,
+        "COPPER": true,
+        "RULES": true,
+        "LOOP": true
+      },
+      "loopMm": 19.3,
+      "peakRiseC": 60.4,
+      "loadA": 1.5
+    },
+    "retry": {
+      "frame": "04-ai-accepted.png",
+      "lid": "B",
+      "c3": "208.40, 86.80",
+      "source": "Recorded AI run · trial 2 · call 3",
+      "fit": "Clear",
+      "nominalMm": 6.7,
+      "worstMm": 6.04,
+      "governing": "lid plate",
+      "ribGapMm": 0.55,
+      "needsClosureMm": 0.3,
+      "needsGapMm": 0.45,
+      "checks": {
+        "FIT": true,
+        "COPPER": true,
+        "RULES": true,
+        "LOOP": true
+      },
+      "loopMm": 23.47,
+      "loopBaselineMm": 19.3,
+      "loopAllowanceMm": 4.5,
+      "padsRerouted": 2,
+      "segmentsRemoved": 12,
+      "segmentsAdded": 8,
+      "danglingEnds": 0,
+      "clearanceViolations": 0,
+      "exportSha": "b15edc0f55b7",
+      "peakRiseC": 60.4,
+      "loadA": 1.5
+    },
+    "exploded": {
+      "frame": "05-exploded-pills.png",
+      "explode": 1,
+      "note": "Same repaired board as the retry view, layers separated along Z"
+    }
+  },
+  "checks": {
+    "FIT": "worst-case closure margin, needs ≥ +0.30 mm; body leaves the rib shadow only when plan gap exceeds 0.45 mm",
+    "COPPER": "2 pads rerouted, 8 new segments, 0 dangling ends, 0 clearance violations",
+    "RULES": "0 courtyard overlaps, 0 silkscreen-over-pad conflicts, antenna keep-out clear",
+    "LOOP": "L1→C3 routed path vs 19.30 mm baseline, allowance +4.5 mm (a TRACELAB rule, not a datasheet number)"
+  },
+  "trials": [
+    {
+      "id": "trial-1",
+      "lid": "A",
+      "goal": "Clear the Lid A rib with the smallest move from C3's current position.",
+      "totalMs": 17954,
+      "proposalToExportMs": 17974,
+      "exportMs": 19.9,
+      "costUsd": 0.03028,
+      "accepted": true,
+      "rejectThenAccept": true,
+      "exportSha": "692812bb2425a75e123449248b03780304c40a2ebc5d04ca5abe8f92087925c7",
+      "baseline": {
+        "x": 208.1,
+        "y": 88.3,
+        "rotation": 0,
+        "displacementMm": 2.38354
+      },
+      "displacementMm": 2.40754,
+      "calls": [
+        {
+          "call": 1,
+          "requestId": "req_011C…LDKk",
+          "providerMs": 8121,
+          "verifierMs": null,
+          "inTok": 2122,
+          "outTok": 700,
+          "costUsd": 0.011244,
+          "stop": "max_tokens",
+          "kind": "schema",
+          "pose": null,
+          "rationale": null,
+          "fit": null,
+          "ribGapMm": null,
+          "checks": null,
+          "loop": null
+        },
+        {
+          "call": 2,
+          "requestId": "req_011C…GeYa",
+          "providerMs": 3801,
+          "verifierMs": 167,
+          "inTok": 2917,
+          "outTok": 236,
+          "costUsd": 0.008194,
+          "stop": "end_turn",
+          "kind": "fit",
+          "pose": {
+            "x": 208.2,
+            "y": 88.4,
+            "rot": 0
+          },
+          "rationale": "Moves C3 up so its body plan clears the rib by more than 0.45 mm, and right so the +5V pad avoids the C18 silkscreen.",
+          "fit": "worst-case closure margin −1.86 mm (nominal −1.20 mm, needs ≥ +0.30)",
+          "ribGapMm": 0.45,
+          "checks": {
+            "FIT": false,
+            "COPPER": true,
+            "RULES": true,
+            "LOOP": true
+          },
+          "loop": "L1→C3 routed 21.79 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes"
+        },
+        {
+          "call": 3,
+          "requestId": "req_011C…eWhz",
+          "providerMs": 5691,
+          "verifierMs": 166,
+          "inTok": 3456,
+          "outTok": 393,
+          "costUsd": 0.010842,
+          "stop": "end_turn",
+          "kind": "accepted",
+          "pose": {
+            "x": 208.2,
+            "y": 88.3,
+            "rot": 0
+          },
+          "rationale": "Shifts C3 0.1 mm further up so its body plan clears the rib by 0.55 mm, past the strict 0.45 mm threshold, while keeping the already-passing x position.",
+          "fit": "worst-case closure margin +6.04 mm (nominal +6.70 mm, needs ≥ +0.30)",
+          "ribGapMm": 0.55,
+          "checks": {
+            "FIT": true,
+            "COPPER": true,
+            "RULES": true,
+            "LOOP": true
+          },
+          "loop": "L1→C3 routed 21.89 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes"
+        }
+      ]
+    },
+    {
+      "id": "trial-2",
+      "lid": "B",
+      "goal": "Clear the wider, lower Lid B rib with the smallest move from C3's current position.",
+      "totalMs": 12102,
+      "proposalToExportMs": 12105,
+      "exportMs": 2.8,
+      "costUsd": 0.030154,
+      "accepted": true,
+      "rejectThenAccept": true,
+      "exportSha": "b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875",
+      "baseline": {
+        "x": 208.1,
+        "y": 86.8,
+        "rotation": 0,
+        "displacementMm": 3.86086
+      },
+      "displacementMm": 3.91296,
+      "calls": [
+        {
+          "call": 1,
+          "requestId": "req_011C…axbY",
+          "providerMs": 5722,
+          "verifierMs": null,
+          "inTok": 2135,
+          "outTok": 700,
+          "costUsd": 0.01127,
+          "stop": "max_tokens",
+          "kind": "schema",
+          "pose": null,
+          "rationale": null,
+          "fit": null,
+          "ribGapMm": null,
+          "checks": null,
+          "loop": null
+        },
+        {
+          "call": 2,
+          "requestId": "req_011C…rHHf",
+          "providerMs": 2355,
+          "verifierMs": 187,
+          "inTok": 2930,
+          "outTok": 229,
+          "costUsd": 0.00815,
+          "stop": "end_turn",
+          "kind": "fit",
+          "pose": {
+            "x": 208.4,
+            "y": 86.9,
+            "rot": 0
+          },
+          "rationale": "Moving C3 up to y 86.9 puts its body more than 0.45 mm clear of the rib in XY, and the x shift to 208.4 keeps its courtyard off C19.",
+          "fit": "worst-case closure margin −2.06 mm (nominal −1.40 mm, needs ≥ +0.30)",
+          "ribGapMm": 0.45,
+          "checks": {
+            "FIT": false,
+            "COPPER": true,
+            "RULES": true,
+            "LOOP": true
+          },
+          "loop": "L1→C3 routed 23.37 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes"
+        },
+        {
+          "call": 3,
+          "requestId": "req_011C…m81N",
+          "providerMs": 3647,
+          "verifierMs": 189,
+          "inTok": 3462,
+          "outTok": 381,
+          "costUsd": 0.010734,
+          "stop": "end_turn",
+          "kind": "accepted",
+          "pose": {
+            "x": 208.4,
+            "y": 86.8,
+            "rot": 0
+          },
+          "rationale": "Moving C3 0.1 mm further up puts its body edge at y 89.95, leaving a 0.55 mm lateral gap to the rib (more than 0.45 mm), while keeping the +5V route inside the loop allowance.",
+          "fit": "worst-case closure margin +6.04 mm (nominal +6.70 mm, needs ≥ +0.30)",
+          "ribGapMm": 0.55,
+          "checks": {
+            "FIT": true,
+            "COPPER": true,
+            "RULES": true,
+            "LOOP": true
+          },
+          "loop": "L1→C3 routed 23.47 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes"
+        }
+      ]
+    },
+    {
+      "id": "trial-3",
+      "lid": "B",
+      "goal": "Keep C3 as close as possible to the MP1584 output inductor L1 while clearing the Lid B rib.",
+      "totalMs": 16228,
+      "proposalToExportMs": 16230,
+      "exportMs": 2.7,
+      "costUsd": 0.032714,
+      "accepted": true,
+      "rejectThenAccept": true,
+      "exportSha": "b853e09d5f8882b060a31a8d8a160177fea0e05d777b6df40cfd15c38d31edeb",
+      "baseline": {
+        "x": 208.1,
+        "y": 86.8,
+        "rotation": 0,
+        "displacementMm": 3.86086
+      },
+      "displacementMm": 3.94224,
+      "calls": [
+        {
+          "call": 1,
+          "requestId": "req_011C…LgTP",
+          "providerMs": 6555,
+          "verifierMs": null,
+          "inTok": 2144,
+          "outTok": 700,
+          "costUsd": 0.011288,
+          "stop": "max_tokens",
+          "kind": "schema",
+          "pose": null,
+          "rationale": null,
+          "fit": null,
+          "ribGapMm": null,
+          "checks": null,
+          "loop": null
+        },
+        {
+          "call": 2,
+          "requestId": "req_011C…mJSM",
+          "providerMs": 4973,
+          "verifierMs": 191,
+          "inTok": 2939,
+          "outTok": 427,
+          "costUsd": 0.010148,
+          "stop": "end_turn",
+          "kind": "fit",
+          "pose": {
+            "x": 208.3,
+            "y": 86.9,
+            "rot": 0
+          },
+          "rationale": "Moves the 6.3 mm body fully above the rib (plan edge at 90.05 mm, 0.45 mm clear) while staying clear of C18, C19 and their silkscreen.",
+          "fit": "worst-case closure margin −2.06 mm (nominal −1.40 mm, needs ≥ +0.30)",
+          "ribGapMm": 0.45,
+          "checks": {
+            "FIT": false,
+            "COPPER": true,
+            "RULES": true,
+            "LOOP": true
+          },
+          "loop": "L1→C3 routed 23.33 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes"
+        },
+        {
+          "call": 3,
+          "requestId": "req_011C…Sdwe",
+          "providerMs": 4307,
+          "verifierMs": 200,
+          "inTok": 3669,
+          "outTok": 394,
+          "costUsd": 0.011278,
+          "stop": "end_turn",
+          "kind": "accepted",
+          "pose": {
+            "x": 208.3,
+            "y": 86.75,
+            "rot": 0
+          },
+          "rationale": "Raises the body 0.15 mm so its plan clears the rib by 0.6 mm (strictly more than 0.45 mm), while keeping x and rotation that already passed COPPER, RULES and LOOP.",
+          "fit": "worst-case closure margin +6.04 mm (nominal +6.70 mm, needs ≥ +0.30)",
+          "ribGapMm": 0.6,
+          "checks": {
+            "FIT": true,
+            "COPPER": true,
+            "RULES": true,
+            "LOOP": true
+          },
+          "loop": "L1→C3 routed 23.48 mm (baseline 19.30, allowance +4.5); MP1584 hot-loop paths unchanged: yes"
+        }
+      ]
+    }
+  ],
+  "aiLimits": {
+    "maxCallsPerTrial": 3,
+    "deadlineMs": 20000,
+    "maxTokens": 700
+  },
+  "aiSpendUsd": 0.2203,
+  "aiSpendCapUsd": 0.25,
+  "aiRelayRuns": 4,
+  "aiCallsTotal": 30,
+  "drc": {
+    "command": "kicad-cli pcb drc --format json --units mm --all-track-errors --severity-all --exit-code-violations",
+    "baselineNote": "Every baseline already carries warnings: lib_footprint_issues on every footprint (the footprint libraries are not installed on the DRC box), plus each upstream design's own silkscreen, thermal-spoke and text-height findings. kicad-cli exits 5 on all of them for that reason. Only findings the untouched baseline doesn't have count.",
+    "refillNote": "As-exported copies show stale-fill clearance and solder_mask_bridge findings. KiCad clears them on zone refill."
+  },
+  "thermal": {
+    "grid": "64x64x4",
+    "cellMm": [
+      1.05508,
+      0.836328
+    ],
+    "runsMs": [
+      6.3813,
+      8.0574,
+      6.8184,
+      6.6995,
+      6.7458,
+      6.6435,
+      6.6848,
+      6.9015,
+      6.4119,
+      6.2578,
+      6.322,
+      6.6336,
+      7.8435,
+      6.7092,
+      6.668,
+      6.651,
+      7.266,
+      6.726,
+      6.855,
+      6.4342,
+      6.291,
+      6.8387,
+      6.4769,
+      7.8315,
+      6.6769,
+      6.6579,
+      6.7474,
+      6.6965,
+      6.7973,
+      6.6816,
+      6.4603,
+      6.3624,
+      6.3574,
+      6.3414,
+      7.856,
+      6.7763,
+      7.2584,
+      6.7418,
+      6.7658,
+      6.7827
+    ],
+    "iterations": [
+      17,
+      21,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      17,
+      17,
+      17,
+      17,
+      21,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      17,
+      17,
+      17,
+      17,
+      21,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      17,
+      17,
+      17,
+      17,
+      21,
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    "p50Ms": 6.7,
+    "p95Ms": 7.84,
+    "maxMs": 8.06,
+    "budgetMs": 120,
+    "allConverged": true,
+    "cases": [
+      {
+        "id": "LC-0.5A",
+        "label": "Example load: 12 V in, 5 V at 0.5 A, 3.3 V at 0.30 A",
+        "inputW": 1.247,
+        "peakRiseC": 36.7,
+        "iterations": 22,
+        "residual": 6.91573e-07,
+        "losses": [
+          {
+            "ref": "U6",
+            "watts": 0.185
+          },
+          {
+            "ref": "D5",
+            "watts": 0.131
+          },
+          {
+            "ref": "L1",
+            "watts": 0.025
+          },
+          {
+            "ref": "U2",
+            "watts": 0.51
+          },
+          {
+            "ref": "U1",
+            "watts": 0.396
+          }
+        ]
+      },
+      {
+        "id": "LC-1.0A",
+        "label": "Example load: 12 V in, 5 V at 1.0 A, 3.3 V at 0.30 A",
+        "inputW": 1.588,
+        "peakRiseC": 45.3,
+        "iterations": 22,
+        "residual": 6.81492e-07,
+        "losses": [
+          {
+            "ref": "U6",
+            "watts": 0.319
+          },
+          {
+            "ref": "D5",
+            "watts": 0.263
+          },
+          {
+            "ref": "L1",
+            "watts": 0.1
+          },
+          {
+            "ref": "U2",
+            "watts": 0.51
+          },
+          {
+            "ref": "U1",
+            "watts": 0.396
+          }
+        ]
+      },
+      {
+        "id": "LC-1.5A",
+        "label": "Example load: 12 V in, 5 V at 1.5 A, 3.3 V at 0.30 A",
+        "inputW": 1.929,
+        "peakRiseC": 60.4,
+        "iterations": 22,
+        "residual": 5.93718e-07,
+        "losses": [
+          {
+            "ref": "U6",
+            "watts": 0.404
+          },
+          {
+            "ref": "D5",
+            "watts": 0.394
+          },
+          {
+            "ref": "L1",
+            "watts": 0.225
+          },
+          {
+            "ref": "U2",
+            "watts": 0.51
+          },
+          {
+            "ref": "U1",
+            "watts": 0.396
+          }
+        ]
+      }
+    ],
+    "fixtures": [
+      {
+        "name": "Zero power",
+        "result": "exact"
+      },
+      {
+        "name": "Uniform slab vs analytic",
+        "result": "error 1.7e-8"
+      },
+      {
+        "name": "4-layer via field vs SOR",
+        "result": "error 1.3e-8"
+      }
+    ],
+    "assumptions": {
+      "ambientC": 25,
+      "hTopWm2K": 10,
+      "hBottomWm2K": 10,
+      "kCopper": 385,
+      "kFr4InPlane": 0.8,
+      "kFr4Through": 0.3,
+      "platingMm": 0.025,
+      "edges": "insulated",
+      "excluded": "airflow, radiation, transients, junction temperatures, enclosure heatsinking"
+    },
+    "legend": {
+      "minC": 25,
+      "maxC": 95,
+      "caption": "Example load · 5 V 1.5 A · 88 % buck efficiency assumed",
+      "stops": [
+        "#020304",
+        "#040109",
+        "#10021e",
+        "#22033b",
+        "#3a0748",
+        "#570f42",
+        "#711a3d",
+        "#89273a",
+        "#9c402f",
+        "#af5b2b",
+        "#be772e",
+        "#c6933b",
+        "#c9ae5a",
+        "#ccc282",
+        "#cdc891"
+      ]
+    }
+  },
+  "gateA": {
+    "coldLaunchMs": [
+      2293,
+      2280,
+      2158
+    ],
+    "coldBudgetMs": 3000,
+    "fpsMedian": 60,
+    "frames": 3625,
+    "inputToTransformP95Ms": 6.7,
+    "inputToNextFrameP95Ms": 16.2,
+    "moves": 166,
+    "thermalUpdateP95Ms": 104,
+    "thermalEdits": 55,
+    "rayProbes": {
+      "passed": 12,
+      "total": 12,
+      "worstDeltaMm": 0,
+      "toleranceMm": 0.1
+    },
+    "verifySteps": "21/21",
+    "explodeCycles": "3/3",
+    "apkSha": "14c88c2708d5306bd668fc2cdf4cc189858a033c0ad04f6b0dd9269f50feb403",
+    "notRun": [
+      "3 real pointer drags",
+      "3 unbroken mouse takes"
+    ]
+  },
+  "tests": {
+    "total": 63,
+    "engine": 61,
+    "app": 2,
+    "clashCases": "24/24"
+  },
+  "limits": [
+    "Negative controls are repaired exports with the new copper to one pad left out. KiCad catches all 4; a footprint moved without rerouting is not a reliable control, because stale copper can still overlap the moved pads.",
+    "The thermal overlay is an example load per board (assumed losses, no airflow). It is a model, not a measurement.",
+    "Path budgets (+4.5 mm on the flight controller, +4.0 mm on pico-ice, +8.0 mm on the LED controller) are TRACELAB rules, not datasheet numbers.",
+    "Parts with no known height show amber and “height unknown”, not clear. The LED controller's 1000 µF can is an assumed 8 × 11.5 mm.",
+    "The router moves copper on one layer with 45° segments and no new vias. On dense boards like pico-ice only small parts can move; its fault is an 0402 resistor under an EMI fence.",
+    "Pour connectivity is checked on a 25 µm raster before export; KiCad's own refill is the final word, and every export above went through it.",
+    "Numbers are from PICO Emulator 6.2.1, not a headset. Real pointer drags have not been run on screen.",
+    "Input to next frame (16.2 ms p95) times the 3D part. The side panels redraw on the frame after, so their numbers trail a drag by one frame.",
+    "The APK is 36 MB, over the 25 MB file limit for this site, so it ships with the submission instead of as a download here."
+  ],
+  "hud": {
+    "frame": [
+      1920,
+      1080
+    ],
+    "plateBox": {
+      "x": 538,
+      "y": 170,
+      "w": 942,
+      "h": 606
+    },
+    "anchors": {
+      "clash": {
+        "c3Box": [
+          1150,
+          578,
+          1283,
+          658
+        ],
+        "ribBar": [
+          628,
+          448,
+          1223,
+          468
+        ]
+      },
+      "retry": {
+        "c3Box": [
+          1150,
+          578,
+          1283,
+          658
+        ],
+        "newCopper": [
+          [
+            1105,
+            622
+          ],
+          [
+            1150,
+            640
+          ],
+          [
+            1190,
+            655
+          ],
+          [
+            1130,
+            700
+          ]
+        ]
+      },
+      "exploded": {
+        "c3Box": [
+          1195,
+          355,
+          1370,
+          465
+        ],
+        "layers": {
+          "F.Cu": [
+            1326,
+            560
+          ],
+          "In1.Cu": [
+            1300,
+            662
+          ],
+          "In2.Cu": [
+            1281,
+            712
+          ],
+          "B.Cu": [
+            1259,
+            750
+          ]
+        }
+      }
+    }
+  },
+  "install": {
+    "apkFile": "tracelab-debug.apk",
+    "apkPath": null,
+    "command": "pico-cli app install tracelab-debug.apk --replace"
+  },
+  "boards": [
+    {
+      "id": "esp32-fc-rev2",
+      "name": "ESP32 Flight Controller Rev 2",
+      "author": "Shazmeen Siddiqui",
+      "licence": "MIT",
+      "sourceUrl": "https://github.com/shazmeenShz/ESP32-Flight-Controller",
+      "pending": false,
+      "copperLayers": 4,
+      "footprints": 64,
+      "segments": 993,
+      "vias": 45,
+      "innerCopper": {
+        "in1Segments": 0,
+        "in2Segments": 0,
+        "zones": 0
+      },
+      "note": "ESP32 flight controller with an MP1584 buck stage",
+      "part": {
+        "ref": "C3",
+        "description": "100 µF 16 V electrolytic, Ø6.3 × 5.8 mm"
+      },
+      "fault": {
+        "lid": "Lid B",
+        "rib": "wide rib at y 92.0",
+        "closureMm": {
+          "before": -2.06,
+          "after": 6.04,
+          "needs": 0.3
+        },
+        "planGapMm": {
+          "before": -3.28,
+          "after": 0.55,
+          "needs": 0.45
+        }
+      },
+      "repair": {
+        "pose": {
+          "x": 208.4,
+          "y": 86.8,
+          "rot": 0
+        },
+        "source": "Claude Sonnet 5.5 · trial 2 · call 3",
+        "movedMm": 3.91296,
+        "exportSha": "b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875"
+      },
+      "images": {
+        "clash": "img/esp32-fc-rev2-clash.png",
+        "repaired": "img/esp32-fc-rev2-repaired.png",
+        "caption": "PICO Emulator 6.2.1 capture · ESP32 Flight Controller Rev 2 under Lid B"
+      }
+    },
+    {
+      "id": "pico-ice",
+      "name": "pico-ice Rev 3",
+      "author": "tinyVision.ai",
+      "licence": "MIT",
+      "sourceUrl": "https://github.com/tinyvision-ai-inc/pico-ice/blob/00e13360969d01fbb9663e4ea17f723c1a8e8400/Board/Rev3/pico-ice.kicad_pcb",
+      "pending": false,
+      "copperLayers": 4,
+      "footprints": 101,
+      "segments": 1689,
+      "vias": 189,
+      "innerCopper": {
+        "in1Segments": 11,
+        "in2Segments": 273,
+        "zones": 4
+      },
+      "note": "4-layer iCE40 FPGA + RP2040 stick · populated In1/In2",
+      "part": {
+        "ref": "R25",
+        "description": "R25 27 Ω · 0402 chip resistor in the FPGA CDONE line, body 1.0 × 0.5 mm, height 0.55 mm"
+      },
+      "fault": {
+        "lid": "Lid A",
+        "rib": "Slim lid · EMI fence at x 76.8",
+        "closureMm": {
+          "before": -0.81,
+          "after": 3.04,
+          "needs": 0.3
+        },
+        "planGapMm": {
+          "before": 0.17,
+          "after": 0.47,
+          "needs": 0.45
+        }
+      },
+      "repair": {
+        "pose": {
+          "x": 75.8,
+          "y": 101.7,
+          "rot": 0
+        },
+        "source": "Nearest clear pose",
+        "movedMm": 0.33,
+        "exportSha": "9af12ee6414f5977c2d069940b3835637ff9bd32e5a373c64a65832d393a3d09"
+      },
+      "images": null
+    },
+    {
+      "id": "ws2812-controller",
+      "name": "WS2812 Wi-Fi LED Controller",
+      "author": "Matthias Kleine",
+      "licence": "MIT",
+      "sourceUrl": "https://github.com/klein0r/pcb-ws2812-wifi-controller/blob/becf48ba00bd2d265ff2fd53a1c020a8aa84677a/WS2812Controller.kicad_pcb",
+      "pending": false,
+      "copperLayers": 2,
+      "footprints": 22,
+      "segments": 107,
+      "vias": 10,
+      "innerCopper": null,
+      "note": "2-layer ESP-12F RF + 5 V LED power board",
+      "part": {
+        "ref": "C3",
+        "description": "C3 1000 µF · radial electrolytic, body Ø8 mm, height 11.5 mm assumed (8 × 11.5 mm can)"
+      },
+      "fault": {
+        "lid": "Lid A",
+        "rib": "edge rib at y 71.0",
+        "closureMm": {
+          "before": -2.36,
+          "after": 3.64,
+          "needs": 0.3
+        },
+        "planGapMm": {
+          "before": -0.13,
+          "after": 0.5,
+          "needs": 0.45
+        }
+      },
+      "repair": {
+        "pose": {
+          "x": 122.5,
+          "y": 78.1,
+          "rot": 90
+        },
+        "source": "Nearest clear pose",
+        "movedMm": 0.631,
+        "exportSha": "e74528c9fd78af44d0f3732dbfb6820a46ad161529cc6234cd779f00ff731aae"
+      },
+      "images": null
+    }
+  ],
+  "drcFiles": [
+    {
+      "board": "esp32-fc-rev2",
+      "id": "baseline",
+      "label": "Baseline · cosmetic derivative",
+      "file": "cosmetic/flight_controller_rev2.kicad_pcb",
+      "kind": "baseline",
+      "source": "As designed",
+      "pose": "207.57, 90.63",
+      "loopMm": null,
+      "exportSha": "6243d822dcfefebdd4d72b209324554e213af686fbbf760f1320818aafb4b01d",
+      "refilledSha": "4f1d183354255896ba7f16eb1da18259c4c2edcfb5bc20a51075e10075488f1c",
+      "asExported": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "newFindings": null,
+      "newUnconnected": null,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "repaired-lid-a",
+      "label": "Repaired · Lid A",
+      "file": "repaired-lid-a/flight_controller_rev2.kicad_pcb",
+      "kind": "nearest-clear",
+      "source": "Nearest clear pose",
+      "pose": "208.10, 88.30",
+      "loopMm": 21.85,
+      "exportSha": "e09a18d9746679af36b6dc781824a9da1812b4e5fa7f6b0b34f4d18863a2d9a3",
+      "refilledSha": "81b43285ecfe2f6b5bfe737f1b0ee87a29f5a6d033241962d043f3d9a686a437",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 4
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "repaired-lid-b",
+      "label": "Repaired · Lid B",
+      "file": "repaired-lid-b/flight_controller_rev2.kicad_pcb",
+      "kind": "nearest-clear",
+      "source": "Nearest clear pose",
+      "pose": "208.10, 86.80",
+      "loopMm": 23.35,
+      "exportSha": "d1957c46bb0ad54914123bd7ccfd7023180f64b0cf1c2730025320ece103ffba",
+      "refilledSha": "b338e1f742c9060f2a7ec39b065dd011334345164a8e2c3f64557015a5dc256c",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 3
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "live-trial-1",
+      "label": "Live AI trial 1 · Lid A",
+      "file": "live-trial-1/flight_controller_rev2.kicad_pcb",
+      "kind": "ai-repair",
+      "source": "Claude Sonnet 5.5, call 3",
+      "pose": "208.20, 88.30",
+      "loopMm": 21.89,
+      "exportSha": "692812bb2425a75e123449248b03780304c40a2ebc5d04ca5abe8f92087925c7",
+      "refilledSha": "b71f7cfeb416c5a5407c616b2ed0164afdf88c2d65908b20fddb9b59db07dc7c",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 5
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "live-trial-2",
+      "label": "Live AI trial 2 · Lid B",
+      "file": "live-trial-2/flight_controller_rev2.kicad_pcb",
+      "kind": "ai-repair",
+      "source": "Claude Sonnet 5.5, call 3",
+      "pose": "208.40, 86.80",
+      "loopMm": 23.47,
+      "exportSha": "b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875",
+      "refilledSha": "5a73d82f3d5e3c7030ea15521c0f1c1db7ec0a20fbc189bb2bd33f0c7fc02b62",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 4
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "live-trial-3",
+      "label": "Live AI trial 3 · Lid B",
+      "file": "live-trial-3/flight_controller_rev2.kicad_pcb",
+      "kind": "ai-repair",
+      "source": "Claude Sonnet 5.5, call 3",
+      "pose": "208.30, 86.75",
+      "loopMm": 23.48,
+      "exportSha": "b853e09d5f8882b060a31a8d8a160177fea0e05d777b6df40cfd15c38d31edeb",
+      "refilledSha": "09fa1421922370f33a6e8812ca7973a747cd14e1217856f7a337c1864454a2c9",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 4
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "negative-control-lid-a",
+      "label": "Negative control · Lid A",
+      "file": "negative-control-lid-a/flight_controller_rev2.kicad_pcb",
+      "kind": "negative-control",
+      "source": "Repaired export with the new copper to C3.1 left out",
+      "pose": "208.10, 88.30",
+      "loopMm": null,
+      "exportSha": "f47cfb8a301a5e0d36b01b18efd0102101a93efff634c4dd68e49330502fe99d",
+      "refilledSha": "f8bc086e2e1b4c79639ca1356433ef0511070a2911628e4b83272817b2325332",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 1,
+          "track_dangling": 3
+        },
+        "unconnected": 2
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64,
+          "track_dangling": 3
+        },
+        "unconnected": 2
+      },
+      "newFindings": 3,
+      "newUnconnected": 2,
+      "newTypes": [
+        "track_dangling",
+        "track_dangling"
+      ],
+      "items": [
+        [
+          "Track [+5V] on F.Cu, length 0.9670 mm"
+        ],
+        [
+          "Track [+5V] on F.Cu, length 4.9180 mm"
+        ],
+        [
+          "Pad 1 [+5V] of C3 on F.Cu",
+          "Pad 1 [+5V] of C19 on F.Cu"
+        ],
+        [
+          "Track [+5V] on F.Cu, length 4.9180 mm",
+          "Pad 1 [+5V] of C3 on F.Cu"
+        ]
+      ],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "esp32-fc-rev2",
+      "id": "negative-control-lid-b",
+      "label": "Negative control · Lid B",
+      "file": "negative-control-lid-b/flight_controller_rev2.kicad_pcb",
+      "kind": "negative-control",
+      "source": "Repaired export with the new copper to C3.1 left out",
+      "pose": "208.10, 86.80",
+      "loopMm": null,
+      "exportSha": "7891e1ff35d20e39b1208c87e5ed826e4206151d171d1622b47aa28e904397ea",
+      "refilledSha": "41d2e3cd56e84ceebf29daa112f5e2ef152eecdb97b3bd8edbb507dbbde32e83",
+      "asExported": {
+        "byType": {
+          "solder_mask_bridge": 1,
+          "lib_footprint_issues": 64,
+          "clearance": 1,
+          "track_dangling": 3
+        },
+        "unconnected": 2
+      },
+      "refilled": {
+        "byType": {
+          "lib_footprint_issues": 64,
+          "track_dangling": 3
+        },
+        "unconnected": 2
+      },
+      "newFindings": 3,
+      "newUnconnected": 2,
+      "newTypes": [
+        "track_dangling",
+        "track_dangling"
+      ],
+      "items": [
+        [
+          "Track [+5V] on F.Cu, length 0.9670 mm"
+        ],
+        [
+          "Track [+5V] on F.Cu, length 4.9180 mm"
+        ],
+        [
+          "Pad 1 [+5V] of C19 on F.Cu",
+          "Pad 1 [+5V] of C3 on F.Cu"
+        ],
+        [
+          "Track [+5V] on F.Cu, length 4.9180 mm",
+          "Pad 1 [+5V] of C3 on F.Cu"
+        ]
+      ],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "pico-ice",
+      "id": "baseline",
+      "label": "Baseline · upstream file",
+      "file": "upstream/pico-ice.kicad_pcb",
+      "kind": "baseline",
+      "source": "As designed",
+      "pose": "76.11, 101.58",
+      "loopMm": null,
+      "exportSha": "71471afa7c6aea83338bfd1e36d463f3a8efba5c6cce07795d70bea1a53675b8",
+      "refilledSha": "7322c30a48666a4b71c314a5c155c917dcfb18e26d5fb043c18d5666a084ac01",
+      "asExported": {
+        "byType": {
+          "silk_over_copper": 13,
+          "starved_thermal": 8,
+          "lib_footprint_issues": 101,
+          "footprint_type_mismatch": 2
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "silk_over_copper": 13,
+          "starved_thermal": 10,
+          "lib_footprint_issues": 101,
+          "footprint_type_mismatch": 2
+        },
+        "unconnected": 0
+      },
+      "newFindings": null,
+      "newUnconnected": null,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "pico-ice",
+      "id": "repaired-lid-a",
+      "label": "Repaired · Lid A",
+      "file": "repaired-lid-a/pico-ice.kicad_pcb",
+      "kind": "nearest-clear",
+      "source": "Nearest clear pose",
+      "pose": "75.80, 101.70",
+      "loopMm": 7.9,
+      "exportSha": "9af12ee6414f5977c2d069940b3835637ff9bd32e5a373c64a65832d393a3d09",
+      "refilledSha": "5721f5bc5e8c5dea60e2896b37240e4a71eee57247f31ce4e4c56d6b2df9ba47",
+      "asExported": {
+        "byType": {
+          "silk_over_copper": 13,
+          "starved_thermal": 8,
+          "lib_footprint_issues": 101,
+          "footprint_type_mismatch": 2,
+          "clearance": 6
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "silk_over_copper": 13,
+          "starved_thermal": 10,
+          "lib_footprint_issues": 101,
+          "footprint_type_mismatch": 2
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "pico-ice",
+      "id": "negative-control-lid-a",
+      "label": "Negative control · Lid A",
+      "file": "negative-control-lid-a/pico-ice.kicad_pcb",
+      "kind": "negative-control",
+      "source": "Repaired export with the new copper to R25.1 left out",
+      "pose": "75.80, 101.70",
+      "loopMm": null,
+      "exportSha": "4424987ee845e5c4ac3c075fc442a170e205f672df2ddf0b81f0293d60460eb5",
+      "refilledSha": "e6d522295f26334174586128516027bf75ee9b5e0f2bef3e9aa3934067bbeecc",
+      "asExported": {
+        "byType": {
+          "silk_over_copper": 13,
+          "starved_thermal": 8,
+          "lib_footprint_issues": 101,
+          "footprint_type_mismatch": 2,
+          "clearance": 4
+        },
+        "unconnected": 1
+      },
+      "refilled": {
+        "byType": {
+          "silk_over_copper": 13,
+          "starved_thermal": 10,
+          "lib_footprint_issues": 101,
+          "footprint_type_mismatch": 2
+        },
+        "unconnected": 1
+      },
+      "newFindings": 0,
+      "newUnconnected": 1,
+      "newTypes": [],
+      "items": [
+        [
+          "Track [/ICE_DONE] on B.Cu, length 0.8262 mm",
+          "Pad 1 [/ICE_DONE] of R25 on F.Cu"
+        ]
+      ],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "ws2812-controller",
+      "id": "baseline",
+      "label": "Baseline · upstream file",
+      "file": "upstream/WS2812Controller.kicad_pcb",
+      "kind": "baseline",
+      "source": "As designed",
+      "pose": "122.53, 77.47",
+      "loopMm": null,
+      "exportSha": "31d6cbbaee22e63e6eb2d76a59b484ae7100193ba779c24e3d5b0503fa294366",
+      "refilledSha": "595afb246b19f5edf6bf760ba94934c1cabdeb008b77e617908ea9492e636ed3",
+      "asExported": {
+        "byType": {
+          "silk_over_copper": 4,
+          "solder_mask_bridge": 6,
+          "starved_thermal": 2,
+          "text_height": 8,
+          "lib_footprint_issues": 22,
+          "holes_co_located": 1,
+          "footprint_type_mismatch": 1,
+          "silk_edge_clearance": 3
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "silk_over_copper": 4,
+          "solder_mask_bridge": 6,
+          "starved_thermal": 2,
+          "text_height": 8,
+          "lib_footprint_issues": 22,
+          "holes_co_located": 1,
+          "footprint_type_mismatch": 1,
+          "silk_edge_clearance": 3
+        },
+        "unconnected": 0
+      },
+      "newFindings": null,
+      "newUnconnected": null,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "ws2812-controller",
+      "id": "repaired-lid-a",
+      "label": "Repaired · Lid A",
+      "file": "repaired-lid-a/WS2812Controller.kicad_pcb",
+      "kind": "nearest-clear",
+      "source": "Nearest clear pose",
+      "pose": "122.50, 78.10",
+      "loopMm": 8.13,
+      "exportSha": "e74528c9fd78af44d0f3732dbfb6820a46ad161529cc6234cd779f00ff731aae",
+      "refilledSha": "4233cb3e0ef4685bd7babd2a60edae0d26b5fcf04aeeed4c0b6f5ade65dffc39",
+      "asExported": {
+        "byType": {
+          "silk_over_copper": 4,
+          "solder_mask_bridge": 6,
+          "starved_thermal": 2,
+          "text_height": 8,
+          "lib_footprint_issues": 22,
+          "holes_co_located": 1,
+          "footprint_type_mismatch": 1,
+          "silk_edge_clearance": 3,
+          "clearance": 2
+        },
+        "unconnected": 0
+      },
+      "refilled": {
+        "byType": {
+          "silk_over_copper": 4,
+          "solder_mask_bridge": 6,
+          "starved_thermal": 2,
+          "text_height": 8,
+          "lib_footprint_issues": 22,
+          "holes_co_located": 1,
+          "footprint_type_mismatch": 1,
+          "silk_edge_clearance": 3
+        },
+        "unconnected": 0
+      },
+      "newFindings": 0,
+      "newUnconnected": 0,
+      "newTypes": [],
+      "items": [],
+      "exit": 5,
+      "note": null
+    },
+    {
+      "board": "ws2812-controller",
+      "id": "negative-control-lid-a",
+      "label": "Negative control · Lid A",
+      "file": "negative-control-lid-a/WS2812Controller.kicad_pcb",
+      "kind": "negative-control",
+      "source": "Repaired export with the new copper to C3.1 left out",
+      "pose": "122.50, 78.10",
+      "loopMm": null,
+      "exportSha": "80436040bb350070dc270eab3a2a2f13b1c335f53615c510a48733a2ba4e11e8",
+      "refilledSha": "192299d7c7dfcba9839a1f476f4253cb6a6797898ac1ea86abeadc086c30e00a",
+      "asExported": {
+        "byType": {
+          "silk_over_copper": 4,
+          "solder_mask_bridge": 6,
+          "starved_thermal": 2,
+          "text_height": 8,
+          "lib_footprint_issues": 22,
+          "holes_co_located": 1,
+          "footprint_type_mismatch": 1,
+          "silk_edge_clearance": 3,
+          "clearance": 2
+        },
+        "unconnected": 1
+      },
+      "refilled": {
+        "byType": {
+          "silk_over_copper": 4,
+          "solder_mask_bridge": 6,
+          "starved_thermal": 2,
+          "text_height": 8,
+          "lib_footprint_issues": 22,
+          "holes_co_located": 1,
+          "footprint_type_mismatch": 1,
+          "silk_edge_clearance": 3
+        },
+        "unconnected": 1
+      },
+      "newFindings": 0,
+      "newUnconnected": 1,
+      "newTypes": [],
+      "items": [
+        [
+          "PTH pad 1 [+5V] of C3",
+          "Track [+5V] on B.Cu, length 2.8363 mm"
+        ]
+      ],
+      "exit": 5,
+      "note": null
+    }
+  ]
+}

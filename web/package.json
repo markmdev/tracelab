@@ -1,0 +1,13 @@
+{
+  "name": "tracelab-results",
+  "private": true,
+  "type": "module",
+  "description": "Static /results page for TRACELAB, served from public/",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "serve": "python3 -m http.server 8080 --directory public"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
