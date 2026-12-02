@@ -2,9 +2,12 @@ package com.tracelab.app.session
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.tracelab.app.scene.BoardGeometry
 import com.tracelab.engine.ai.ModelTransport
 import com.tracelab.engine.ai.RecordedRun
 import com.tracelab.engine.ai.RecordedTrial
@@ -49,7 +52,7 @@ data class AiRun(
     val costUsd: Double,
 )
 
-data class ThermalView(val enabled: Boolean, val amps: Double, val peakRiseC: Double?, val field: FloatArray?, val nx: Int, val ny: Int, val inside: BooleanArray?)
+data class ThermalView(val enabled: Boolean, val amps: Double, val peakRiseC: Double?, val field: FloatArray?, val nx: Int, val ny: Int, val inside: BooleanArray?, val requestedAt: Long = 0L)
 
 data class ProbeReport(val agreed: Int, val total: Int, val worstDeltaMm: Double)
 
@@ -57,10 +60,12 @@ data class ExportView(val fileName: String, val sha256: String, val removed: Int
 
 data class WorkbenchState(
     val ready: Boolean = false,
+    val interactive: Boolean = false,
+    val readyMs: Long? = null,
     val loadingStep: String = "Parsing the KiCad 8 board",
     val boardName: String = "ESP32 Flight Controller Rev 2",
     val counts: String = "",
-    val lid: LidVariant = Enclosure.LID_A,
+    val lid: LidVariant = Enclosure.LID_B,
     val pose: Pose = Pose(0.0, 0.0, 0.0),
     val dragging: Boolean = false,
     val liveFit: FitResult? = null,
@@ -70,7 +75,7 @@ data class WorkbenchState(
     val ai: AiRun? = null,
     val aiBusy: Boolean = false,
     val explode: Float = 0f,
-    val thermal: ThermalView = ThermalView(false, 1.5, null, null, 0, 0, null),
+    val thermal: ThermalView = ThermalView(true, 1.5, null, null, 0, 0, null),
     val probes: ProbeReport? = null,
     val export: ExportView? = null,
     val sheetOpen: Boolean = false,
@@ -107,10 +112,19 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
     private lateinit var verifiers: Map<String, RepairVerifier>
     private lateinit var fitVerifiers: Map<String, FitVerifier>
     private lateinit var recorded: List<RecordedTrial>
-    private lateinit var thermalModel: BoardThermalModel
-    private lateinit var thermalSystem: ThermalSystem
+    private var thermalModel: BoardThermalModel? = null
+    private var thermalSystem: ThermalSystem? = null
     private val thermalSolver = ThermalSolver()
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "tracelab-worker") }
+    private val heat = Executors.newSingleThreadExecutor { r -> Thread(r, "tracelab-thermal") }
+    private val mesh = Executors.newSingleThreadExecutor { r -> Thread(r, "tracelab-mesh") }
+    var geometry: BoardGeometry? = null
+        private set
+    var parsed: Board? = null
+        private set
+    val metrics = Metrics()
+    var pendingInputAt = 0L
+        private set
     private val ai = Executors.newSingleThreadExecutor { r -> Thread(r, "tracelab-ai") }
     private val main = Handler(Looper.getMainLooper())
     private var evaluationTicket = 0
@@ -119,54 +133,84 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
     val enclosure: Enclosure get() = verifier.scenario.enclosure
 
     var onStateChanged: (WorkbenchState) -> Unit = {}
+    var onPoseInput: (Pose) -> Unit = {}
 
     fun start() {
+        val started = SystemClock.uptimeMillis()
         worker.execute {
             val text = assets("board/${HeroBoard.STEM}.kicad_pcb")
             val parsed = Board.parse(text)
+            post { this.parsed = parsed }
+            heat.execute { buildThermal(parsed) }
+            mesh.execute {
+                val g = BoardGeometry.prepare(parsed)
+                Log.i(TAG, "STARTUP geometry ${SystemClock.uptimeMillis() - started} ms")
+                post { geometry = g }
+            }
             val r = HeroBoard.rules(assets("board/${HeroBoard.STEM}.kicad_pro"), parsed)
+            Log.i(TAG, "STARTUP parsed ${SystemClock.uptimeMillis() - started} ms")
             post { state = state.copy(loadingStep = "Building the enclosure and copper graph") }
             val v = HeroScenario.VARIANTS.associate { it.id to RepairVerifier(parsed, r, it) }
             val f = v.mapValues { (_, verifier) -> FitVerifier(verifier.scenario.enclosure) }
             val trials = RecordedRun.parse(assets(RECORDED_RUN))
-            post { state = state.copy(loadingStep = "Meshing the 64×64×4 thermal grid") }
-            val tm = BoardThermalModel.build(parsed)
-            val ts = ThermalSystem(tm.problem)
-            val start = v.getValue(Enclosure.LID_A.id).scenario.startPose
-            val verdict = v.getValue(Enclosure.LID_A.id).evaluate(start)
+            val start = v.getValue(state.lid.id).scenario.startPose
             val c = parsed.counts()
+            Log.i(TAG, "STARTUP verifiers ${SystemClock.uptimeMillis() - started} ms")
             post {
                 board = parsed
                 rules = r
                 verifiers = v
                 fitVerifiers = f
                 recorded = trials
-                thermalModel = tm
-                thermalSystem = ts
                 publishScene(parsed.tracks, start, emptySet())
                 state = state.copy(
                     ready = true,
                     counts = "${c.footprints} footprints · ${c.segments} segments · ${c.vias} vias · ${c.copperLayers} Cu layers",
                     pose = start,
-                    verdict = verdict,
-                    liveFit = verdict.fit,
                 )
+                state = state.copy(liveFit = quickFit(start))
+                evaluate(start, "As designed")
+                onStateChanged(state)
             }
         }
+    }
+
+    private fun buildThermal(parsed: Board) {
+        val started = SystemClock.uptimeMillis()
+        val model = BoardThermalModel.build(parsed)
+        val system = ThermalSystem(model.problem)
+        thermalModel = model
+        thermalSystem = system
+        Log.i(TAG, "STARTUP thermal model ${SystemClock.uptimeMillis() - started} ms")
+        solveThermal(state.thermal.amps, System.nanoTime())
+    }
+
+    fun markInteractive(readyMs: Long) {
+        if (state.interactive) return
+        state = state.copy(interactive = true, readyMs = readyMs)
+        Log.i(TAG, "STARTUP interactive $readyMs ms after process start")
     }
 
     fun send(command: Command) {
         if (!state.ready) return
         when (command) {
             is Command.SelectLid -> selectLid(command.variant)
-            is Command.DragBy -> dragBy(command.dxMm, command.dyMm)
+            is Command.DragBy -> {
+                pendingInputAt = System.nanoTime()
+                metrics.moveEvents++
+                dragBy(command.dxMm, command.dyMm)
+            }
             Command.DragEnd -> {
                 state = state.copy(dragging = false)
                 evaluate(state.pose, "Dragged")
             }
             is Command.Place -> {
+                pendingInputAt = System.nanoTime()
+                metrics.moveEvents++
                 val p = clamp(command.pose)
-                state = state.copy(pose = p, poseSource = command.source, liveFit = quickFit(p))
+                poseInput(p)
+                state = state.copy(pose = p, poseSource = command.source, liveFit = quickFit(p), export = null)
+                publishScene(board.tracks, p, emptySet())
                 evaluate(p, command.source)
             }
             Command.Reset -> {
@@ -200,6 +244,7 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
 
     private fun dragBy(dxMm: Double, dyMm: Double) {
         val p = clamp(Pose(state.pose.x + dxMm, state.pose.y + dyMm, state.pose.rotation))
+        poseInput(p)
         state = state.copy(pose = p, dragging = true, poseSource = "Dragged", liveFit = quickFit(p), export = null)
         publishScene(board.tracks, p, emptySet())
     }
@@ -230,11 +275,10 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
     }
 
     private fun applyVerdict(verdict: RepairVerdict, source: String) {
-        val edited = verdict.reroute?.takeIf { it.ok }?.let { verifier.editedTracks(it) }
+        val edited = verdict.reroute?.takeIf { it.ok && verdict.pass }?.let { verifier.editedTracks(it) }
         val added = verdict.reroute?.routes.orEmpty().flatMap { r -> r.path.points.zipWithNext().map { (a, b) -> "${a.x},${a.y}-${b.x},${b.y}" } }.toSet()
         publishScene(edited ?: board.tracks, verdict.pose, if (edited == null) emptySet() else added)
         state = state.copy(pose = verdict.pose, verdict = verdict, liveFit = verdict.fit, evaluating = false, poseSource = source)
-        if (state.thermal.enabled) thermal(true, state.thermal.amps)
         onStateChanged(state)
     }
 
@@ -325,18 +369,35 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
             sceneVersion++
             return
         }
+        val requested = System.nanoTime()
+        state = state.copy(thermal = state.thermal.copy(enabled = true, amps = amps))
+        sceneVersion++
+        heat.execute { solveThermal(amps, requested) }
+    }
+
+    private fun solveThermal(amps: Double, requestedAt: Long) {
+        val model = thermalModel ?: return
+        val system = thermalSystem ?: return
         val load = LoadCase.fiveVoltLoad(amps)
-        val model = thermalModel
-        val system = thermalSystem
-        worker.execute {
-            val s = thermalSolver.solve(system, model.power(load))
-            val top = FloatArray(model.nx * model.ny) { k -> s.temperatureC[0][k].toFloat() }
-            post {
-                state = state.copy(thermal = ThermalView(true, amps, s.peakRiseC(load.ambientC), top, model.nx, model.ny, model.problem.inside))
-                sceneVersion++
-                onStateChanged(state)
-            }
+        val s = thermalSolver.solve(system, model.power(load))
+        val top = FloatArray(model.nx * model.ny) { k -> s.temperatureC[0][k].toFloat() }
+        post {
+            if (state.thermal.amps != amps) return@post
+            state = state.copy(thermal = ThermalView(state.thermal.enabled, amps, s.peakRiseC(load.ambientC), top, model.nx, model.ny, model.problem.inside, requestedAt))
+            sceneVersion++
+            onStateChanged(state)
         }
+    }
+
+    private fun poseInput(p: Pose) {
+        onPoseInput(p)
+        metrics.inputMillis += (System.nanoTime() - pendingInputAt) / 1e6
+    }
+
+    fun inputApplied(now: Long) {
+        if (pendingInputAt == 0L) return
+        metrics.inputFrameMillis += (now - pendingInputAt) / 1e6
+        pendingInputAt = 0L
     }
 
     private fun export() {
@@ -380,17 +441,21 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
     fun shutdown() {
         worker.shutdownNow()
         ai.shutdownNow()
+        heat.shutdownNow()
+        mesh.shutdownNow()
     }
 
     fun readback(): String {
         val s = state
-        if (!s.ready) return "ready=false; loading=${s.loadingStep}"
+        if (!s.ready || !s.interactive) return "ready=false; loading=${s.loadingStep}"
         val v = s.verdict
         val fit = s.liveFit
         val checks = v?.checks?.joinToString(",") { "${it.id}:${if (it.pass) "pass" else "fail"}" }.orEmpty()
         val out = v?.paths?.firstOrNull { it.spec.id == "OUT-5V" }?.lengthMm
         return listOf(
-            "ready=${!s.evaluating && !s.aiBusy}",
+            "ready=true",
+            "busy=${s.evaluating || s.aiBusy}",
+            "readyMs=${s.readyMs ?: ""}",
             "lid=${s.lid.id}",
             "c3=${"%.3f,%.3f,%.0f".us(s.pose.x, s.pose.y, s.pose.rotation)}",
             "source=${s.poseSource}",
@@ -410,6 +475,8 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
             "probes=${s.probes?.let { "${it.agreed}/${it.total}" }.orEmpty()}",
             "export=${s.export?.sha256?.take(12).orEmpty()}",
             "sheet=${if (s.sheetOpen) "open" else "closed"}",
+            "loadA=${"%.1f".us(s.thermal.amps)}",
+            metrics.readback(),
         ).joinToString("; ")
     }
 
@@ -431,6 +498,7 @@ class Workbench(private val assets: (String) -> String, private val exportDir: F
 
     companion object {
         const val RECORDED_RUN = "recorded-ai-run.json"
+        const val TAG = "TRACELAB"
         const val SNAP_MM = 0.05
         const val REVEAL_MS = 1400L
         val TRIALS = listOf("trial-1", "trial-2", "trial-3")

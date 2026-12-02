@@ -32,8 +32,8 @@ object Look {
     const val NEW_COPPER = 0x38E1C6
     const val HOLE = 0x07090A
     const val EPOXY = 0x1D2124
-    const val SHIELD = 0xB9C0C6
-    const val CAN = 0xC8CDD2
+    const val SHIELD = 0x8E979E
+    const val CAN = 0xA7AEB4
     const val CAN_SLEEVE = 0x1F3550
     const val UNKNOWN = 0xF0B43C
     const val ALUMINIUM = 0xA9B4BD
@@ -100,20 +100,57 @@ object Look {
         }
     }
 
-    fun mesh(tris: Triangles, name: String, map: (Float, Float) -> Vector3): MeshResource? {
+    fun prepare(tris: Triangles, map: (Float, Float) -> Vector3): MeshPrep? {
         if (tris.vertexCount == 0) return null
-        val positions = ArrayList<Vector3>(tris.vertexCount)
-        val normals = ArrayList<Vector3>(tris.vertexCount)
-        val up = Vector3(0f, 0f, 1f)
+        val slots = HashMap<Long, Int>(tris.vertexCount)
+        val positions = ArrayList<Vector3>()
+        val indices = ArrayList<Int>(tris.vertexCount)
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var minZ = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        var maxZ = -Float.MAX_VALUE
         for (i in 0 until tris.vertexCount) {
-            positions += map(tris.x(i), tris.y(i))
-            normals += up
+            val x = tris.x(i)
+            val y = tris.y(i)
+            val key = (x.toRawBits().toLong() shl 32) or (y.toRawBits().toLong() and 0xFFFFFFFFL)
+            indices += slots.getOrPut(key) {
+                val v = map(x, y)
+                positions += v
+                minX = minOf(minX, v.x); maxX = maxOf(maxX, v.x)
+                minY = minOf(minY, v.y); maxY = maxOf(maxY, v.y)
+                minZ = minOf(minZ, v.z); maxZ = maxOf(maxZ, v.z)
+                positions.size - 1
+            }
         }
-        val model = MeshModel(positions, List(tris.vertexCount) { it }, normals)
+        val up = Vector3(0f, 0f, 1f)
         val box = BoundingBox(
-            center = Vector3((positions.minOf { it.x } + positions.maxOf { it.x }) / 2, (positions.minOf { it.y } + positions.maxOf { it.y }) / 2, (positions.minOf { it.z } + positions.maxOf { it.z }) / 2),
-            halfExtent = Vector3((positions.maxOf { it.x } - positions.minOf { it.x }) / 2 + 0.001f, (positions.maxOf { it.y } - positions.minOf { it.y }) / 2 + 0.001f, (positions.maxOf { it.z } - positions.minOf { it.z }) / 2 + 0.001f),
+            center = Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2),
+            halfExtent = Vector3((maxX - minX) / 2 + 0.001f, (maxY - minY) / 2 + 0.001f, (maxZ - minZ) / 2 + 0.001f),
         )
-        return MeshResource.createWithMeshModel(model, box, name).apply { toGlobal() }
+        return MeshPrep(MeshModel(positions, indices, List(positions.size) { up }), box)
     }
+
+    fun cylinder(height: Float, radius: Float, segments: Int): MeshPrep {
+        val positions = ArrayList<Vector3>(segments * 2)
+        for (k in 0 until segments) {
+            val t = 2 * Math.PI * k / segments
+            val x = (radius * kotlin.math.cos(t)).toFloat()
+            val z = (radius * kotlin.math.sin(t)).toFloat()
+            positions += Vector3(x, -height / 2, z)
+            positions += Vector3(x, height / 2, z)
+        }
+        val indices = ArrayList<Int>(segments * 6)
+        for (k in 0 until segments) {
+            val n = (k + 1) % segments
+            indices += listOf(2 * k, 2 * n, 2 * k + 1, 2 * k + 1, 2 * n, 2 * n + 1)
+        }
+        val normals = positions.map { Vector3(it.x / radius, 0f, it.z / radius) }
+        return MeshPrep(MeshModel(positions, indices, normals), BoundingBox(Vector3(0f, 0f, 0f), Vector3(radius, height / 2, radius)))
+    }
+
+    fun mesh(prep: MeshPrep, name: String): MeshResource = MeshResource.createWithMeshModel(prep.model, prep.box, name).apply { toGlobal() }
 }
+
+class MeshPrep(val model: MeshModel, val box: BoundingBox)

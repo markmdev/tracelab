@@ -10,11 +10,11 @@ C3=tracelab.c3
 TIMEOUT_S="${VERIFY_TIMEOUT_S:-40}"
 
 START_POSE="207.575,90.625,0"
-TRIAL1_POSE="208.200,88.300,0"
 TRIAL2_POSE="208.400,86.800,0"
-BASELINE_B_POSE="208.100,86.800,0"
-TRIAL1_EXPORT=692812bb2425
+TRIAL2_EXPORT=b15edc0f55b7
+BASELINE_A_POSE="208.100,88.300,0"
 ALL_PASS="FIT:pass,COPPER:pass,RULES:pass,LOOP:pass"
+COLD_LAUNCH_BUDGET_MS=3000
 
 mkdir -p "$OUT"
 LOG="$OUT/verify-tracelab.log"
@@ -102,7 +102,7 @@ move_c3_by() {
 }
 
 shot() {
-    pico-cli capture screenshot --out "$OUT/$1.png" --replace >>"$LOG" 2>&1 || fail "screenshot $1 failed"
+    pico-cli capture screenshot --spatial --size 1920x1080 --out "$OUT/$1.png" --replace >>"$LOG" 2>&1 || fail "screenshot $1 failed"
     say "  screenshot: $OUT/$1.png"
 }
 
@@ -114,52 +114,52 @@ status="$(pico-cli emulator status --format json 2>&1)"
 
 pico-cli app install "$APK" --replace >>"$LOG" 2>&1 || fail "install failed"
 pico-cli app stop "$PKG" >>"$LOG" 2>&1 || true
+pico-cli shell "pm clear $PKG" >>"$LOG" 2>&1 || fail "could not clear app data"
 pico-cli app launch "$PKG" >>"$LOG" 2>&1 || fail "launch failed"
 
-expect "launches on the real Rev 2 board with C3 clashing Lid A's rib" \
-    ready=true lid=A "c3=$START_POSE" fit=Clash nominalMm=-1.20 worstMm=-1.86 verdict=fail
-shot 01-planted-clash-lid-a
+expect "cold launch opens the real Rev 2 board with C3 clashing Lid B's rib and the thermal field on" \
+    ready=true busy=false lid=B "c3=$START_POSE" fit=Clash nominalMm=-1.40 worstMm=-2.06 verdict=fail thermal=on peakRiseC=60.4
+ready_ms="$(field "$(readback)" readyMs)"
+[ -n "$ready_ms" ] && [ "$ready_ms" -le "$COLD_LAUNCH_BUDGET_MS" ] || fail "cold launch took ${ready_ms:-?} ms (budget $COLD_LAUNCH_BUDGET_MS ms)"
+say "  cold launch to interactive: $ready_ms ms"
+shot 01-planted-clash-lid-b
 
 act open_verification
 act run_ray_probes
 expect "PICO scene.rayCast agrees with the Kotlin BVH on all 12 lid probes" sheet=open probes=12/12
 shot 02-verification-probes
+act close_verification
 
-act replay_trial_1
+act replay_trial_2
 expect "recorded AI run: rejected, retried with measured feedback, then accepted" \
-    ready=true "ai=Recorded AI run/trial-1/3 calls/accepted" rejectThenAccept=true "c3=$TRIAL1_POSE" "checks=$ALL_PASS" verdict=pass rerouted=2
-shot 03-replay-trial-1-accepted
+    busy=false lid=B "ai=Recorded AI run/trial-2/3 calls/accepted" rejectThenAccept=true "c3=$TRIAL2_POSE" "checks=$ALL_PASS" verdict=pass
+shot 03-replay-trial-2-accepted
 
 act export_board
-expect "export writes the repaired board with the same bytes KiCad checked" "export=$TRIAL1_EXPORT"
+expect "export writes the repaired board with the same bytes KiCad checked" busy=false "export=$TRIAL2_EXPORT"
+shot 04-export-matches-kicad
 
 act explode_layers
 expect "Z-explode separates all four copper layers" explode=1.00
-shot 04-exploded-layers
+shot 05-exploded-layers
 act collapse_layers
 expect "layers collapse back" explode=0.00
 
-act thermal_on
-expect "thermal overlay solves the example 1.5 A load" thermal=on peakRiseC=60.4
-shot 05-thermal-overlay
-act thermal_off
-expect "thermal overlay off" thermal=off
+act load_1_0_a
+expect "thermal field re-solves at 1.0 A" thermal=on loadA=1.0
+act load_1_5_a
+expect "thermal field shows the example 1.5 A peak rise" thermal=on peakRiseC=60.4
+shot 06-thermal-peak-rise
 
-act lid_b
-act replay_trial_2
-expect "Lid B recorded run ends at a pose that passes all four checks" \
-    ready=true lid=B "ai=Recorded AI run/trial-2/3 calls/accepted" "c3=$TRIAL2_POSE" "checks=$ALL_PASS" verdict=pass
-shot 06-replay-trial-2-lid-b
-
+act lid_a
 act reset_c3
-expect "reset puts C3 back into the Lid B rib" ready=true lid=B "c3=$START_POSE" fit=Clash nominalMm=-1.40 worstMm=-2.06
-
+expect "Lid A puts the same rib fault under C3" busy=false lid=A "c3=$START_POSE" fit=Clash nominalMm=-1.20 worstMm=-1.86 verdict=fail
 act nearest_clear_pose
-expect "nearest clear pose baseline matches the headless run" ready=true "c3=$BASELINE_B_POSE" verdict=pass
-shot 07-nearest-clear-lid-b
+expect "nearest clear pose baseline matches the headless run" busy=false lid=A "c3=$BASELINE_A_POSE" verdict=pass
+shot 07-nearest-clear-lid-a
 
 move_c3_by 0 -0.024
-expect "moving C3 3 mm south through the semantic move action brings the clash back" ready=true lid=B fit=Clash verdict=fail
+expect "moving C3 3 mm south through the semantic move action brings the clash back" busy=false lid=A fit=Clash verdict=fail
 shot 08-moved-back-into-rib
 
 say "ALL CHECKS PASSED"

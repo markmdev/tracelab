@@ -1,10 +1,12 @@
 package com.tracelab.engine.thermal
 
 import com.tracelab.engine.board.Board
+import com.tracelab.engine.board.CopperItem
 import com.tracelab.engine.board.CopperModel
 import com.tracelab.engine.board.PadType
 import com.tracelab.engine.board.ShapeDistance
 import com.tracelab.engine.geom.KicadTransform
+import com.tracelab.engine.geom.Polygon
 import com.tracelab.engine.geom.Rect
 import com.tracelab.engine.geom.Vec2
 import kotlin.math.PI
@@ -100,6 +102,10 @@ class BoardThermalModel(
                     (if (pose == null) pad.center() else pad.center(pose.first, pose.second)) to pad
                 }
             }
+            val fillRows = layers.map { name ->
+                val polys = model.items.filterIsInstance<CopperItem.FillItem>().filter { it.layer == name }.map { it.polygon }
+                Array(ny * SAMPLES) { row -> polys.map { crossings(it, frame.minY + (row + 0.5) / SAMPLES * ch) } }
+            }
             for (j in 0 until ny) for (i in 0 until nx) {
                 val idx = i + j * nx
                 var inCount = 0
@@ -113,9 +119,11 @@ class BoardThermalModel(
                         holeCount++
                         continue
                     }
-                    val near = model.near(Rect(p.x, p.y, p.x, p.y))
+                    val near = model.near(Rect(p.x, p.y, p.x, p.y)).filter { it !is CopperItem.FillItem }
+                    val row = j * SAMPLES + sj
                     for ((l, name) in layers.withIndex()) {
-                        if (near.any { it.layers.contains(name) && ShapeDistance.pointTo(p, it.shape) <= 0.0 }) counts[l]++
+                        val inFill = fillRows[l][row].any { xs -> insideSpans(xs, p.x) }
+                        if (inFill || near.any { it.layers.contains(name) && ShapeDistance.pointTo(p, it.shape) <= 0.0 }) counts[l]++
                     }
                 }
                 val total = SAMPLES * SAMPLES
@@ -166,6 +174,23 @@ class BoardThermalModel(
             )
             val built = BoardThermalModel(board, frame, problem, sources)
             return BoardThermalModel(board, frame, problem.withPower(built.power(load)), sources)
+        }
+
+        private fun crossings(poly: Polygon, y: Double): DoubleArray {
+            val pts = poly.points
+            val xs = ArrayList<Double>()
+            for (k in pts.indices) {
+                val a = pts[k]
+                val b = pts[(k + 1) % pts.size]
+                if ((a.y > y) != (b.y > y)) xs += a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)
+            }
+            return xs.sorted().toDoubleArray()
+        }
+
+        private fun insideSpans(xs: DoubleArray, x: Double): Boolean {
+            var count = 0
+            for (v in xs) if (v < x) count++ else break
+            return count % 2 == 1
         }
 
         private fun areaOfBarrel(holeRadiusMm: Double): Double {

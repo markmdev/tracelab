@@ -14,6 +14,10 @@ import com.tracelab.engine.geom.Vec2
 object Overlays {
     const val LEGEND_MIN_C = 25.0
     const val LEGEND_MAX_C = 95.0
+    private const val HEAT_FADE_FROM_C = 27.0
+    private const val HEAT_OPAQUE_AT_C = 52.0
+    private const val MIN_HEAT_ALPHA = 36
+    private const val MAX_HEAT_ALPHA = 225
     private const val SILK = 0xFFF4F1E8.toInt()
     private val STOPS = listOf(
         0.0 to intArrayOf(0, 0, 4),
@@ -93,12 +97,17 @@ object Overlays {
         try {
             for (j in 0 until ny) for (i in 0 until nx) {
                 val k = j * nx + i
-                small.setPixel(i, j, if (inside[k]) (heat(field[k].toDouble()) and 0x00FFFFFF) or (0xD8 shl 24) else Color.TRANSPARENT)
+                small.setPixel(i, j, if (inside[k]) (heat(field[k].toDouble()) and 0x00FFFFFF) or (heatAlpha(field[k].toDouble()) shl 24) else Color.TRANSPARENT)
             }
             return Bitmap.createScaledBitmap(small, nx * 8, ny * 8, true)
         } finally {
             small.recycle()
         }
+    }
+
+    private fun heatAlpha(c: Double): Int {
+        val u = ((c - HEAT_FADE_FROM_C) / (HEAT_OPAQUE_AT_C - HEAT_FADE_FROM_C)).coerceIn(0.0, 1.0)
+        return (MIN_HEAT_ALPHA + u * (MAX_HEAT_ALPHA - MIN_HEAT_ALPHA)).toInt()
     }
 
     fun legend(caption: String): Bitmap {

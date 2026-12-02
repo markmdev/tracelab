@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
@@ -42,23 +44,25 @@ private val ON_ACCENT = Color(0xFF06201B)
 private val PASS = Color(0xFF3CCB7F)
 private val FAIL = Color(0xFFFF6B6E)
 private val WARN = Color(0xFFF0B43C)
+private val AI_LOG_HEIGHT = 106.dp
+private val LABEL_WIDTH = 74.dp
+val PANEL_WIDTH = 620.dp
 
 @Composable
 fun ControlPanel(state: WorkbenchState, send: (Command) -> Unit) {
     Column(
-        modifier = Modifier.width(620.dp).clip(RoundedCornerShape(28.dp)).background(PANEL).padding(horizontal = 26.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.width(PANEL_WIDTH).clip(RoundedCornerShape(28.dp)).background(PANEL).padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("TRACELAB", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = INK)
             Text("PCB × enclosure co-pilot", fontSize = 15.sp, color = MUTED)
         }
-        Text("${state.boardName} · KiCad 8 · MIT", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = INK)
-        if (!state.ready) {
-            Text("${state.loadingStep}…", fontSize = 15.sp, color = MUTED)
-            return@Column
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("${state.boardName} · KiCad 8 · MIT", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = INK)
+            Text(if (state.ready) state.counts else "${state.loadingStep}…", fontSize = 13.sp, color = MUTED)
         }
-        Text(state.counts, fontSize = 13.sp, color = MUTED)
+        if (!state.ready) return@Column
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Lid", fontSize = 14.sp, color = MUTED)
             listOf(Enclosure.LID_A, Enclosure.LID_B).forEach { v ->
@@ -67,7 +71,10 @@ fun ControlPanel(state: WorkbenchState, send: (Command) -> Unit) {
         }
         FitBanner(state)
         Card {
-            Text("AI repair", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = INK)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("AI repair", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = INK)
+                Badge("Recorded AI run")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Workbench.TRIALS.forEachIndexed { i, t ->
                     Button(
@@ -75,64 +82,56 @@ fun ControlPanel(state: WorkbenchState, send: (Command) -> Unit) {
                         colors = if (i == 0) ButtonDefaults.buttonColors(ACCENT, ON_ACCENT) else ButtonDefaults.buttonColors(CARD, INK),
                     ) { Text(if (i == 0) "Replay repair" else "Trial ${i + 1}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                 }
-                Badge("Recorded AI run")
+                Button(onClick = { send(Command.TryLive) }) { Text("Try live", fontSize = 14.sp) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { send(Command.TryLive) }) { Text("Try live repair", fontSize = 14.sp) }
-                Text("Claude Sonnet 5.5 via relay at ${state.relayUrl.removePrefix("http://")}", fontSize = 12.sp, color = MUTED)
-            }
-            state.ai?.let { run ->
-                Text(run.goal, fontSize = 13.sp, color = MUTED)
+            Column(Modifier.height(AI_LOG_HEIGHT), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val run = state.ai
+                if (run == null) {
+                    Line("The model proposes one C3 pose at a time. Kotlin checks accept or reject it.", MUTED)
+                    Line("Live calls go to Claude Sonnet 5.5 through the relay at ${state.relayUrl.removePrefix("http://")}.", MUTED)
+                    return@Column
+                }
                 run.attempts.forEach { a ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Dot(if (a.pass) PASS else FAIL)
-                        Text(
-                            "Call ${a.call} · ${a.pose?.let { "x %.2f, y %.2f".us(it.x, it.y) } ?: "no pose"} · ${if (a.pass) "accepted" else a.headline.take(70)}",
-                            fontSize = 13.sp,
-                            color = INK,
-                        )
+                        Line("Call ${a.call} · ${a.pose?.let { "x %.2f, y %.2f".us(it.x, it.y) } ?: "no pose"} · ${if (a.pass) "accepted" else a.headline}", INK)
                     }
                 }
-                Text(run.status, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (run.accepted) PASS else MUTED)
+                Line(run.status, if (run.accepted) PASS else MUTED, FontWeight.Medium)
                 if (run.attempts.isNotEmpty()) {
-                    Text(
-                        "${run.source} · request ${run.attempts.last().requestId} · ${"$%.4f".us(run.costUsd)}${if (run.rejectThenAccept) " · rejected, then a different pose accepted" else ""}",
-                        fontSize = 12.sp,
-                        color = MUTED,
-                    )
+                    Line("${run.source} · request ${run.attempts.last().requestId} · ${"$%.4f".us(run.costUsd)}${if (run.rejectThenAccept) " · rejected, then accepted" else ""}", MUTED)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { send(Command.NearestClear) }) { Text("Nearest clear pose", fontSize = 14.sp) }
             Button(onClick = { send(Command.Reset) }) { Text("Reset C3", fontSize = 14.sp) }
-            Button(onClick = { send(Command.Sheet(!state.sheetOpen)) }) { Text(if (state.sheetOpen) "Hide verification" else "Verification", fontSize = 14.sp) }
+            Button(onClick = { send(Command.Sheet(!state.sheetOpen)) }) { Text(if (state.sheetOpen) "Hide checks" else "Verification", fontSize = 14.sp) }
+            Button(
+                onClick = { send(Command.Export) },
+                colors = if (state.repaired) ButtonDefaults.buttonColors(ACCENT, ON_ACCENT) else ButtonDefaults.buttonColors(CARD, MUTED),
+            ) { Text("Export", fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
         }
+        Line(state.export?.let { "Saved ${it.fileName} · sha ${it.sha256.take(12)} · refill zones in KiCad before DRC" } ?: state.message ?: " ", MUTED)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Z-explode", fontSize = 14.sp, color = INK)
-            Slider(value = state.explode, onValueChange = { send(Command.Explode(it)) }, modifier = Modifier.width(300.dp), valueRange = 0f..1f)
+            Text("Z-explode", fontSize = 14.sp, color = INK, modifier = Modifier.width(LABEL_WIDTH))
+            Slider(value = state.explode, onValueChange = { send(Command.Explode(it)) }, modifier = Modifier.width(320.dp), valueRange = 0f..1f)
             Text("%.0f%%".us(state.explode * 100), fontSize = 13.sp, color = MUTED)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Thermal", fontSize = 14.sp, color = INK)
+            Text("Thermal", fontSize = 14.sp, color = INK, modifier = Modifier.width(LABEL_WIDTH))
             Switch(checked = state.thermal.enabled, onCheckedChange = { send(Command.Thermal(it)) })
             listOf(0.5, 1.0, 1.5).forEach { a ->
                 Choice("%.1f A".us(a), selected = state.thermal.amps == a) { send(Command.Thermal(true, a)) }
             }
             state.thermal.peakRiseC?.takeIf { state.thermal.enabled }?.let { Text("peak +%.1f °C".us(it), fontSize = 13.sp, color = WARN) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = { send(Command.Export) },
-                colors = if (state.repaired) ButtonDefaults.buttonColors(ACCENT, ON_ACCENT) else ButtonDefaults.buttonColors(CARD, MUTED),
-            ) { Text("Export .kicad_pcb", fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-            Text(
-                state.export?.let { "Saved ${it.fileName} · sha ${it.sha256.take(12)} · refill zones in KiCad before DRC" } ?: state.message.orEmpty(),
-                fontSize = 12.sp,
-                color = MUTED,
-            )
-        }
     }
+}
+
+@Composable
+private fun Line(text: String, color: Color, weight: FontWeight = FontWeight.Normal) {
+    Text(text, fontSize = 13.sp, color = color, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -185,8 +184,8 @@ fun VerificationPanel(state: WorkbenchState, send: (Command) -> Unit, onProbe: (
         return
     }
     Column(
-        modifier = Modifier.width(600.dp).clip(RoundedCornerShape(28.dp)).background(PANEL).padding(horizontal = 26.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.width(PANEL_WIDTH).clip(RoundedCornerShape(28.dp)).background(PANEL).padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val v = state.verdict
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -203,17 +202,18 @@ fun VerificationPanel(state: WorkbenchState, send: (Command) -> Unit, onProbe: (
                     Dot(if (c.pass) PASS else FAIL)
                     Text(c.id.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = INK)
                 }
-                Text(c.measured, fontSize = 13.sp, color = INK)
-                c.details.take(3).forEach { Text(it, fontSize = 12.sp, color = MUTED) }
+                Line(c.measured, INK)
             }
         }
         Card {
             Text("Tolerance stack (Z)", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = INK)
             val stack = ToleranceStack()
-            stack.lines(0.30).forEach { (label, mm) ->
+            stack.lines(0.30).chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(label, fontSize = 12.sp, color = MUTED, modifier = Modifier.width(260.dp))
-                    Text("%.2f mm".us(mm), fontSize = 12.sp, color = INK)
+                    pair.forEach { (label, mm) ->
+                        Text(label, fontSize = 12.sp, color = MUTED, modifier = Modifier.width(170.dp))
+                        Text("%.2f mm".us(mm), fontSize = 12.sp, color = INK, modifier = Modifier.width(70.dp))
+                    }
                 }
             }
             Text("Required worst-case margin +%.2f mm · XY stack %.2f mm".us(FitVerifier.REQUIRED_MARGIN, stack.xyStack(0.20)), fontSize = 12.sp, color = INK)
@@ -229,8 +229,7 @@ fun VerificationPanel(state: WorkbenchState, send: (Command) -> Unit, onProbe: (
                 color = if (state.probes?.let { it.agreed == it.total } == true) PASS else MUTED,
             )
         }
-        Text("Exports keep every untouched KiCad record byte-identical. Refill zones (B) in KiCad 8 before running DRC.", fontSize = 12.sp, color = MUTED)
-        Button(onClick = { send(Command.Sheet(false)) }) { Text("Close", fontSize = 14.sp) }
+        Line("Exports keep every untouched KiCad record byte-identical. Refill zones in KiCad 8 before DRC.", MUTED)
     }
 }
 
