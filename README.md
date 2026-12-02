@@ -1,15 +1,17 @@
 # TRACELAB
 
-**Fix a PCB that doesn't fit its enclosure, in the headset, and hand KiCad a board it accepts.**
+**This drone's case won't close.**
 
-TRACELAB is a PICO OS 6 spatial app. It opens a real KiCad 8 board inside its machined lid, shows the part the lid rib crushes, moves that part, reroutes its copper with 45° traces and runs four deterministic checks (fit, copper, keep-outs, power-path length). Claude Sonnet 5.5 only proposes poses. Kotlin decides. The repaired board exports as a `.kicad_pcb` that KiCad 8.0.9 re-checks with zero new findings.
+A capacitor on an ESP32 flight controller sticks 2.06 mm into the rib of its lid, a modeled benchmark lid built against the real board. TRACELAB is a PICO OS 6 spatial app that puts the real KiCad 8 board and that lid in front of you. Move C3 in PICO space, watch its copper reroute with 45° traces, and export a `.kicad_pcb` that KiCad 8.0.9 re-checks with no new findings after zone refill.
 
-| Clash: Lid B's rib closes 2.06 mm into C3 | Repaired: C3 moved, 8 new copper segments, all four checks pass |
+Four deterministic Kotlin checks decide every pose: fit, copper, keep-outs and power-path length. Claude Sonnet 5.5 can propose a pose, but only the checks can accept it.
+
+| Clash: the rib cuts 2.06 mm into C3 | Repaired: clear, +0.55 mm gap, 8 new copper segments |
 |---|---|
 | ![Clash](docs/img/esp32-fc-rev2-clash.png) | ![Repaired](docs/img/esp32-fc-rev2-repaired.png) |
 
-- **Download the APK:** [tracelab-debug.apk](https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk) (35.7 MB) · SHA-256 `APK_SHA256_PENDING`
-- **Results sheet:** https://tracelab.markmorgan-dev.workers.dev/results/
+- **Download the APK:** [tracelab-debug.apk, v1.0.1](https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk) · SHA-256 `APK_SHA256_PENDING`
+- **Results sheet:** https://tracelab.markmorgan-dev.workers.dev/
 - **Release:** [v1.0.1](https://github.com/markmdev/tracelab/releases/tag/v1.0.1)
 
 ## Try it in two minutes
@@ -25,13 +27,37 @@ pico-cli app launch com.tracelab.app
 
 Then:
 
-1. **Board 1 (ESP32 Flight Controller Rev 2) opens on the clash.** C3 sits under Lid B's rib: the caliper reads −2.06 mm worst-case closure and the rib glows red.
+1. **Board 1 (ESP32 Flight Controller Rev 2) opens on the clash.** C3 sits under Lid B's rib: the caliper reads −2.06 mm worst-case closure and the rib glows red. Nothing has been edited yet, so CHECKS reads Unedited baseline · 0 new segments.
 2. **Press Replay** in AI REPAIR. This replays the recorded Trial 2 offline: call 1 returns no pose, call 2 lands exactly on the 0.450 mm limit and is rejected, call 3 clears at 0.550 mm and is accepted. The new copper appears in green and CHECKS reads 4 of 4.
-3. **Press Export .kicad_pcb.** The receipt above the toolbar names the file and its hash (`b15edc0f55b7…`, the same bytes KiCad checked). Pull it with `pico-cli files pull /sdcard/Android/data/com.tracelab.app/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb`, open it in KiCad 8, press **B** to refill zones, then run DRC.
+3. **Press Export .kicad_pcb.** A banner names the file and its hash (`b15edc0f55b7…`, the same bytes KiCad checked). Pull it with `pico-cli files pull /sdcard/Android/data/com.tracelab.app/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb`, open it in KiCad 8, press **B** to refill zones, then run DRC.
 4. **Drag Z-explode past 50 %** to open the four copper layers. The STACKUP card lists each layer with a copper leader to its edge.
 5. **Try Boards 2 and 3** (pico-ice, WS2812 LED controller) and press **Find nearest clear**.
 
 **Try live** asks Claude Sonnet 5.5 for a new repair through an optional local relay (`tools/ai-relay/relay.py`, reached from the emulator at `10.0.2.2:8787`). Without it, the app says so and Replay keeps working.
+
+## Why PICO OS 6 Spatial
+
+- **See the bite in depth.** A lid closes in Z. A flat layout can't show which tall part a rib lands on. In the headset the real board and lid geometry sit in front of you, and C3 glows red where they meet.
+- **Look inside the copper.** Z-explode pulls the flight controller's four copper layers apart, with a leader from each layer to its row in the stackup.
+- **Fix fit and copper in one loop.** Move the part and all four checks re-run on that exact pose. New 45° copper draws in place, and Export turns on only when everything passes.
+- **Built for agents too.** The app publishes its controls as semantic `pico-cli interact` actions (`board_1`, `replay_trial_2`, `export_board`, `run_ray_probes`, and more). Our own verification drives the app through them.
+
+## How agents built TRACELAB with PICO CLI
+
+Coding agents wrote the Kotlin engine and the PICO app, then checked their work with this loop:
+
+1. **Build** the APK and run the unit tests.
+2. **Drive** it with `tools/verify-tracelab.sh`: install on PICO Emulator 6.2.1, cold-launch, then step through `pico-cli interact` actions, reading the app's state back after each one and hashing the exported file on the device.
+3. **Measure** with `tools/measure-tracelab.sh`, which moves the part and switches loads to write `bench/emulator/interactive-metrics.json`.
+4. **Check in KiCad** with `tools/kicad/verify.sh` on an AWS host running KiCad 8.0.9: refill zones, run DRC, and pair every finding with the baseline by UUID in `drc_diff.py`.
+
+Three bugs, their fixes, and what guards them now:
+
+| Bug | Fix | Guard |
+|---|---|---|
+| On the scaled stage, PICO's `scene.rayCast` disagreed with the Kotlin lid geometry on 10 of 12 probes. | Divide PICO hit distances by the stage scale ([a7513fe](https://github.com/markmdev/tracelab/commit/a7513fe)). Probes went from 2 of 12 to 12 of 12. | `verify-tracelab.sh` fails unless all 12 agree. |
+| KiCad DRC on a pico-ice repair showed the rerouted copper cutting a ground pour in two. | A `PourCuts.kt` preflight makes the rerouter reject pour-splitting copper before export ([7b91c81](https://github.com/markmdev/tracelab/commit/7b91c81)). | A repro test in `BenchmarkBoardsTest`, and KiCad DRC on each published board file. |
+| Export could save a pose that had already moved, or a lid that had changed, before the checks re-ran. | Every board, lid or pose change starts a new revision; Export stays off until the current pose passes ([1c72515](https://github.com/markmdev/tracelab/commit/1c72515)). | `ExportRevisionTest`. |
 
 ## What is real and what is a benchmark scenario
 
@@ -39,7 +65,7 @@ Then:
 - **Enclosures are TRACELAB benchmark lids.** The ribs, the simulated fence on pico-ice and the edge rib on the LED controller are our fixtures, planted against each layout. They are not defects in the upstream designs, and they say nothing about EMI performance. The LED controller's C3 can height (8 × 11.5 mm) is assumed.
 - **KiCad 8.0.9 checked 14 files:** 3 baselines, 7 repairs and 4 negative controls (repairs with the new copper deliberately left out). After zone refill the 7 repairs add **0 new findings and 0 new unconnected items** over their baselines, and KiCad catches all 4 controls. Baselines are not clean: ESP32 64 warnings / 0 errors, pico-ice 114 warnings / 12 errors, WS2812 38 warnings / 9 errors. Every report is in [`kicad-drc/`](kicad-drc/).
 - **The on-device copper check is a preflight.** It models pour splits on a 25 µm raster from the saved fills. KiCad refill and DRC are the final word, which is why every export says so.
-- **Device testing:** PICO Emulator 6.2.1 only. No physical headset and no real hand or pointer drags were used. The emulator latency number is an accessibility move to the next ECS tick, not a rendered-frame measurement.
+- **Device testing:** PICO Emulator 6.2.1 only. No physical headset and no real hand or pointer drags were used. The emulator latency number (17.2 ms p95, above the 16.7 ms target) is an accessibility move to the next ECS tick, not a rendered-frame measurement.
 
 ## Build
 
@@ -59,7 +85,8 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
 | What | Command |
 |---|---|
 | Engine and app unit tests | `cd android && ./gradlew --no-daemon test` |
-| Regenerate the 7 repairs and 4 controls (must match the hashes in `kicad-drc/*/*/sha256.txt`) | `cd android && ./gradlew --no-daemon :engine:artifacts -Ptracelab.report=/tmp/tracelab-artifacts` |
+| Regenerate the 4 nearest-clear repairs, 4 negative controls and the cosmetic baseline (must match the hashes in `kicad-drc/*/*/sha256.txt`) | `cd android && ./gradlew --no-daemon :engine:artifacts -Ptracelab.report=/tmp/tracelab-artifacts` |
+| Verify the 3 AI-trial exports byte for byte against the recorded run | `cd android && ./gradlew --no-daemon :engine:test --tests '*RecordedRunReplayTest'` |
 | KiCad DRC on any set of boards (needs `kicad-cli` 8.0.9) | `tools/kicad/verify.sh <baseline-dir> <out-dir> <candidate-dir>...` |
 | DRC diff and runner tests | `python3 -m unittest discover tools/kicad` |
 | Relay tests (no network, no paid calls) | `python3 -m unittest discover tools/ai-relay` |
