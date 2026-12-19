@@ -173,6 +173,91 @@ function lidFixture(label) {
   return { rib: RIB_COPY[kind] ?? kind, ribAt: at };
 }
 
+function chord(solid, axis, at) {
+  if (solid.shape === "box") {
+    const [lo, hi, min, max] = axis === "x" ? [solid.minY, solid.maxY, solid.minX, solid.maxX] : [solid.minX, solid.maxX, solid.minY, solid.maxY];
+    return at < lo || at > hi ? null : [min, max];
+  }
+  const off = at - (axis === "x" ? solid.y : solid.x);
+  const mid = axis === "x" ? solid.x : solid.y;
+  if (Math.abs(off) >= solid.radiusMm) return null;
+  const half = Math.sqrt(solid.radiusMm ** 2 - off ** 2);
+  return [mid - half, mid + half];
+}
+
+function outlineSpans(outline, axis, at) {
+  const [c, a] = axis === "x" ? [1, 0] : [0, 1];
+  const hits = [];
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length];
+    if ((p[c] > at) !== (q[c] > at)) hits.push(p[a] + ((at - p[c]) * (q[a] - p[a])) / (q[c] - p[c]));
+  });
+  hits.sort((m, n) => m - n);
+  return hits.flatMap((v, i) => (i % 2 ? [] : [{ minMm: round(v, 4), maxMm: round(hits[i + 1], 4) }]));
+}
+
+export function sectionCut(lid, board, at) {
+  const shell = (name) => lid.solids.filter((s) => s.shell === name).flatMap((s) => {
+    const span = chord(s, lid.axis, at);
+    return span ? [{ id: s.id, kind: s.kind, minMm: round(span[0], 4), maxMm: round(span[1], 4), zMinMm: s.zMinMm, zMaxMm: s.zMaxMm }] : [];
+  });
+  return { atMm: round(at, 4), lid: shell("lid"), base: shell("base"), board: outlineSpans(board.outline, lid.axis, at) };
+}
+
+function engineCut(lid, board) {
+  const cut = sectionCut(lid, board, lid.cutAtMm);
+  // WHY: the engine writes six significant digits, so a coordinate past 100 mm is only good to half a micron.
+  const close = (a, b) => Math.abs(a - b) < 6e-4;
+  const mine = [...cut.lid, ...cut.base];
+  const theirs = lid.designedCut.solids;
+  const agree = mine.length === theirs.length && mine.every((r, i) => r.id === theirs[i].id && close(r.minMm, theirs[i].min) && close(r.maxMm, theirs[i].max))
+    && cut.board.length === lid.designedCut.board.length && cut.board.every((r, i) => close(r.minMm, lid.designedCut.board[i].min) && close(r.maxMm, lid.designedCut.board[i].max));
+  if (!agree) throw new Error(`lid ${lid.id}: the page cuts the enclosure at ${lid.axis === "x" ? "y" : "x"} ${lid.cutAtMm} differently from the engine`);
+  return cut;
+}
+
+export function fitSection(lid, board, fault, repair) {
+  const t = lid.tolerance;
+  const cross = lid.axis === "x" ? "y" : "x";
+  if (repair.pose.rot !== lid.designedPose.rotation) throw new Error(`lid ${lid.id}: the repair turns the part, so its section can't be slid from the designed one`);
+  const travel = repair.pose[lid.axis] - lid.designedPose[lid.axis];
+  const clash = { minMm: lid.part.minMm, maxMm: lid.part.maxMm };
+  const repaired = { minMm: round(clash.minMm + travel, 4), maxMm: round(clash.maxMm + travel, 4) };
+  const cuts = { clash: engineCut(lid, board), repaired: sectionCut(lid, board, lid.cutAtMm + repair.pose[cross] - lid.designedPose[cross]) };
+  const ribs = [cuts.clash, cuts.repaired].map((c) => c.lid.find((r) => r.kind === "LID_RIB"));
+  if (!ribs[0] || !ribs[1] || ribs[0].minMm !== ribs[1].minMm || ribs[0].maxMm !== ribs[1].maxMm) throw new Error(`lid ${lid.id}: the rib isn't the same in both sections, so one drawing can't measure both poses against it`);
+  const rib = { minMm: ribs[0].minMm, maxMm: ribs[0].maxMm, bottomAboveBoardMm: ribs[0].zMinMm };
+  const below = (clash.minMm + clash.maxMm) / 2 < (rib.minMm + rib.maxMm) / 2;
+  const gap = (p) => (below ? rib.minMm - p.maxMm : p.minMm - rib.maxMm);
+  const governing = cuts.clash.lid.find((r) => r.id === lid.designed.governing);
+  if (!governing) throw new Error(`lid ${lid.id}: ${lid.designed.governing} governs the designed fit but isn't in the section`);
+  const over = cuts.repaired.lid.filter((r) => r.maxMm > repaired.minMm && r.minMm < repaired.maxMm);
+  if (!over.length) throw new Error(`lid ${lid.id}: nothing of the lid is over the repaired part in its section`);
+  const underside = Math.min(...over.map((r) => r.zMinMm));
+  const drawn = {
+    closureBefore: governing.zMinMm - lid.part.heightMm - t.zStackMm,
+    closureAfter: underside - lid.part.heightMm - t.zStackMm,
+    gapBefore: gap(clash),
+    gapAfter: gap(repaired)
+  };
+  const engine = (a, b) => Math.abs(a - b) < 2e-4;
+  const shown = (a, b) => round(a) === round(b);
+  if (!engine(drawn.gapBefore, lid.designed.planGapMm) || !shown(drawn.gapBefore, fault.planGapMm.before) || !shown(drawn.gapAfter, fault.planGapMm.after)) throw new Error(`lid ${lid.id}: the drawn gaps ${round(drawn.gapBefore, 4)} → ${round(drawn.gapAfter, 4)} mm don't match the fit check's ${fault.planGapMm.before} → ${fault.planGapMm.after}`);
+  if (!engine(drawn.closureBefore, lid.designed.worstClosureMm) || !shown(drawn.closureBefore, fault.closureMm.before) || !shown(drawn.closureAfter, fault.closureMm.after)) throw new Error(`lid ${lid.id}: the drawn closures ${round(drawn.closureBefore, 4)} → ${round(drawn.closureAfter, 4)} mm don't match the fit check's ${fault.closureMm.before} → ${fault.closureMm.after}`);
+  if (underside !== lid.lid.undersideAboveBoardMm) throw new Error(`lid ${lid.id}: the lid over the repaired part is at ${underside} mm, the engine's lid underside at ${lid.lid.undersideAboveBoardMm} mm`);
+  return {
+    axis: lid.axis,
+    boardThicknessMm: board.boardThicknessMm,
+    copper: board.copper,
+    part: { shape: lid.part.shape, heightMm: lid.part.heightMm, heightPlusMm: lid.part.heightPlusMm, heightSource: lid.part.heightSource, clash, repaired },
+    rib,
+    lid: lid.lid,
+    cuts,
+    zStackMm: t.zStackMm,
+    nominalClosureMm: { before: lid.designed.nominalClosureMm, after: round(underside - lid.part.heightMm, 4) }
+  };
+}
+
 function thermalBoard(ctx, b) {
   const t = b.thermal;
   const csv = join(ctx.bench, t.benchmark.csv);
@@ -210,6 +295,7 @@ export function build(results, opts = {}) {
   const hero = trials.find((t) => t.exportSha.startsWith(out.views.retry.exportSha));
   if (!hero) throw new Error(`no recorded trial exported ${out.views.retry.exportSha}`);
 
+  const sections = json(join(o.bench, "fit-sections.json")).boards;
   const rows = [];
   const boards = [];
   for (const b of artifacts.boards) {
@@ -267,6 +353,20 @@ export function build(results, opts = {}) {
     const layers = Object.fromEntries(b.working.layers.map((l) => [l.layer, l]));
     const repairPose = heroBoard ? { x: acc.pose.x, y: acc.pose.y, rot: acc.pose.rot } : { x: v.baselinePose.x, y: v.baselinePose.y, rot: v.baselinePose.rotation };
     const kept = results.boards.find((x) => x.id === b.id);
+    const cut = sections.find((x) => x.id === b.id);
+    const fault = {
+      lid: `Lid ${v.variant}`,
+      fixture: "TRACELAB benchmark lid",
+      ...lidFixture(v.label),
+      closureMm: { before: v.planted.worstCaseMarginMm, after: fitAfter, needs: 0.3 },
+      planGapMm: { before: round(v.planted.planGapMm), after: round(heroBoard ? acc.ribGapMm : v.repairedFit.planGapMm), needs: 0.45 }
+    };
+    const repair = {
+      pose: repairPose,
+      source: heroBoard ? `${out.product.model} · trial ${trials.indexOf(hero) + 1} · call ${acc.call}` : "Nearest clear pose",
+      movedMm: round(heroBoard ? hero.displacementMm : Math.hypot(v.baselinePose.x - start.x, v.baselinePose.y - start.y), 3),
+      exportSha: heroBoard ? hero.exportSha : v.repairedExport.sha256
+    };
     boards.push({
       id: b.id,
       name: b.title,
@@ -283,19 +383,9 @@ export function build(results, opts = {}) {
         : null,
       note: b.kind,
       part: { ref: b.editable.ref, description: `${b.editable.label} · ${b.editable.package}` },
-      fault: {
-        lid: `Lid ${v.variant}`,
-        fixture: "TRACELAB benchmark lid",
-        ...lidFixture(v.label),
-        closureMm: { before: v.planted.worstCaseMarginMm, after: fitAfter, needs: 0.3 },
-        planGapMm: { before: round(v.planted.planGapMm), after: round(heroBoard ? acc.ribGapMm : v.repairedFit.planGapMm), needs: 0.45 }
-      },
-      repair: {
-        pose: repairPose,
-        source: heroBoard ? `${out.product.model} · trial ${trials.indexOf(hero) + 1} · call ${acc.call}` : "Nearest clear pose",
-        movedMm: round(heroBoard ? hero.displacementMm : Math.hypot(v.baselinePose.x - start.x, v.baselinePose.y - start.y), 3),
-        exportSha: heroBoard ? hero.exportSha : v.repairedExport.sha256
-      },
+      fault,
+      repair,
+      section: fitSection(cut.lids.find((l) => l.id === v.variant), cut, fault, repair),
       images: kept?.images ?? null
     });
   }

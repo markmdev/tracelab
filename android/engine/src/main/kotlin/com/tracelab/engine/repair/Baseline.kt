@@ -30,7 +30,7 @@ object NearestClearPose {
             if (verifier.placementBlocked(p)) continue
             full++
             val v = verifier.evaluate(p)
-            if (v.pass) return BaselineResult(v, poses.size, full, (System.nanoTime() - started) / 1e6)
+            if (v.repaired) return BaselineResult(v, poses.size, full, (System.nanoTime() - started) / 1e6)
         }
         return BaselineResult(null, poses.size, full, (System.nanoTime() - started) / 1e6)
     }

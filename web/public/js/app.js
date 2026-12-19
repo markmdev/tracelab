@@ -16,17 +16,85 @@ function showError(err) {
   document.getElementById("retry").addEventListener("click", () => location.reload());
 }
 
-function wireShot() {
-  const shot = document.getElementById("shot");
-  const imgs = { clash: shot.querySelector("img.a"), repaired: shot.querySelector("img.b") };
-  shot.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
-    shot.dataset.state = b.dataset.f;
-    shot.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    for (const [state, img] of Object.entries(imgs)) {
-      if (state === b.dataset.f) img.removeAttribute("aria-hidden");
-      else img.setAttribute("aria-hidden", "true");
-    }
+function pickBoard(stage, j) {
+  stage.querySelectorAll(".pane").forEach((p) => p.toggleAttribute("hidden", p.dataset.board !== j));
+  stage.querySelectorAll(".pick [data-board]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.board === j)));
+}
+
+function wireStage() {
+  const stage = document.getElementById("fit");
+  const flips = [...stage.querySelectorAll("[data-f]")];
+  const shots = { clash: stage.querySelectorAll(".cap img.a"), repaired: stage.querySelectorAll(".cap img.b") };
+  const flip = (state) => {
+    stage.dataset.state = state;
+    flips.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === state)));
+    for (const [name, imgs] of Object.entries(shots)) imgs.forEach((img) => (name === state ? img.removeAttribute("aria-hidden") : img.setAttribute("aria-hidden", "true")));
+  };
+  flips.forEach((b) => b.addEventListener("click", () => flip(b.dataset.f)));
+  stage.querySelectorAll(".pick [data-board]").forEach((b) => b.addEventListener("click", () => pickBoard(stage, b.dataset.board)));
+  flip(stage.dataset.state);
+}
+
+const openPanel = () => document.querySelector("dialog[open]");
+const setHash = (hash) => history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+let hashBefore = null;
+
+function showPanel(panel) {
+  const other = openPanel();
+  if (other === panel) return;
+  other?.close();
+  panel.showModal();
+}
+
+function settle(panel) {
+  if (openPanel() || document.getElementById(location.hash.slice(1))?.closest("dialog") !== panel) return;
+  setHash(hashBefore ?? "");
+  hashBefore = null;
+}
+
+function shut(panel) {
+  if (!panel) return;
+  panel.close();
+  settle(panel);
+}
+
+function reveal(id, behavior = "auto") {
+  const el = id ? document.getElementById(id) : null;
+  const panel = el?.closest("dialog");
+  if (panel) return showPanel(panel);
+  shut(openPanel());
+  if (!el) return;
+  const pane = el.closest(".pane");
+  if (pane) pickBoard(pane.closest(".stage"), pane.dataset.board);
+  for (let fold = el.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+  if (el.matches("section")) el.querySelectorAll("details.fold").forEach((fold) => { fold.open = true; });
+  el.scrollIntoView({ behavior });
+}
+
+function wirePanels() {
+  document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+    const panel = document.getElementById(b.dataset.open);
+    if (!openPanel()) hashBefore = location.hash;
+    showPanel(panel);
+    setHash(`#${panel.id}`);
   }));
+  document.querySelectorAll("dialog").forEach((panel) => {
+    panel.querySelector("[data-close]").addEventListener("click", () => shut(panel));
+    panel.addEventListener("click", (e) => {
+      const r = panel.getBoundingClientRect();
+      const backdrop = e.target === panel && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+      if (backdrop || e.target.closest('a[href^="#"]')) shut(panel);
+    });
+    panel.addEventListener("close", () => settle(panel));
+  });
+  addEventListener("hashchange", () => {
+    hashBefore = null;
+    reveal(location.hash.slice(1));
+  });
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (link && link.getAttribute("href") === location.hash) reveal(location.hash.slice(1));
+  });
 }
 
 function wireCopy() {
@@ -99,21 +167,13 @@ function wireChart(d) {
   });
 }
 
-function wireNav() {
-  const nav = document.querySelector(".rhead nav");
-  const mark = () => nav.toggleAttribute("data-end", nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
-  nav.addEventListener("scroll", mark, { passive: true });
-  addEventListener("resize", mark);
-  mark();
-}
-
 load().then((d) => {
   root.innerHTML = renderPage(d, asset);
   root.setAttribute("aria-busy", "false");
-  wireNav();
-  wireShot();
+  wireStage();
+  wirePanels();
   wireCopy();
   wireTabs(d);
   wireChart(d);
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  reveal(location.hash.slice(1), "instant");
 }).catch(showError);

@@ -76,12 +76,13 @@ object NoMeshing : Meshing {
 class TestBench(
     val exportDir: File = Files.createTempDirectory("tracelab-exports").toFile(),
     live: (String) -> ModelTransport = { error("no live transport in this test") },
+    boardTexts: Map<String, String> = emptyMap(),
 ) {
     private val boards = File(System.getProperty("tracelab.boards") ?: error("tracelab.boards is not set"))
     private val assets = File(System.getProperty("tracelab.assets") ?: error("tracelab.assets is not set"))
     val lanes = TestLanes()
     val bench = Workbench(
-        assets = { path -> (if (path.startsWith("board/")) File(boards, path.removePrefix("board/")) else File(assets, path)).readText() },
+        assets = { path -> boardTexts[path] ?: (if (path.startsWith("board/")) File(boards, path.removePrefix("board/")) else File(assets, path)).readText() },
         exportDir = exportDir,
         lanes = lanes,
         meshing = NoMeshing,

@@ -1,7 +1,7 @@
-const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
-export const fix = (n, d = 2) => (Math.round(Math.abs(n) * 10 ** d + 1e-7) / 10 ** d).toFixed(d);
-export const sgn = (n, d = 2) => (n < 0 ? "−" : "+") + fix(n, d);
+import { esc, fix, sgn } from "./format.js";
+import { sectionSvg } from "./section.js";
+
+export { esc, fix, sgn };
 const int = (n) => n.toLocaleString("en-US");
 const sec1 = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const sec2 = (ms) => `${(ms / 1000).toFixed(2)} s`;
@@ -48,13 +48,24 @@ export function summarize(d) {
   };
 }
 
-const NAV = [["s-pico", "Why PICO"], ["s-boards", "Boards"], ["s-fit", "Fit"], ["s-ai", "AI trace"], ["s-drc", "KiCad DRC"], ["s-gate", "Headset"], ["s-agents", "How it’s built"], ["s-thermal", "Thermal"], ["s-limits", "Limits"]];
+export const INDEX = [
+  ["s-pico", "Why PICO", "Native Spatial SDK: why a clearance problem belongs in 3D"],
+  ["s-boards", "Boards", "Three real open-source KiCad 8 designs and the part that moves on each"],
+  ["s-fit", "Fit", "Closure and plan gap on one ruler"],
+  ["s-ai", "AI trace", "Three recorded trials, each rejected once before it passed"],
+  ["s-drc", "KiCad DRC", "The exported boards, reopened and rechecked in KiCad"],
+  ["s-gate", "Emulator", "What the emulator measured, and what it could not"],
+  ["s-agents", "How it’s built", "Agentic Workflow: the agent loop and what PICO CLI does in it"],
+  ["s-thermal", "Thermal", "The modeled heat map and its solver timing"],
+  ["s-limits", "Limits", "What these numbers don’t show"]
+];
 
 function header(d) {
   return `<header class="rhead">
     <span class="wm">${esc(d.product.name)}</span>
-    <nav aria-label="Sections">${NAV.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("")}</nav>
-    <div class="rev"><span>Sheet 1 of 1 · ${esc(d.product.tag)}<br></span>${esc(d.product.date)} · ${esc(d.product.kicad)}</div>
+    <span class="line">${esc(d.product.line)} · PICO OS 6</span>
+    <div class="rev"><span>Sheet 1 of 1 · ${esc(d.product.tag)} · </span>${esc(d.product.date)} · ${esc(d.product.kicad)}</div>
+    <button type="button" class="idx" data-open="s-index" aria-haspopup="dialog"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h8"/></svg>Index</button>
   </header>`;
 }
 
@@ -66,39 +77,80 @@ export function headline(d, s) {
 
 const kicadMajor = (d) => d.product.kicad.replace(/\.\d+\.\d+$/, "");
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
+const shortSha = (sha) => `${sha.slice(0, 8)}…${sha.slice(-6)}`;
+const feature = (rib) => rib.split(" ").pop().replace(/^./, (c) => c.toUpperCase());
 
-function hero(d, s, asset) {
+function hero(d, s) {
   const b = s.heroBoard;
-  const f = b.fault;
   const i = d.install;
-  const bite = fix(Math.abs(f.closureMm.before));
   return `<div class="hero">
-    <div class="pitch">
-      <div class="eyebrow">${esc(d.product.line)} · PICO OS 6</div>
-      <h1>This drone’s case won’t close.</h1>
-      <p class="lede">A capacitor on the flight controller sticks ${bite} mm into the lid rib. Move it in PICO space, watch the copper reroute live, and export a ${esc(kicadMajor(d))} board with no new DRC findings.</p>
-      <div class="cta">
-        <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK<span class="ver">${esc(d.product.tag)}</span></a>
-        <a class="gh" href="${esc(d.product.repo)}">Source on GitHub</a>
-      </div>
-      <div class="cmd"><pre><code id="cmd">${i.commands.map(esc).join("\n")}</code></pre><button type="button" id="copy">Copy</button></div>
-      <p class="copy-msg" id="copyMsg" role="status"></p>
-      <dl class="apk">
-        <div><dt>File</dt><dd>${esc(i.apkFile)} · ${mb(i.apkBytes)} <small>${int(i.apkBytes)} bytes</small></dd></div>
-        <div><dt>SHA-256</dt><dd class="mono">${esc(i.apkSha256.slice(0, 32))}<wbr>${esc(i.apkSha256.slice(32))}</dd></div>
-      </dl>
+    <h1>This drone’s case won’t close.</h1>
+    <p class="lede">A capacitor sticks ${fix(Math.abs(b.fault.closureMm.before))} mm into a modeled benchmark lid. Move it in PICO space, watch the copper reroute, and export a ${esc(kicadMajor(d))} board with no new DRC findings.</p>
+    <div class="get">
+      <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK<span class="ver">${esc(d.product.tag)}</span></a>
+      <p class="apkline">${mb(i.apkBytes)} · debug-signed · SHA-256 <code>${esc(shortSha(i.apkSha256))}</code></p>
     </div>
-    <figure class="hfig">
-      <div class="shot" id="shot" data-state="clash">
-        <img class="a" src="${esc(asset(b.images.clash))}" width="850" height="480" alt="${esc(b.part.ref)} under the ${esc(f.lid)} ${esc(f.rib)}, shown red">
-        <img class="b" src="${esc(asset(b.images.repaired))}" width="850" height="480" aria-hidden="true" alt="${esc(b.part.ref)} moved clear of the ${esc(f.rib)}, shown green, with rerouted copper">
-        <div class="flip" role="group" aria-label="Before and after"><button type="button" aria-pressed="true" data-f="clash">Clash</button><button type="button" aria-pressed="false" data-f="repaired">Repaired</button></div>
-        <div class="stag" data-for="clash"><i class="red"></i>Rib cuts ${bite} mm into ${esc(b.part.ref)}</div>
-        <div class="stag" data-for="repaired"><i class="green"></i>Clear · ${sgn(f.planGapMm.after)} mm gap</div>
-      </div>
-      <figcaption class="figcap">${esc(b.images.caption)} · modeled benchmark lid</figcaption>
-    </figure>
+    <p class="more"><button type="button" class="lnk" data-open="s-install" aria-haspopup="dialog">Install and verify</button><a class="lnk" href="${esc(d.product.repo)}">Source on GitHub</a></p>
   </div>`;
+}
+
+function drcLine(d, b) {
+  const base = d.drcFiles.find((r) => r.board === b.id && r.kind === "baseline");
+  const fixed = d.drcFiles.find((r) => r.board === b.id && r.exportSha === b.repair.exportSha);
+  if (!base || !fixed) return { clash: "KiCad run pending", repaired: "KiCad run pending", same: true };
+  const hits = fixed.newFindings + fixed.newUnconnected;
+  return {
+    clash: `${int(base.refilled.warnings)} ${plural(base.refilled.warnings, "warning")} · ${int(base.refilled.errors)} ${plural(base.refilled.errors, "error")}<small>the baseline: DRC can’t see a lid</small>`,
+    repaired: `<a href="#s-drc">${hits === 0 ? "No new findings" : `${hits} new ${plural(hits, "finding")}`}</a><small>after refill · ${int(fixed.refilled.warnings)} ${plural(fixed.refilled.warnings, "warning")} · ${int(fixed.refilled.errors)} ${plural(fixed.refilled.errors, "error")}, same as the baseline</small>`,
+    same: fixed.refilled.warnings === base.refilled.warnings && fixed.refilled.errors === base.refilled.errors
+  };
+}
+
+const sw = (clash, repaired) => `<span class="sw"><span class="oc">${clash}</span><span class="or">${repaired}</span></span>`;
+
+function readout(d, b, asset) {
+  const f = b.fault;
+  const ref = esc(b.part.ref);
+  const drc = drcLine(d, b);
+  const after = drc.same ? drc.repaired : drc.repaired.replace(", same as the baseline", "");
+  const shot = b.images
+    ? `<figure class="cap" id="shot">
+        <img class="a" src="${esc(asset(b.images.clash))}" width="850" height="480" alt="${ref} under the ${esc(f.lid)} ${esc(f.rib)}, shown red, in the PICO emulator">
+        <img class="b" src="${esc(asset(b.images.repaired))}" width="850" height="480" alt="${ref} moved clear of the ${esc(f.rib)}, shown green, with rerouted copper, in the PICO emulator">
+        <figcaption>${esc(b.images.caption)}</figcaption>
+      </figure>`
+    : `<dl class="facts">
+        <div><dt>Board</dt><dd>${b.copperLayers} copper layers · ${int(b.footprints)} footprints · ${int(b.segments)} segments<small>${esc(b.author)} · ${esc(b.licence)}</small></dd></div>
+        <div><dt>Part</dt><dd>${esc(b.part.description)}</dd></div>
+      </dl>`;
+  return `<div class="rd">
+    ${shot}
+    <p class="verdict">${sw(`<b class="red">Clash</b>${f.planGapMm.before < 0 ? `${feature(f.rib)} cuts ${fix(Math.abs(f.closureMm.before))} mm into ${ref}` : `${feature(f.rib)} sits ${fix(f.planGapMm.before)} mm from ${ref}, inside the ${f.planGapMm.needs.toFixed(2)} mm limit`}`, `<b class="green">Clear</b>${fix(f.planGapMm.after)} mm past the ${esc(f.rib.split(" ").pop())}`)}</p>
+    <dl class="nums">
+      <div><dt>Closure, worst case</dt><dd class="mono">${sw(`<b class="red">${sgn(f.closureMm.before)} mm</b>`, `<b class="green">${sgn(f.closureMm.after)} mm</b>`)}<small>needs ≥ ${sgn(f.closureMm.needs)}</small></dd></div>
+      <div><dt>Plan gap to the ${esc(f.rib.split(" ").pop())}</dt><dd class="mono">${sw(`<b class="red">${sgn(f.planGapMm.before)} mm</b>`, `<b class="green">${sgn(f.planGapMm.after)} mm</b>`)}<small>needs &gt; ${f.planGapMm.needs.toFixed(2)}</small></dd></div>
+      <div><dt>${esc(d.product.kicad)} DRC</dt><dd>${sw(drc.clash, after)}</dd></div>
+      <div><dt>Pose</dt><dd>${sw("As designed<small>Original placement under the benchmark lid</small>", `${esc(b.repair.source)}<small>moved ${b.repair.movedMm.toFixed(2)} mm</small>`)}</dd></div>
+    </dl>
+  </div>`;
+}
+
+function stage(d, s, asset) {
+  const boards = d.boards.filter((b) => !b.pending && b.section);
+  const hero = boards.indexOf(s.heroBoard);
+  const tabs = boards.map((b, j) => `<button type="button" aria-pressed="${j === hero}" data-board="${j}">${esc(b.name)}<small>${esc(b.part.ref)} · ${esc(b.fault.lid)}</small></button>`).join("");
+  const panes = boards.map((b, j) => `<div class="pane" data-board="${j}"${j === hero ? "" : " hidden"}>
+      <div class="draw">${sectionSvg(b, "wide")}${sectionSvg(b, "compact")}</div>
+      ${readout(d, b, asset)}
+    </div>`).join("");
+  return `<figure class="stage" id="fit" data-state="clash">
+    <div class="ctl">
+      <div class="pick" role="group" aria-label="Board">${tabs}</div>
+      <div class="flip" role="group" aria-label="Before and after"><button type="button" aria-pressed="true" data-f="clash">Clash</button><button type="button" aria-pressed="false" data-f="repaired">Repaired</button></div>
+    </div>
+    ${panes}
+    <figcaption class="figcap">Section through the moved part’s centre, to scale: the fit check’s own lid and case solids, and the board’s copper at its stack depths. Other parts and drilled holes are left out. <b>The boards are real open-source designs; each lid is a modeled benchmark lid built against its board, not a shipping enclosure.</b> Run on ${esc(d.product.emulator)} only, not on a headset.</figcaption>
+  </figure>`;
 }
 
 function receipt(d, s) {
@@ -119,6 +171,8 @@ function receipt(d, s) {
   </section>`;
 }
 
+const fold = (id, label, body) => `<details class="fold" id="${id}"><summary><span>${label}</span></summary><div class="fold-b">${body}</div></details>`;
+
 function sech(no, title, body, id) {
   return `<div class="sech"><div><div class="no">${no}</div><h2 id="${id}-h">${title}</h2></div><p>${body}</p></div>`;
 }
@@ -126,13 +180,13 @@ function sech(no, title, body, id) {
 function pico(d) {
   const acts = d.agents.actions.map((a) => `<code>${esc(a)}</code>`).join(", ");
   const points = [
-    ["See the bite in depth", "A lid closes in Z. A flat layout can’t show which tall part a rib lands on. In the headset the real board and lid geometry sit in front of you, and the part glows red where they meet."],
+    ["See the bite in depth", "A lid closes in Z. A flat layout can’t show which tall part a rib lands on. In PICO space the real board and the modeled lid sit in front of you, and the part glows red where they meet."],
     ["Look inside the copper", `Z-explode pulls all ${d.board.copperLayers} copper layers of the flight controller apart, with a leader from each layer to its row in the stackup.`],
     ["Fix fit and copper in one loop", "Move the part and fit, copper, keep-outs and path length re-check on that exact pose. New 45° copper draws in place. Export turns on when all four pass."],
     ["Built for agents too", `The app publishes its controls as semantic <code>pico-cli interact</code> actions: ${acts}. Our own verification drives the app through them.`]
   ];
   return `<section class="sec" id="s-pico" aria-labelledby="s-pico-h">
-    ${sech("01 · WHY PICO OS 6 SPATIAL", "Fit is a 3D problem. Fix it in 3D.", "Clearance lives between two physical objects: a board and the case around it. PICO puts both in one space, so you can see the clash, move the part, and check the copper without switching tools.", "s-pico")}
+    ${sech("01 · NATIVE SPATIAL SDK", "Fit is a 3D problem. Fix it in 3D.", `Clearance lives between two physical objects: a board and the case around it. TRACELAB is a native Kotlin app on ${esc(d.product.sdk)}: the board, lid and part are spatial entities, the panels are attached to the scene, and PICO’s own ray casts agree with the Kotlin geometry on ${d.gateA.rayProbes.passed} of ${d.gateA.rayProbes.total} probes.`, "s-pico")}
     <ol class="pts">${points.map(([t, b], i) => `<li><span class="pn">${String(i + 1).padStart(2, "0")}</span><b>${t}</b><p>${b}</p></li>`).join("")}</ol>
   </section>`;
 }
@@ -145,8 +199,12 @@ function agents(d) {
     ["Check in KiCad", `<code>tools/kicad/verify.sh</code> sends each exported board through ${esc(d.product.kicad)} on an AWS host: refill zones, run DRC, and <code>drc_diff.py</code> pairs every finding with the baseline by UUID.`]
   ];
   return `<section class="sec" id="s-agents" aria-labelledby="s-agents-h">
-    ${sech("07 · HOW AGENTS BUILT IT", "Agents built it. PICO CLI checked it.", "Four steps: build, drive the real app in the emulator, measure, and check each exported board in KiCad. Below: three bugs, their fixes, and what guards them now.", "s-agents")}
+    ${sech("07 · AGENTIC WORKFLOW", "Agents wrote it. PICO CLI let them see it run.", "Coding agents wrote the Kotlin and checked each build in a four-step loop: build, drive the real app in the emulator, measure, and check each exported board in KiCad. Below: PICO CLI’s exact part in that loop, then three bugs it surfaced.", "s-agents")}
     <ol class="loop">${steps.map(([t, b], i) => `<li><span class="pn">${i + 1}</span><b>${t}</b><p>${b}</p></li>`).join("")}</ol>
+    <div class="role">
+      <div><h3 class="sub3">What PICO CLI does here</h3><ul>${d.agents.picoCli.does.map((r) => `<li><span>${r.commands.map((c) => `<code>${esc(c)}</code>`).join(" ")}</span>${esc(r.role)}</li>`).join("")}</ul></div>
+      <div><h3 class="sub3">What it doesn’t</h3><ul class="not">${d.agents.picoCli.doesNot.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+    </div>
     <h3 class="sub3">Three bugs, fixed and guarded</h3>
     <div class="bugs">${d.agents.bugs.map((b) => `<article class="bug">
       <h4>${esc(b.title)}</h4>
@@ -186,7 +244,7 @@ function boardCard(d, b) {
     </div>
     <p class="inner"><span>Inner copper</span>${inner}</p>
     <p class="part"><span>Editable part</span><b>${esc(b.part.ref)}</b> · ${esc(b.part.description)}${b.note ? `<em>${esc(b.note)}</em>` : ""}</p>
-    ${fault}
+    ${b.pending ? fault : fold(`fit-${esc(b.id)}`, "Planted fault and repair numbers", fault)}
     ${src}
   </article>`;
 }
@@ -249,10 +307,10 @@ function drc(d, s) {
       <div><h3>new ${esc(d.product.kicad)} ${plural(s.newFindings, "finding")} <span>across ${s.repairs.length} checked ${plural(s.repairs.length, "repair")} after zone refill.</span></h3>
       <p class="lede">The ${s.repairs.length} checked repairs add ${s.newFindings} ${plural(s.newFindings, "finding")} and ${s.newUnconnected} unconnected ${plural(s.newUnconnected, "item")} over their baselines.${caughtLine(s)}</p></div>
     </div>
-    <div class="tbl"><table class="drc">
+    ${fold("drc-files", `All ${files} files, with reports and diffs`, `<div class="tbl"><table class="drc">
       <thead><tr><th scope="col">File</th><th scope="col">Kind</th><th scope="col">After refill</th><th scope="col" class="r">New findings</th><th scope="col" class="r">New unconnected</th><th scope="col">Verdict</th><th scope="col">Export sha256</th></tr></thead>
       <tbody>${groups}</tbody>
-    </table></div>
+    </table></div>`)}
     <div class="fn">
       <div><b>Baselines aren’t clean</b><ul class="bl">${counts}</ul>${esc(d.drc.baselineNote)}</div>
       <div><b>Why refill first</b>${esc(d.drc.refillNote)}</div>
@@ -450,7 +508,7 @@ function thermal(d) {
     ["Left out", A.excluded]
   ];
   return `<section class="sec" id="s-thermal" aria-labelledby="s-thermal-h">
-    ${sech("08 · THERMAL", `A warmed solve takes ${ms2(t.p95Ms)} at p95.`, `${esc(t.workload)}: ${t.runsMs.length} solves of the ${esc(hb.name)}’s real copper and vias on a ${t.grid.replace(/x/g, " × ")} grid. In the headset the heat map re-solves when you switch boards or change the load step, not while a part moves. It models an example load; it isn’t a measurement.`, "s-thermal")}
+    ${sech("08 · THERMAL", `A warmed solve takes ${ms2(t.p95Ms)} at p95.`, `${esc(t.workload)}: ${t.runsMs.length} solves of the ${esc(hb.name)}’s real copper and vias on a ${t.grid.replace(/x/g, " × ")} grid. In the app the heat map re-solves when you switch boards or change the load step, not while a part moves. It models an example load; it isn’t a measurement.`, "s-thermal")}
     <div class="two">
       <div>
         <div class="chart">
@@ -469,12 +527,12 @@ function thermal(d) {
           <div class="sc"><span>0</span><span>${t.budgetMs} ms budget</span></div>
           <p class="cp">p95 uses <b>${((t.p95Ms / t.budgetMs) * 100).toFixed(1)} %</b> of the ${t.budgetMs} ms budget. ${t.allConverged ? `All ${t.runsMs.length} runs converged.` : "Not every run converged."}</p>
         </div>
-        <table class="t per">
+        ${fold("thermal-boards", "Every board, and the reference fixtures", `<table class="t per">
           <caption>Every board · ${esc(t.workload)}</caption>
           <thead><tr><th scope="col">Board</th><th scope="col">Load steps</th><th scope="col" class="r">p95 solve</th></tr></thead>
           <tbody>${t.boards.map((b) => `<tr data-board="${esc(b.id)}"><td>${esc(b.name)}<a class="csvl" href="${esc(b.csvUrl)}">${esc(b.csv.replace(/^bench\//, ""))}</a></td><td>${steps(b)}<span>+${b.peakRiseC.map((c) => c.toFixed(1)).join(" / +")} °C</span></td><td class="r">${ms2(b.p95Ms)}</td></tr>`).join("")}</tbody>
         </table>
-        <div class="list"><h4>Reference fixtures · ${t.fixtures.length} of ${t.fixtures.length}</h4><ul>${t.fixtures.map((f) => `<li><span>${esc(f.name)}</span><span>${esc(f.result)}</span></li>`).join("")}</ul></div>
+        <div class="list"><h4>Reference fixtures · ${t.fixtures.length} of ${t.fixtures.length}</h4><ul>${t.fixtures.map((f) => `<li><span>${esc(f.name)}</span><span>${esc(f.result)}</span></li>`).join("")}</ul></div>`)}
       </div>
       <div>
         <div class="stat3"><div><span>p50</span><b class="num">${t.p50Ms.toFixed(2)}<small>ms</small></b></div><div><span>p95</span><b class="num">${t.p95Ms.toFixed(2)}<small>ms</small></b></div><div><span>max</span><b class="num">${t.maxMs.toFixed(2)}<small>ms</small></b></div></div>
@@ -484,7 +542,7 @@ function thermal(d) {
           <tbody>${t.cases.map((c) => `<tr><td>${c.amps} A</td><td class="r">${c.heatW.toFixed(2)} W</td><td><span class="rise"><i style="width:${((c.peakRiseC / peak) * 100).toFixed(1)}%"></i></span>+${c.peakRiseC.toFixed(1)} °C</td></tr>`).join("")}</tbody>
         </table>
         <p class="tnote">Modeled heat loss is the sum of the assumed component losses, not supply power.</p>
-        <div class="list"><h4>Assumptions</h4><ul>${assume.map(([a, b]) => `<li><span>${a}</span><span>${esc(b)}</span></li>`).join("")}</ul></div>
+        ${fold("thermal-assumptions", "Model assumptions", `<div class="list"><ul>${assume.map(([a, b]) => `<li><span>${a}</span><span>${esc(b)}</span></li>`).join("")}</ul></div>`)}
       </div>
     </div>
   </section>`;
@@ -515,7 +573,7 @@ function gate(d) {
   const checks = median(g.checksShownMs);
   const search = g.nearestClear.map((b) => `${esc(d.boards.find((x) => x.id === b.board)?.name ?? b.board)} ${b.maxFrameMs} ms`).join(", ");
   return `<section class="sec" id="s-gate" aria-labelledby="s-gate-h">
-    ${sech("06 · IN THE HEADSET", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. The timings come from accessibility moves, not hand or pointer drags. These are emulator numbers, not headset numbers.", "s-gate")}
+    ${sech("06 · ON THE EMULATOR", `What ${esc(d.product.emulator)} measured.`, "The APK runs offline from a cold start. The timings come from accessibility moves, not hand or pointer drags. These are emulator numbers, not headset numbers.", "s-gate")}
     <div class="gate">
       <div><h3>Ray probes vs Kotlin BVH</h3><div class="n num">${r.passed}<small>of ${r.total}</small></div><div class="probes" aria-hidden="true">${"<i></i>".repeat(r.passed)}${"<i class='off'></i>".repeat(r.total - r.passed)}</div><p>${esc(r.scope)}. Worst difference ${r.worstDeltaMm.toFixed(3)} mm. Tolerance ${r.toleranceMm.toFixed(2)} mm.</p></div>
       <div><h3>Cold launch, offline</h3><div class="n num">${(best / 1000).toFixed(1)}<small>s best</small></div>
@@ -552,7 +610,33 @@ function footer(d) {
   </footer>`;
 }
 
+function panels(d) {
+  const i = d.install;
+  const sig = i.signature;
+  const rows = INDEX.map(([id, t, sub], j) => `<li><a href="#${id}"><span class="pn">${String(j + 1).padStart(2, "0")}</span><b>${t}</b><small>${sub}</small></a></li>`).join("");
+  return `<dialog class="sheetd" id="s-index" aria-labelledby="s-index-h">
+    <div class="dh"><h2 id="s-index-h">Sheet index</h2><button type="button" class="shut" data-close aria-label="Close index"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4 4 14"/></svg></button></div>
+    <ol class="toc">${rows}</ol>
+    <p class="toc-x"><button type="button" class="lnk" data-open="s-install">Install and verify the APK</button><a class="lnk" href="#s-receipt">Verification receipt</a></p>
+  </dialog>
+  <dialog class="sheetd" id="s-install" aria-labelledby="s-install-h">
+    <div class="dh"><h2 id="s-install-h">Install and verify</h2><button type="button" class="shut" data-close aria-label="Close install panel"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4 4 14"/></svg></button></div>
+    <p class="dl">You need a PICO OS 6 device or ${esc(d.product.emulator)}, and <code>pico-cli</code>. No account, key or network. TRACELAB has only been run on the emulator.</p>
+    <ol class="steps">
+      <li><b>Download</b><a class="btn sm" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>${esc(i.apkFile)}<span class="ver">${esc(d.product.tag)}</span></a></li>
+      <li><b>Check the file</b><div class="cmd"><pre><code>shasum -a 256 ${esc(i.apkFile)}</code></pre></div><p class="hash">It should print the SHA-256 below.</p></li>
+      <li><b>Install and launch</b><div class="cmd"><pre><code id="cmd">${i.commands.map((c) => c.split(" ").map((w) => `<span class="nw">${esc(w)}</span>`).join(" ")).join("\n")}</code></pre><button type="button" id="copy">Copy</button></div><p class="copy-msg" id="copyMsg" role="status"></p></li>
+    </ol>
+    <dl class="apk">
+      <div><dt>File</dt><dd>${esc(i.apkFile)} · ${mb(i.apkBytes)} <small>${int(i.apkBytes)} bytes</small></dd></div>
+      <div><dt>SHA-256</dt><dd class="mono">${esc(i.apkSha256.slice(0, 32))}<wbr>${esc(i.apkSha256.slice(32))}</dd></div>
+      <div><dt>Signature</dt><dd>${esc(sig.scheme)} · ${esc(sig.certificate)} <small>a debug build, not a store release</small></dd></div>
+      <div><dt>Package</dt><dd><code>${esc(i.package)}</code> · version ${esc(i.versionName)}</dd></div>
+    </dl>
+  </dialog>`;
+}
+
 export function renderPage(d, asset = (p) => p) {
   const s = summarize(d);
-  return `${header(d)}${hero(d, s, asset)}${receipt(d, s)}${pico(d)}${boards(d)}${fit(d, s)}${ai(d, s)}${drc(d, s)}${gate(d)}${agents(d)}${thermal(d)}${limits(d)}${footer(d)}`;
+  return `${header(d)}${hero(d, s)}${stage(d, s, asset)}${receipt(d, s)}${pico(d)}${boards(d)}${fit(d, s)}${ai(d, s)}${drc(d, s)}${gate(d)}${agents(d)}${thermal(d)}${limits(d)}${footer(d)}${panels(d)}`;
 }

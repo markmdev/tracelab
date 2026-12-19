@@ -37,7 +37,7 @@ Then:
 
 ## Why PICO OS 6 Spatial
 
-- **See the bite in depth.** A lid closes in Z. A flat layout can't show which tall part a rib lands on. In the headset the real board and lid geometry sit in front of you, and C3 glows red where they meet.
+- **See the bite in depth.** A lid closes in Z. A flat layout can't show which tall part a rib lands on. In the app the real board and lid geometry sit in front of you, and C3 glows red where they meet.
 - **Look inside the copper.** Z-explode pulls the flight controller's four copper layers apart, with a leader from each layer to its row in the stackup.
 - **Fix fit and copper in one loop.** Move the part and all four checks re-run on that exact pose. New 45° copper draws in place, and Export turns on only when everything passes.
 - **Built for agents too.** The app publishes its controls as semantic `pico-cli interact` actions (`board_1`, `replay_trial_2`, `export_board`, `run_ray_probes`, and more). Our own verification drives the app through them.
@@ -50,6 +50,8 @@ Coding agents wrote the Kotlin engine and the PICO app, then checked their work 
 2. **Drive** it with `tools/verify-tracelab.sh`: install on PICO Emulator 6.2.1, cold-launch, then step through `pico-cli interact` actions, reading the app's state back after each one and hashing the exported file on the device.
 3. **Measure** with `tools/measure-tracelab.sh`, which moves the part and switches loads to write `bench/emulator/interactive-metrics.json`.
 4. **Check in KiCad** with `tools/kicad/verify.sh` on an AWS host running KiCad 8.0.9: refill zones, run DRC, and pair every finding with the baseline by UUID in `drc_diff.py`.
+
+PICO CLI's part in that loop is to drive and observe. It installs and launches each build, presses the app's published actions, reads the app's state back, captures the spatial view and runs shell commands on the device. It does not write code, build the APK or check the board, and it has no pointer injection, so no hand or pointer drag was recorded.
 
 Three bugs, their fixes, and what guards them now:
 
@@ -91,7 +93,10 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
 | KiCad DRC on any set of boards (needs `kicad-cli` 8.0.9) | `tools/kicad/verify.sh <baseline-dir> <out-dir> <candidate-dir>...` |
 | DRC diff and runner tests | `python3 -m unittest discover tools/kicad` |
 | Relay tests (no network, no paid calls) | `python3 -m unittest discover tools/ai-relay` |
+| Cold-path phase timings on the JVM, per board | `cd android && ./gradlew --no-daemon :engine:coldPath -Ptracelab.board=esp32-fc-rev2` |
+| Regenerate the fit sections the results page draws (`bench/fit-sections.json`) | `cd android && ./gradlew --no-daemon :engine:fitSections` |
 | Results page tests | `cd web && npm test` |
+| Results page in Chromium | `cd web && npm install && npx playwright install chromium && npm run test:browser` |
 | Full emulator pass (install, cold launch, replay, export, explode, three boards, stress) | `tools/verify-tracelab.sh tracelab-debug.apk <evidence-dir>` |
 
 `verify.sh` treats any `kicad-cli` exit other than 0 or 5, or a missing or unreadable report, as an invalid run. `drc_diff.py` pairs findings by KiCad item UUID and falls back to type, severity, description and position only when a UUID is missing.
