@@ -5,10 +5,10 @@ import { renderPage, summarize } from "../public/js/view.js";
 
 const data = JSON.parse(readFileSync(new URL("../public/data/results.json", import.meta.url), "utf8"));
 const plain = (html) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+const html = renderPage(data);
+const top = html.split("</header>")[1].split('<section class="sec"')[0];
 
 test("the hero and receipt open on the product, with numbers from the data and no desktop solver time", () => {
-  const html = renderPage(data);
-  const top = html.split("</header>")[1].split('<section class="sec"')[0];
   const text = plain(top);
   const s = summarize(data);
   const f = s.heroBoard.fault;
@@ -20,5 +20,22 @@ test("the hero and receipt open on the product, with numbers from the data and n
   assert.ok(/<a class="btn" id="apk" href="([^"]+)"/.exec(top)?.[1] === data.install.apkReleaseUrl, "Download APK in the hero");
   for (const v of [data.thermal.p50Ms, data.thermal.p95Ms, data.thermal.maxMs]) assert.ok(!text.includes(v.toFixed(2)), `desktop solver ${v}`);
   assert.doesNotMatch(text, /JVM|thermal solve/i);
-  assert.ok(text.indexOf(data.install.commands[0]) > 0, "install commands");
+});
+
+test("Screen 1 says the lids are modeled and the run was emulator-only, before any section", () => {
+  const stage = top.slice(top.indexOf('<figure class="stage"'), top.indexOf("</figure>", top.indexOf('<figcaption class="figcap"')));
+  const text = plain(stage);
+  assert.match(text, /each lid is a modeled benchmark lid built against its board, not a shipping enclosure/);
+  assert.ok(text.includes(`Run on ${data.product.emulator} only, not on a headset`));
+  assert.equal(stage.split(">modeled benchmark lid<").length - 1, data.boards.length * 2, "the lid is labelled inside every drawing");
+});
+
+test("Screen 1 carries no section index, install block or checksum ledger", () => {
+  const header = html.split("</header>")[0];
+  assert.doesNotMatch(header, /href="#s-/);
+  const hero = top.split('<figure class="stage"')[0];
+  for (const c of data.install.commands) assert.ok(!hero.includes(c), c);
+  assert.ok(!hero.includes(data.install.apkSha256), "the full hash lives in the install panel");
+  assert.ok(hero.includes(`${data.install.apkSha256.slice(0, 8)}…${data.install.apkSha256.slice(-6)}`), "short hash by the download");
+  assert.match(hero, /<button type="button" class="lnk" data-open="s-install"/);
 });

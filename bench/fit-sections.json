@@ -1,0 +1,217 @@
+{
+  "boards": [
+    {
+      "id": "esp32-fc-rev2",
+      "part": "C3",
+      "boardThicknessMm": 1.6,
+      "lids": [
+        {
+          "id": "A",
+          "axis": "y",
+          "cutAtMm": 207.575,
+          "designedPose": {
+            "x": 207.575,
+            "y": 90.625,
+            "rotation": 0
+          },
+          "part": {
+            "shape": "cylinder",
+            "minMm": 87.475,
+            "maxMm": 93.775,
+            "heightMm": 5.8,
+            "heightPlusMm": 0.3,
+            "heightSource": "D x H from footprint name, +0.30 mm assumed tolerance"
+          },
+          "rib": {
+            "minMm": 92,
+            "maxMm": 94,
+            "bottomAboveBoardMm": 4.6
+          },
+          "lid": {
+            "undersideAboveBoardMm": 12.5,
+            "plateMm": 2
+          },
+          "boardEdgeMm": {
+            "min": 48.825,
+            "max": 102.35
+          },
+          "caseWallMm": {
+            "min": 48.325,
+            "max": 102.85,
+            "thicknessMm": 2
+          },
+          "tolerance": {
+            "zStackMm": 0.66,
+            "planLimitMm": 0.45,
+            "requiredClosureMm": 0.3
+          },
+          "designed": {
+            "status": "CLASH",
+            "governing": "rib A",
+            "nominalClosureMm": -1.2,
+            "worstClosureMm": -1.86,
+            "planGapMm": -1.775
+          }
+        },
+        {
+          "id": "B",
+          "axis": "y",
+          "cutAtMm": 207.575,
+          "designedPose": {
+            "x": 207.575,
+            "y": 90.625,
+            "rotation": 0
+          },
+          "part": {
+            "shape": "cylinder",
+            "minMm": 87.475,
+            "maxMm": 93.775,
+            "heightMm": 5.8,
+            "heightPlusMm": 0.3,
+            "heightSource": "D x H from footprint name, +0.30 mm assumed tolerance"
+          },
+          "rib": {
+            "minMm": 90.5,
+            "maxMm": 93.5,
+            "bottomAboveBoardMm": 4.4
+          },
+          "lid": {
+            "undersideAboveBoardMm": 12.5,
+            "plateMm": 2
+          },
+          "boardEdgeMm": {
+            "min": 48.825,
+            "max": 102.35
+          },
+          "caseWallMm": {
+            "min": 48.325,
+            "max": 102.85,
+            "thicknessMm": 2
+          },
+          "tolerance": {
+            "zStackMm": 0.66,
+            "planLimitMm": 0.45,
+            "requiredClosureMm": 0.3
+          },
+          "designed": {
+            "status": "CLASH",
+            "governing": "rib B",
+            "nominalClosureMm": -1.4,
+            "worstClosureMm": -2.06,
+            "planGapMm": -3.275
+          }
+        }
+      ]
+    },
+    {
+      "id": "pico-ice",
+      "part": "R25",
+      "boardThicknessMm": 1.5842,
+      "lids": [
+        {
+          "id": "A",
+          "axis": "x",
+          "cutAtMm": 101.583,
+          "designedPose": {
+            "x": 76.1087,
+            "y": 101.583,
+            "rotation": 0
+          },
+          "part": {
+            "shape": "box",
+            "minMm": 75.5837,
+            "maxMm": 76.6337,
+            "heightMm": 0.55,
+            "heightPlusMm": 0.05,
+            "heightSource": "EIA 0402 chip typical thickness"
+          },
+          "rib": {
+            "minMm": 76.8,
+            "maxMm": 77.1,
+            "bottomAboveBoardMm": 0.15
+          },
+          "lid": {
+            "undersideAboveBoardMm": 4,
+            "plateMm": 2
+          },
+          "boardEdgeMm": {
+            "min": 60.96,
+            "max": 83.82
+          },
+          "caseWallMm": {
+            "min": 60.46,
+            "max": 84.32,
+            "thicknessMm": 2
+          },
+          "tolerance": {
+            "zStackMm": 0.41,
+            "planLimitMm": 0.45,
+            "requiredClosureMm": 0.3
+          },
+          "designed": {
+            "status": "CLASH",
+            "governing": "rib A",
+            "nominalClosureMm": -0.4,
+            "worstClosureMm": -0.81,
+            "planGapMm": 0.1663
+          }
+        }
+      ]
+    },
+    {
+      "id": "ws2812-controller",
+      "part": "C3",
+      "boardThicknessMm": 1.6,
+      "lids": [
+        {
+          "id": "A",
+          "axis": "y",
+          "cutAtMm": 122.53,
+          "designedPose": {
+            "x": 122.53,
+            "y": 77.47,
+            "rotation": 90
+          },
+          "part": {
+            "shape": "cylinder",
+            "minMm": 71.57,
+            "maxMm": 79.57,
+            "heightMm": 11.5,
+            "heightPlusMm": 0.5,
+            "heightSource": "Ø8 × 11.5 mm 1000 µF can, assumed"
+          },
+          "rib": {
+            "minMm": 70.3,
+            "maxMm": 71.7,
+            "bottomAboveBoardMm": 10
+          },
+          "lid": {
+            "undersideAboveBoardMm": 16,
+            "plateMm": 2
+          },
+          "boardEdgeMm": {
+            "min": 70.297,
+            "max": 106.07
+          },
+          "caseWallMm": {
+            "min": 69.797,
+            "max": 106.57,
+            "thicknessMm": 2
+          },
+          "tolerance": {
+            "zStackMm": 0.86,
+            "planLimitMm": 0.45,
+            "requiredClosureMm": 0.3
+          },
+          "designed": {
+            "status": "CLASH",
+            "governing": "rib A",
+            "nominalClosureMm": -1.5,
+            "worstClosureMm": -2.36,
+            "planGapMm": -0.13
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -173,6 +173,32 @@ function lidFixture(label) {
   return { rib: RIB_COPY[kind] ?? kind, ribAt: at };
 }
 
+export function fitSection(lid, thicknessMm, fault, repair) {
+  const t = lid.tolerance;
+  if (repair.pose.rot !== lid.designedPose.rotation) throw new Error(`lid ${lid.id}: the repair turns the part, so its section can't be slid from the designed one`);
+  const travel = repair.pose[lid.axis] - lid.designedPose[lid.axis];
+  const clash = { minMm: lid.part.minMm, maxMm: lid.part.maxMm };
+  const repaired = { minMm: round(clash.minMm + travel, 4), maxMm: round(clash.maxMm + travel, 4) };
+  const below = (clash.minMm + clash.maxMm) / 2 < (lid.rib.minMm + lid.rib.maxMm) / 2;
+  const gap = (p) => (below ? lid.rib.minMm - p.maxMm : p.minMm - lid.rib.maxMm);
+  const nominalAfter = round(lid.lid.undersideAboveBoardMm - lid.part.heightMm, 4);
+  const same = (a, b) => Math.abs(a - b) < 0.0051;
+  if (!same(gap(clash), fault.planGapMm.before) || !same(gap(repaired), fault.planGapMm.after)) throw new Error(`lid ${lid.id}: section gaps ${gap(clash)} → ${gap(repaired)} mm don't match the fit check's ${fault.planGapMm.before} → ${fault.planGapMm.after}`);
+  if (!same(lid.designed.worstClosureMm, fault.closureMm.before) || !same(nominalAfter - t.zStackMm, fault.closureMm.after)) throw new Error(`lid ${lid.id}: section closure doesn't match the fit check's ${fault.closureMm.before} → ${fault.closureMm.after}`);
+  return {
+    axis: lid.axis,
+    cutAtMm: lid.cutAtMm,
+    boardThicknessMm: thicknessMm,
+    part: { shape: lid.part.shape, heightMm: lid.part.heightMm, heightPlusMm: lid.part.heightPlusMm, heightSource: lid.part.heightSource, clash, repaired },
+    rib: lid.rib,
+    lid: lid.lid,
+    boardEdgeMm: lid.boardEdgeMm,
+    caseWallMm: lid.caseWallMm,
+    zStackMm: t.zStackMm,
+    nominalClosureMm: { before: lid.designed.nominalClosureMm, after: nominalAfter }
+  };
+}
+
 function thermalBoard(ctx, b) {
   const t = b.thermal;
   const csv = join(ctx.bench, t.benchmark.csv);
@@ -210,6 +236,7 @@ export function build(results, opts = {}) {
   const hero = trials.find((t) => t.exportSha.startsWith(out.views.retry.exportSha));
   if (!hero) throw new Error(`no recorded trial exported ${out.views.retry.exportSha}`);
 
+  const sections = json(join(o.bench, "fit-sections.json")).boards;
   const rows = [];
   const boards = [];
   for (const b of artifacts.boards) {
@@ -267,6 +294,20 @@ export function build(results, opts = {}) {
     const layers = Object.fromEntries(b.working.layers.map((l) => [l.layer, l]));
     const repairPose = heroBoard ? { x: acc.pose.x, y: acc.pose.y, rot: acc.pose.rot } : { x: v.baselinePose.x, y: v.baselinePose.y, rot: v.baselinePose.rotation };
     const kept = results.boards.find((x) => x.id === b.id);
+    const cut = sections.find((x) => x.id === b.id);
+    const fault = {
+      lid: `Lid ${v.variant}`,
+      fixture: "TRACELAB benchmark lid",
+      ...lidFixture(v.label),
+      closureMm: { before: v.planted.worstCaseMarginMm, after: fitAfter, needs: 0.3 },
+      planGapMm: { before: round(v.planted.planGapMm), after: round(heroBoard ? acc.ribGapMm : v.repairedFit.planGapMm), needs: 0.45 }
+    };
+    const repair = {
+      pose: repairPose,
+      source: heroBoard ? `${out.product.model} · trial ${trials.indexOf(hero) + 1} · call ${acc.call}` : "Nearest clear pose",
+      movedMm: round(heroBoard ? hero.displacementMm : Math.hypot(v.baselinePose.x - start.x, v.baselinePose.y - start.y), 3),
+      exportSha: heroBoard ? hero.exportSha : v.repairedExport.sha256
+    };
     boards.push({
       id: b.id,
       name: b.title,
@@ -283,19 +324,9 @@ export function build(results, opts = {}) {
         : null,
       note: b.kind,
       part: { ref: b.editable.ref, description: `${b.editable.label} · ${b.editable.package}` },
-      fault: {
-        lid: `Lid ${v.variant}`,
-        fixture: "TRACELAB benchmark lid",
-        ...lidFixture(v.label),
-        closureMm: { before: v.planted.worstCaseMarginMm, after: fitAfter, needs: 0.3 },
-        planGapMm: { before: round(v.planted.planGapMm), after: round(heroBoard ? acc.ribGapMm : v.repairedFit.planGapMm), needs: 0.45 }
-      },
-      repair: {
-        pose: repairPose,
-        source: heroBoard ? `${out.product.model} · trial ${trials.indexOf(hero) + 1} · call ${acc.call}` : "Nearest clear pose",
-        movedMm: round(heroBoard ? hero.displacementMm : Math.hypot(v.baselinePose.x - start.x, v.baselinePose.y - start.y), 3),
-        exportSha: heroBoard ? hero.exportSha : v.repairedExport.sha256
-      },
+      fault,
+      repair,
+      section: fitSection(cut.lids.find((l) => l.id === v.variant), cut.boardThicknessMm, fault, repair),
       images: kept?.images ?? null
     });
   }

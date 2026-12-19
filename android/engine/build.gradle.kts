@@ -43,6 +43,23 @@ tasks.register<JavaExec>("artifacts") {
     maxHeapSize = "2g"
 }
 
+tasks.register<JavaExec>("fitSections") {
+    group = "tracelab"
+    description = "Writes the lid, rib and part section geometry the results sheet draws."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.tracelab.engine.pipeline.FitSectionsKt")
+    args(boardsDir.path, rootDir.resolve("../bench/fit-sections.json").canonicalPath)
+}
+
+tasks.register<JavaExec>("coldPath") {
+    group = "tracelab"
+    description = "Times one board's cold load, first checks, pointer moves and nearest-clear search in a fresh JVM."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.tracelab.engine.profile.ColdPathKt")
+    args(boardsDir.path, providers.gradleProperty("tracelab.board").getOrElse("esp32-fc-rev2"))
+    maxHeapSize = "2g"
+}
+
 tasks.register<JavaExec>("liveTrials") {
     group = "tracelab"
     description = "Runs the three live repair trials through the loopback relay and records them."

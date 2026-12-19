@@ -943,7 +943,14 @@
     "commands": [
       "pico-cli app install tracelab-debug.apk --replace",
       "pico-cli app launch com.tracelab.app"
-    ]
+    ],
+    "package": "com.tracelab.app",
+    "versionName": "1.0.1",
+    "signature": {
+      "scheme": "APK Signature Scheme v2",
+      "certificate": "Android debug certificate",
+      "certificateSha256": "58405e5acde26c1e78c25d3c3af3fb02a63879adfe56dbdbe34bc1abee713652"
+    }
   },
   "boards": [
     {
@@ -992,6 +999,48 @@
         "source": "Claude Sonnet 5.5 · trial 2 · call 3",
         "movedMm": 3.913,
         "exportSha": "b15edc0f55b77932f25af3527ec153b05ff77d319b03c959db58442cead21875"
+      },
+      "section": {
+        "axis": "y",
+        "cutAtMm": 207.575,
+        "boardThicknessMm": 1.6,
+        "part": {
+          "shape": "cylinder",
+          "heightMm": 5.8,
+          "heightPlusMm": 0.3,
+          "heightSource": "D x H from footprint name, +0.30 mm assumed tolerance",
+          "clash": {
+            "minMm": 87.475,
+            "maxMm": 93.775
+          },
+          "repaired": {
+            "minMm": 83.65,
+            "maxMm": 89.95
+          }
+        },
+        "rib": {
+          "minMm": 90.5,
+          "maxMm": 93.5,
+          "bottomAboveBoardMm": 4.4
+        },
+        "lid": {
+          "undersideAboveBoardMm": 12.5,
+          "plateMm": 2
+        },
+        "boardEdgeMm": {
+          "min": 48.825,
+          "max": 102.35
+        },
+        "caseWallMm": {
+          "min": 48.325,
+          "max": 102.85,
+          "thicknessMm": 2
+        },
+        "zStackMm": 0.66,
+        "nominalClosureMm": {
+          "before": -1.4,
+          "after": 6.7
+        }
       },
       "images": {
         "clash": "img/esp32-fc-rev2-clash.png",
@@ -1046,6 +1095,48 @@
         "movedMm": 0.33,
         "exportSha": "9af12ee6414f5977c2d069940b3835637ff9bd32e5a373c64a65832d393a3d09"
       },
+      "section": {
+        "axis": "x",
+        "cutAtMm": 101.583,
+        "boardThicknessMm": 1.5842,
+        "part": {
+          "shape": "box",
+          "heightMm": 0.55,
+          "heightPlusMm": 0.05,
+          "heightSource": "EIA 0402 chip typical thickness",
+          "clash": {
+            "minMm": 75.5837,
+            "maxMm": 76.6337
+          },
+          "repaired": {
+            "minMm": 75.275,
+            "maxMm": 76.325
+          }
+        },
+        "rib": {
+          "minMm": 76.8,
+          "maxMm": 77.1,
+          "bottomAboveBoardMm": 0.15
+        },
+        "lid": {
+          "undersideAboveBoardMm": 4,
+          "plateMm": 2
+        },
+        "boardEdgeMm": {
+          "min": 60.96,
+          "max": 83.82
+        },
+        "caseWallMm": {
+          "min": 60.46,
+          "max": 84.32,
+          "thicknessMm": 2
+        },
+        "zStackMm": 0.41,
+        "nominalClosureMm": {
+          "before": -0.4,
+          "after": 3.45
+        }
+      },
       "images": null
     },
     {
@@ -1090,6 +1181,48 @@
         "source": "Nearest clear pose",
         "movedMm": 0.631,
         "exportSha": "e74528c9fd78af44d0f3732dbfb6820a46ad161529cc6234cd779f00ff731aae"
+      },
+      "section": {
+        "axis": "y",
+        "cutAtMm": 122.53,
+        "boardThicknessMm": 1.6,
+        "part": {
+          "shape": "cylinder",
+          "heightMm": 11.5,
+          "heightPlusMm": 0.5,
+          "heightSource": "Ø8 × 11.5 mm 1000 µF can, assumed",
+          "clash": {
+            "minMm": 71.57,
+            "maxMm": 79.57
+          },
+          "repaired": {
+            "minMm": 72.2,
+            "maxMm": 80.2
+          }
+        },
+        "rib": {
+          "minMm": 70.3,
+          "maxMm": 71.7,
+          "bottomAboveBoardMm": 10
+        },
+        "lid": {
+          "undersideAboveBoardMm": 16,
+          "plateMm": 2
+        },
+        "boardEdgeMm": {
+          "min": 70.297,
+          "max": 106.07
+        },
+        "caseWallMm": {
+          "min": 69.797,
+          "max": 106.57,
+          "thicknessMm": 2
+        },
+        "zStackMm": 0.86,
+        "nominalClosureMm": {
+          "before": -1.5,
+          "after": 4.5
+        }
       },
       "images": null
     }
@@ -1874,6 +2007,43 @@
         ],
         "commitUrl": "https://github.com/markmdev/tracelab/commit/1c72515"
       }
-    ]
+    ],
+    "picoCli": {
+      "does": [
+        {
+          "commands": [
+            "pico-cli app install",
+            "pico-cli app launch"
+          ],
+          "role": "Puts each APK the agents build onto PICO Emulator 6.2.1 and cold-starts it."
+        },
+        {
+          "commands": [
+            "pico-cli interact act",
+            "pico-cli interact perform"
+          ],
+          "role": "Presses the app’s own published actions and moves the part through its accessibility move action."
+        },
+        {
+          "commands": [
+            "pico-cli interact query"
+          ],
+          "role": "Reads the app’s state back after every step, so each claim is checked against what the app reports."
+        },
+        {
+          "commands": [
+            "pico-cli capture screenshot",
+            "pico-cli shell"
+          ],
+          "role": "Captures the spatial view, hashes the exported board on the device, and reads crash logs and memory."
+        }
+      ],
+      "doesNot": [
+        "Write code. Coding agents write the Kotlin; PICO CLI is how they see and drive the result.",
+        "Build the APK. Gradle and PICO Spatial SDK 6.2.8 do.",
+        "Check the board. KiCad 8.0.9 does, on a separate host.",
+        "Drag a pointer. It has no pointer injection, so no hand or pointer drag was recorded."
+      ]
+    }
   }
 }

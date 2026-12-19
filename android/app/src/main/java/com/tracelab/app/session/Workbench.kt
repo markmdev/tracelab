@@ -321,8 +321,7 @@ class Workbench(
         val rules = BoardFiles.rules(assets("$dir/${spec.stem}.kicad_pro"), parsed)
         val verifiers = spec.lids.associate { it.id to RepairVerifier(spec, parsed, rules, it) }
         val fits = verifiers.mapValues { (_, v) -> FitVerifier(v.scenario.enclosure) }
-        val body = verifiers.values.first().scenario.bodies().first { it.ref == spec.editable.ref }
-        return LoadedBoard(spec, parsed, rules, verifiers, fits, ToleranceStack().xyStack(body.planTolerance), BoardGeometry.layerStats(parsed).values.toList(), scale)
+        return LoadedBoard(spec, parsed, rules, verifiers, fits, ToleranceStack().xyStack(verifiers.values.first().scenario.body().planTolerance), BoardGeometry.layerStats(parsed).values.toList(), scale)
     }
 
     private fun loadedOnMain(id: String) {
@@ -514,8 +513,7 @@ class Workbench(
     }
 
     fun quickFit(p: Pose): FitResult {
-        val s = verifier.scenario
-        return current!!.fits.getValue(state.lid.id).check(s.bodies(s.editable to p).first { it.ref == s.editable })
+        return current!!.fits.getValue(state.lid.id).check(verifier.scenario.body(p))
     }
 
     private fun evaluate(source: String) {

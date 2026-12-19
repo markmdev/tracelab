@@ -51,6 +51,8 @@ Coding agents wrote the Kotlin engine and the PICO app, then checked their work 
 3. **Measure** with `tools/measure-tracelab.sh`, which moves the part and switches loads to write `bench/emulator/interactive-metrics.json`.
 4. **Check in KiCad** with `tools/kicad/verify.sh` on an AWS host running KiCad 8.0.9: refill zones, run DRC, and pair every finding with the baseline by UUID in `drc_diff.py`.
 
+PICO CLI's part in that loop is to drive and observe. It installs and launches each build, presses the app's published actions, reads the app's state back, captures the spatial view and runs shell commands on the device. It does not write code, build the APK or check the board, and it has no pointer injection, so no hand or pointer drag was recorded.
+
 Three bugs, their fixes, and what guards them now:
 
 | Bug | Fix | Guard |
@@ -91,6 +93,8 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
 | KiCad DRC on any set of boards (needs `kicad-cli` 8.0.9) | `tools/kicad/verify.sh <baseline-dir> <out-dir> <candidate-dir>...` |
 | DRC diff and runner tests | `python3 -m unittest discover tools/kicad` |
 | Relay tests (no network, no paid calls) | `python3 -m unittest discover tools/ai-relay` |
+| Cold-path phase timings on the JVM, per board | `cd android && ./gradlew --no-daemon :engine:coldPath -Ptracelab.board=esp32-fc-rev2` |
+| Regenerate the fit sections the results page draws (`bench/fit-sections.json`) | `cd android && ./gradlew --no-daemon :engine:fitSections` |
 | Results page tests | `cd web && npm test` |
 | Full emulator pass (install, cold launch, replay, export, explode, three boards, stress) | `tools/verify-tracelab.sh tracelab-debug.apk <evidence-dir>` |
 

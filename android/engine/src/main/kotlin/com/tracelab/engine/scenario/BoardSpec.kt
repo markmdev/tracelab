@@ -2,11 +2,13 @@ package com.tracelab.engine.scenario
 
 import com.tracelab.engine.board.Board
 import com.tracelab.engine.board.DesignRules
+import com.tracelab.engine.board.Footprint
 import com.tracelab.engine.geom.KicadTransform
 import com.tracelab.engine.geom.Polygon
 import com.tracelab.engine.geom.Rect
 import com.tracelab.engine.geom.Vec2
 import com.tracelab.engine.mech.Enclosure
+import com.tracelab.engine.mech.BodyProxy
 import com.tracelab.engine.mech.EnclosureSize
 import com.tracelab.engine.mech.LidVariant
 import com.tracelab.engine.mech.PackageHeight
@@ -68,8 +70,8 @@ class BoardSpec(
 
 class BoardScenario(val spec: BoardSpec, val board: Board, val rules: DesignRules, val variant: LidVariant) {
     val editable get() = spec.editable.ref
-    val footprint get() = board.footprint(editable)
-    val startPose get() = Pose(footprint.at.x, footprint.at.y, footprint.rotation)
+    val footprint = board.footprint(spec.editable.ref)
+    val startPose = Pose(footprint.at.x, footprint.at.y, footprint.rotation)
     val bounds get() = spec.bounds
 
     val rfKeepout: Polygon? by lazy {
@@ -87,10 +89,13 @@ class BoardScenario(val spec: BoardSpec, val board: Board, val rules: DesignRule
         Enclosure(outline, board.thickness, holes, variant, window, openings, spec.enclosure)
     }
 
-    fun bodies(override: Pair<String, Pose>? = null) = board.footprints.mapNotNull { fp ->
-        val pose = override?.takeIf { it.first == fp.ref }?.second
+    fun bodies() = board.footprints.mapNotNull { proxy(it, null) }
+
+    fun body(pose: Pose? = null): BodyProxy = checkNotNull(proxy(footprint, pose)) { "$editable has no body proxy" }
+
+    private fun proxy(fp: Footprint, pose: Pose?): BodyProxy? {
         val h = spec.heightOverrides[fp.ref] ?: spec.editable.height?.takeIf { fp.ref == editable }
-        if (pose == null) PackageProxies.proxy(fp, height = h) else PackageProxies.proxy(fp, Vec2(pose.x, pose.y), pose.rotation, h)
+        return if (pose == null) PackageProxies.proxy(fp, height = h) else PackageProxies.proxy(fp, Vec2(pose.x, pose.y), pose.rotation, h)
     }
 
     private fun rfWindow(k: Rect, outline: Rect): Rect {

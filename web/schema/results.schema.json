@@ -92,7 +92,10 @@
         "apkReleaseUrl",
         "apkSha256",
         "apkBytes",
-        "commands"
+        "commands",
+        "package",
+        "versionName",
+        "signature"
       ],
       "additionalProperties": false,
       "properties": {
@@ -117,6 +120,36 @@
           "items": {
             "type": "string",
             "pattern": "^pico-cli app "
+          }
+        },
+        "package": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "versionName": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "signature": {
+          "type": "object",
+          "required": [
+            "scheme",
+            "certificate",
+            "certificateSha256"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "scheme": {
+              "type": "string",
+              "minLength": 1
+            },
+            "certificate": {
+              "type": "string",
+              "minLength": 1
+            },
+            "certificateSha256": {
+              "$ref": "#/$defs/sha256"
+            }
           }
         }
       }
@@ -708,7 +741,8 @@
       "type": "object",
       "required": [
         "actions",
-        "bugs"
+        "bugs",
+        "picoCli"
       ],
       "additionalProperties": false,
       "properties": {
@@ -771,6 +805,50 @@
               "commitUrl": {
                 "type": "string",
                 "pattern": "^https://github\\.com/markmdev/tracelab/commit/[0-9a-f]{7,40}$"
+              }
+            }
+          }
+        },
+        "picoCli": {
+          "type": "object",
+          "required": [
+            "does",
+            "doesNot"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "does": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "commands",
+                  "role"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "commands": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^pico-cli [a-z]+( [a-z]+)?$"
+                    }
+                  },
+                  "role": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "doesNot": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
               }
             }
           }
@@ -845,6 +923,7 @@
         "part",
         "fault",
         "repair",
+        "section",
         "images"
       ],
       "additionalProperties": false,
@@ -1010,6 +1089,16 @@
             }
           }
         },
+        "section": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/fitSection"
+            }
+          ]
+        },
         "images": {
           "type": [
             "object",
@@ -1050,6 +1139,9 @@
           },
           "repair": {
             "type": "object"
+          },
+          "section": {
+            "type": "object"
           }
         }
       },
@@ -1059,6 +1151,9 @@
             "type": "null"
           },
           "repair": {
+            "type": "null"
+          },
+          "section": {
             "type": "null"
           }
         }
@@ -1482,6 +1577,187 @@
     "repoLink": {
       "type": "string",
       "pattern": "^https://github\\.com/markmdev/tracelab/blob/v\\d+\\.\\d+\\.\\d+/(boards|kicad-drc|bench)/[A-Za-z0-9._/-]+$"
+    },
+    "mmRange": {
+      "type": "object",
+      "required": [
+        "minMm",
+        "maxMm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "minMm": {
+          "type": "number"
+        },
+        "maxMm": {
+          "type": "number"
+        }
+      }
+    },
+    "fitSection": {
+      "type": "object",
+      "required": [
+        "axis",
+        "cutAtMm",
+        "boardThicknessMm",
+        "part",
+        "rib",
+        "lid",
+        "boardEdgeMm",
+        "caseWallMm",
+        "zStackMm",
+        "nominalClosureMm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "axis": {
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        "cutAtMm": {
+          "type": "number"
+        },
+        "boardThicknessMm": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "part": {
+          "type": "object",
+          "required": [
+            "shape",
+            "heightMm",
+            "heightPlusMm",
+            "heightSource",
+            "clash",
+            "repaired"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "shape": {
+              "enum": [
+                "cylinder",
+                "box"
+              ]
+            },
+            "heightMm": {
+              "type": "number",
+              "minimum": 0.01
+            },
+            "heightPlusMm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heightSource": {
+              "type": "string",
+              "minLength": 1
+            },
+            "clash": {
+              "$ref": "#/$defs/mmRange"
+            },
+            "repaired": {
+              "$ref": "#/$defs/mmRange"
+            }
+          }
+        },
+        "rib": {
+          "type": "object",
+          "required": [
+            "minMm",
+            "maxMm",
+            "bottomAboveBoardMm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "minMm": {
+              "type": "number"
+            },
+            "maxMm": {
+              "type": "number"
+            },
+            "bottomAboveBoardMm": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "lid": {
+          "type": "object",
+          "required": [
+            "undersideAboveBoardMm",
+            "plateMm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "undersideAboveBoardMm": {
+              "type": "number",
+              "minimum": 0.1
+            },
+            "plateMm": {
+              "type": "number",
+              "minimum": 0.1
+            }
+          }
+        },
+        "boardEdgeMm": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        },
+        "caseWallMm": {
+          "type": "object",
+          "required": [
+            "min",
+            "max",
+            "thicknessMm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "thicknessMm": {
+              "type": "number",
+              "minimum": 0.1
+            }
+          }
+        },
+        "zStackMm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "nominalClosureMm": {
+          "type": "object",
+          "required": [
+            "before",
+            "after"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "before": {
+              "type": "number"
+            },
+            "after": {
+              "type": "number"
+            }
+          }
+        }
+      }
     }
   }
 }

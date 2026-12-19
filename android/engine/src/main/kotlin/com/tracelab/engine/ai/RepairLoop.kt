@@ -169,7 +169,7 @@ Coordinates are KiCad board millimetres: x grows right, y grows DOWN. Stay insid
             linkedMapOf("pad" to p.id, "net" to v.board.netName(p.net), "offsetFromOrigin" to listOf(r(p.local.x), r(p.local.y)), "size" to listOf(r(p.size.x), r(p.size.y)))
         }
         val paths = v.baselinePaths().first { it.spec == v.spec.paths.output }
-        val body = s.bodies().first { it.ref == fp.ref }
+        val body = s.body()
         val xyTol = com.tracelab.engine.mech.ToleranceStack().xyStack(body.planTolerance)
         val silkText = v.board.footprints.filter { it.ref != fp.ref && it.at.dist(fp.at) < 14.0 }.flatMap { n ->
             com.tracelab.engine.rules.Silkscreen.shapes(n).filter { it.shape is com.tracelab.engine.board.CopperShape.RoundRect }.map { t ->

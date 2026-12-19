@@ -196,7 +196,9 @@ private fun automationActions(bench: Workbench, rig: Rig): List<Pair<String, () 
     )
 }
 
-private class BoardRig(val id: String, val scene: BoardScene, val container: Entity, val leaders: List<Leader>, val tags: Map<FitStatus, Material>)
+private class BoardRig(val id: String, val scene: BoardScene, val container: Entity, val leaders: List<Leader>, val tags: Map<FitStatus, Material>) {
+    var shown = false
+}
 
 private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Float) {
     val root = Entity().apply { setName("tracelab-root") }
@@ -410,7 +412,12 @@ private class Rig(private val anchors: PanelAnchors, private val metresPerDp: Fl
         if (sceneChanged) {
             applied = bench.sceneVersion
             currentEnclosure = bench.enclosure
+            val t0 = SystemClock.uptimeMillis()
             b.scene.apply(model, state.explode, state.liveFit, bench.enclosure, state.thermal, bench.sceneVersion)
+            if (!b.shown) {
+                b.shown = true
+                Log.i(Workbench.TAG, "STARTUP lid and tracks $id ${SystemClock.uptimeMillis() - t0} ms")
+            }
             applyStage(b, bench)
             bench.sceneStats = "boards:${boards.size},designMeshes:${boards.values.sumOf { it.scene.cachedMeshes }},stage:${"%.3f".format(java.util.Locale.US, stageT.scale)}"
             val pose = model.pose

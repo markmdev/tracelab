@@ -46,7 +46,7 @@ class BoardScene(private val board: Board, scenario: BoardScenario, val s: Doubl
     private val cy = frameRect.center.y
     private val t = board.thickness
     private val editable = board.footprint(scenario.editable)
-    private val editableBody: BodyProxy = scenario.bodies().first { it.ref == scenario.editable }
+    private val editableBody: BodyProxy = scenario.body()
     val partHeightMm = editableBody.height?.nominal ?: UNKNOWN_HEIGHT_MM
     private val gapMm = EXPLODE_GAP_M / s
     private val order = board.copperLayers.reversed()
