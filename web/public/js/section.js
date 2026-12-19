@@ -54,6 +54,61 @@ function body(f, s) {
   return `${cap}${rect(x, y, w, h, 'fill="#1C1D1A"')}${rect(x, y, end, h, 'fill="#8C8D84"')}${rect(x + w - end, y, end, h, 'fill="#8C8D84"')}`;
 }
 
+function union(rects, f) {
+  const xs = [...new Set(rects.flatMap((r) => [r.minMm, r.maxMm]))].sort((a, b) => a - b);
+  const zs = [...new Set(rects.flatMap((r) => [r.zMinMm, r.zMaxMm]))].sort((a, b) => a - b);
+  const on = (i, j) => i >= 0 && j >= 0 && i < xs.length - 1 && j < zs.length - 1 && rects.some((r) => r.minMm <= xs[i] && r.maxMm >= xs[i + 1] && r.zMinMm <= zs[j] && r.zMaxMm >= zs[j + 1]);
+  const runs = (count, test, draw) => {
+    let out = "";
+    for (let k = 0, from = -1; k < count; k++) {
+      if (test(k) && from < 0) from = k;
+      if (!test(k) && from >= 0) {
+        out += draw(from, k);
+        from = -1;
+      }
+    }
+    return out;
+  };
+  let fill = "";
+  let edge = "";
+  for (let j = 0; j < zs.length - 1; j++) fill += runs(xs.length, (i) => on(i, j), (a, b) => `M${n(f.X(xs[a]))} ${n(f.Y(zs[j + 1]))}H${n(f.X(xs[b]))}V${n(f.Y(zs[j]))}H${n(f.X(xs[a]))}Z`);
+  for (let j = 0; j < zs.length; j++) edge += runs(xs.length, (i) => on(i, j - 1) !== on(i, j), (a, b) => `M${n(f.X(xs[a]))} ${n(f.Y(zs[j]))}H${n(f.X(xs[b]))}`);
+  for (let i = 0; i < xs.length; i++) edge += runs(zs.length, (j) => on(i - 1, j) !== on(i, j), (a, b) => `M${n(f.X(xs[i]))} ${n(f.Y(zs[a]))}V${n(f.Y(zs[b]))}`);
+  return { fill, edge };
+}
+
+function plateSpan(cut, f) {
+  const spans = [];
+  for (const r of cut.lid.filter((x) => x.kind === "LID_PLATE").sort((a, b) => a.minMm - b.minMm)) {
+    const last = spans.at(-1);
+    if (last && r.minMm <= last[1]) last[1] = Math.max(last[1], r.maxMm);
+    else spans.push([r.minMm, r.maxMm]);
+  }
+  return spans.map(([a, b]) => [Math.max(a, f.x0), Math.min(b, f.x1)]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
+}
+
+function lidLabel(f, s, cut) {
+  const plate = plateSpan(cut, f);
+  return plate ? `<text x="${n(f.below ? f.X(plate[0]) + 10 : f.X(plate[1]) - 10)}" y="${n(f.Y(s.lid.undersideAboveBoardMm + s.lid.plateMm / 2) + 4)}" text-anchor="${f.below ? "start" : "end"}" class="sx-t sx-halo">modeled benchmark lid</text>` : "";
+}
+
+function enclosure(f, s, cut, uid, state, label) {
+  const shell = (name, rects) => {
+    const u = union(rects, f);
+    return `<path class="sx-solid" data-shell="${name}" d="${u.fill}" fill="url(#${name === "lid" ? "h" : "b"}-${uid})"/><path d="${u.edge}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="square"/>`;
+  };
+  const pcb = cut.board.map((b) => {
+    const x = f.X(b.minMm);
+    const x2 = f.X(b.maxMm);
+    const copper = s.copper.map((c) => `<path class="sx-cu" data-layer="${esc(c.layer)}" d="M${n(x)} ${f.Y(-c.topBelowSurfaceMm - c.thicknessMm / 2).toFixed(2)}H${n(x2)}" stroke="#BF6C39" stroke-width="${Math.max(c.thicknessMm * f.k, 1).toFixed(2)}"/>`).join("");
+    return `${rect(x, f.Y(0), x2 - x, s.boardThicknessMm * f.k, 'class="sx-pcb" fill="#3F6F5E"')}${copper}${line(x, f.Y(0), x, f.Y(-s.boardThicknessMm), `stroke="${INK}" stroke-width="1.25"`)}${line(x2, f.Y(0), x2, f.Y(-s.boardThicknessMm), `stroke="${INK}" stroke-width="1.25"`)}`;
+  }).join("");
+  const bossText = "mounting boss";
+  const bosses = cut.lid.filter((r) => r.kind === "LID_BOSS" && r.minMm >= f.x0 && r.maxMm <= f.x1 && (r.maxMm - r.minMm) * f.k >= bossText.length * f.text * 0.62 + 10)
+    .map((r) => `<text x="${n(f.X((r.minMm + r.maxMm) / 2))}" y="${n(f.Y(r.zMinMm + (r.zMaxMm - r.zMinMm) * 0.22))}" text-anchor="middle" class="sx-t sx-halo">${bossText}</text>`).join("");
+  return `<g class="sx-cut"${state ? ` data-cut="${state}"` : ""}>${shell("base", cut.base)}${shell("lid", cut.lid)}${pcb}${bosses}${label}</g>`;
+}
+
 function rulers(f, s, board) {
   const left = f.left - 8;
   const base = f.h - f.bottom + 8;
@@ -94,19 +149,12 @@ export function sectionSvg(board, size = "wide", uid = `${board.id}-${size}`) {
   const ref = board.part.ref;
   const plot = { x: f.left, y: f.top, w: f.w - f.left - f.right, h: f.h - f.top - f.bottom };
   const und = s.lid.undersideAboveBoardMm;
-  const wallLo = s.caseWallMm.min - s.caseWallMm.thicknessMm;
-  const wallHi = s.caseWallMm.max + s.caseWallMm.thicknessMm;
-  const hatch = `fill="url(#h-${uid})" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"`;
-  const lid = `<path d="M${n(f.X(wallLo))} ${n(f.Y(f.zTop))}H${n(f.X(wallHi))}V${n(f.Y(und))}H${n(f.X(s.rib.maxMm))}V${n(f.Y(s.rib.bottomAboveBoardMm))}H${n(f.X(s.rib.minMm))}V${n(f.Y(und))}H${n(f.X(wallLo))}Z" ${hatch}/>`;
-  const walls = [[wallLo, s.caseWallMm.min], [s.caseWallMm.max, wallHi]].map(([a, b]) => rect(f.X(a), f.Y(und), (b - a) * f.k, f.h, hatch)).join("");
-  const bx = f.X(s.boardEdgeMm.min);
-  const bw = (s.boardEdgeMm.max - s.boardEdgeMm.min) * f.k;
-  const layers = [];
-  for (let i = 1; i < board.copperLayers - 1; i++) layers.push(line(bx, f.Y((-s.boardThicknessMm * i) / (board.copperLayers - 1)), bx + bw, f.Y((-s.boardThicknessMm * i) / (board.copperLayers - 1)), 'stroke="#BF6C39" stroke-width="1" opacity=".55"'));
-  const pcb = `${rect(bx, f.Y(0), bw, s.boardThicknessMm * f.k, `fill="#3F6F5E" stroke="${INK}" stroke-width="1.25"`)}${layers.join("")}
-    ${line(bx, f.Y(0) + 1.2, bx + bw, f.Y(0) + 1.2, 'stroke="#BF6C39" stroke-width="2.4"')}${line(bx, f.Y(-s.boardThicknessMm) - 1.2, bx + bw, f.Y(-s.boardThicknessMm) - 1.2, 'stroke="#BF6C39" stroke-width="2.4"')}`;
-  const shadowLo = Math.max(s.rib.minMm - limit, s.caseWallMm.min);
-  const shadowHi = Math.min(s.rib.maxMm + limit, s.caseWallMm.max);
+  const same = JSON.stringify({ ...s.cuts.clash, atMm: 0 }) === JSON.stringify({ ...s.cuts.repaired, atMm: 0 });
+  const labels = [lidLabel(f, s, s.cuts.clash), lidLabel(f, s, s.cuts.repaired)];
+  const oneLabel = labels[0] === labels[1];
+  const cuts = same ? enclosure(f, s, s.cuts.clash, uid, null, "") : `${enclosure(f, s, s.cuts.clash, uid, "clash", oneLabel ? "" : labels[0])}${enclosure(f, s, s.cuts.repaired, uid, "repaired", oneLabel ? "" : labels[1])}`;
+  const shadowLo = s.rib.minMm - limit;
+  const shadowHi = s.rib.maxMm + limit;
   const shadow = `${rect(f.X(shadowLo), f.Y(s.rib.bottomAboveBoardMm), (shadowHi - shadowLo) * f.k, s.rib.bottomAboveBoardMm * f.k, 'fill="#9A5B00" opacity=".16"')}
     ${[shadowLo, shadowHi].map((mm) => line(f.X(mm), f.Y(s.rib.bottomAboveBoardMm), f.X(mm), f.Y(0), 'stroke="#9A5B00" stroke-width="1" stroke-dasharray="2.5 2.5"')).join("")}`;
   const c = s.part.clash;
@@ -141,21 +189,20 @@ export function sectionSvg(board, size = "wide", uid = `${board.id}-${size}`) {
   const tag = (c.maxMm - c.minMm) * f.k > 30 && s.part.heightMm * f.k > 34
     ? `<text x="${n(px)}" y="${n(f.Y(s.part.heightMm * 0.3))}" text-anchor="middle" class="sx-ref" fill="${PAPER}">${esc(ref)}</text>`
     : `<text x="${n(f.below ? f.X(c.minMm) - 6 : f.X(c.maxMm) + 6)}" y="${n(f.Y(s.part.heightMm / 2) + 4)}" text-anchor="${f.below ? "end" : "start"}" class="sx-ref" fill="${INK}">${esc(ref)}</text>`;
-  const lidLabel = `<text x="${n(f.below ? plot.x + 10 : plot.x + plot.w - 10)}" y="${n(f.Y(und + s.lid.plateMm / 2) + 4)}" text-anchor="${f.below ? "start" : "end"}" class="sx-t sx-halo">modeled benchmark lid</text>`;
   return `<svg class="sx" data-size="${size}" viewBox="0 0 ${f.w} ${f.h}" style="--travel:${n(f.travelPx)}px" role="img" aria-label="Section through ${esc(ref)} across the ${esc(fault.rib)}, to scale. As designed the lid closes ${fix(Math.abs(fault.closureMm.before))} mm into ${esc(ref)} in the worst case. After the repair ${esc(ref)} sits ${fix(fault.planGapMm.after)} mm clear of the rib and ${fix(fault.closureMm.after)} mm under the lid.">
     <defs>
       <pattern id="h-${uid}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#E3DED2"/><path d="M0 0V7" stroke="${INK}" stroke-width="1.1" opacity=".5"/></pattern>
+      <pattern id="b-${uid}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill="#E3DED2"/><path d="M0 0V7" stroke="${INK}" stroke-width="1.1" opacity=".5"/></pattern>
       <pattern id="c-${uid}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="5" fill="${RED}" opacity=".2"/><path d="M0 0V5" stroke="${RED}" stroke-width="1.6"/></pattern>
       <clipPath id="p-${uid}">${rect(plot.x, plot.y, plot.w, plot.h)}</clipPath>
     </defs>
     ${rulers(f, s, board)}
     <g clip-path="url(#p-${uid})">
-      ${walls}${lid}${pcb}${shadow}
+      ${cuts}${oneLabel ? labels[0] : ""}${shadow}
       <g class="sx-or">${ghost}</g>
       <g class="sx-part">${body(f, s)}${tag}</g>
       <g class="sx-oc">${bite}</g>
       <g class="sx-or sx-late">${gapDim}${closure}</g>
-      ${lidLabel}
     </g>
     <g class="sx-oc">${leader}</g>
     ${call("sx-oc", RED, sgn(fault.closureMm.before), subs[0])}

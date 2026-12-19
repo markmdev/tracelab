@@ -44,7 +44,8 @@ object CheckText {
         )
     }
 
-    private fun original(c: CheckResult?) = CheckLine(CheckId.COPPER, c?.pass, "Original copper intact", listOf("Unedited baseline · 0 new segments", "design tracks, nothing rerouted"))
+    private fun original(c: CheckResult?) = if (c?.pass == false) CheckLine(CheckId.COPPER, false, "Original copper open", listOf(if (c.details.size == 1) "${c.details.single().substringBefore(' ')} has no track or fill" else "${c.details.size} pads have no track or fill", "nothing rerouted"))
+    else CheckLine(CheckId.COPPER, c?.pass, "Original copper intact", listOf("Unedited baseline · 0 new segments", "design tracks, nothing rerouted"))
 
     private fun copper(c: CheckResult?, verdict: RepairVerdict?): CheckLine {
         val r = verdict?.reroute

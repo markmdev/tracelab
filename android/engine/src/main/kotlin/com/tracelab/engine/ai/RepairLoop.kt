@@ -130,7 +130,7 @@ class RepairLoop(
             }
             val attempt = Attempt(attempts.size + 1, reply, proposal, if (proposal == null) feedback else null, verdict, feedback)
             attempts += attempt
-            if (verdict?.pass == true) {
+            if (verdict?.repaired == true) {
                 accepted = attempt
                 reason = "accepted"
                 break
@@ -201,7 +201,7 @@ Coordinates are KiCad board millimetres: x grows right, y grows DOWN. Stay insid
                 "FIT: worst-case closure margin ≥ +0.30 mm after the tolerance stack; the body is under the rib unless its plan stays MORE than ${r(xyTol)} mm from the rib in XY (XY tolerance stack)",
                 "COPPER: Kotlin must reconnect every ${fp.ref} pad to its fixed same-net anchors with 45° copper at original widths, ≥${r(v.rules.defaultClearance)} mm copper clearance and ≥${r(v.rules.copperEdgeClearance)} mm pad-to-board-edge clearance; any unreachable pad rejects the candidate",
                 "RULES: courtyard inside the board outline, no courtyard overlap, no neighbour silkscreen over ${fp.ref} pads" + (v.spec.rf?.let { ", nothing in the ${it.ref} antenna keep-out" } ?: ""),
-                "LOOP: ${v.spec.paths.protectedLabel} untouched; routed ${v.spec.paths.output.label} path ≤ ${r(paths.lengthMm!!)} + ${v.spec.paths.allowanceMm} mm",
+                "LOOP: ${v.spec.paths.protectedLabel} untouched; " + (paths.lengthMm?.let { "routed ${v.spec.paths.output.label} path ≤ ${r(it)} + ${v.spec.paths.allowanceMm} mm" } ?: "the ${v.spec.paths.output.label} path has no routed copper on this board, so no pose can pass"),
             ),
             "goal" to goal,
         )

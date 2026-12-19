@@ -1002,8 +1002,29 @@
       },
       "section": {
         "axis": "y",
-        "cutAtMm": 207.575,
         "boardThicknessMm": 1.6,
+        "copper": [
+          {
+            "layer": "F.Cu",
+            "topBelowSurfaceMm": 0.01,
+            "thicknessMm": 0.035
+          },
+          {
+            "layer": "In1.Cu",
+            "topBelowSurfaceMm": 0.145,
+            "thicknessMm": 0.035
+          },
+          {
+            "layer": "In2.Cu",
+            "topBelowSurfaceMm": 1.42,
+            "thicknessMm": 0.035
+          },
+          {
+            "layer": "B.Cu",
+            "topBelowSurfaceMm": 1.555,
+            "thicknessMm": 0.035
+          }
+        ],
         "part": {
           "shape": "cylinder",
           "heightMm": 5.8,
@@ -1027,14 +1048,257 @@
           "undersideAboveBoardMm": 12.5,
           "plateMm": 2
         },
-        "boardEdgeMm": {
-          "min": 48.825,
-          "max": 102.35
-        },
-        "caseWallMm": {
-          "min": 48.325,
-          "max": 102.85,
-          "thicknessMm": 2
+        "cuts": {
+          "clash": {
+            "atMm": 207.575,
+            "lid": [
+              {
+                "id": "lid plate 0",
+                "kind": "LID_PLATE",
+                "minMm": 55.775,
+                "maxMm": 65.125,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid plate 1",
+                "kind": "LID_PLATE",
+                "minMm": 73.125,
+                "maxMm": 102.85,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid plate 3",
+                "kind": "LID_PLATE",
+                "minMm": 65.125,
+                "maxMm": 73.125,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid plate 5",
+                "kind": "LID_PLATE",
+                "minMm": 48.325,
+                "maxMm": 55.775,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid wall north 1",
+                "kind": "LID_WALL",
+                "minMm": 46.325,
+                "maxMm": 48.325,
+                "zMinMm": 6,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "lid wall south",
+                "kind": "LID_WALL",
+                "minMm": 102.85,
+                "maxMm": 104.85,
+                "zMinMm": 6,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "rib B",
+                "kind": "LID_RIB",
+                "minMm": 90.5,
+                "maxMm": 93.5,
+                "zMinMm": 4.4,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "lid boss H2",
+                "kind": "LID_BOSS",
+                "minMm": 57.3626,
+                "maxMm": 62.5874,
+                "zMinMm": 0,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "lid boss H3",
+                "kind": "LID_BOSS",
+                "minMm": 95.5467,
+                "maxMm": 100.8533,
+                "zMinMm": 0,
+                "zMaxMm": 12.5
+              }
+            ],
+            "base": [
+              {
+                "id": "base floor",
+                "kind": "BASE_FLOOR",
+                "minMm": 46.325,
+                "maxMm": 104.85,
+                "zMinMm": -8.6,
+                "zMaxMm": -6.6
+              },
+              {
+                "id": "base wall north 1",
+                "kind": "BASE_WALL",
+                "minMm": 46.325,
+                "maxMm": 48.325,
+                "zMinMm": -6.6,
+                "zMaxMm": 6
+              },
+              {
+                "id": "base wall south",
+                "kind": "BASE_WALL",
+                "minMm": 102.85,
+                "maxMm": 104.85,
+                "zMinMm": -6.6,
+                "zMaxMm": 6
+              },
+              {
+                "id": "standoff H2",
+                "kind": "BASE_STANDOFF",
+                "minMm": 57.3626,
+                "maxMm": 62.5874,
+                "zMinMm": -6.6,
+                "zMaxMm": -1.6
+              },
+              {
+                "id": "standoff H3",
+                "kind": "BASE_STANDOFF",
+                "minMm": 95.5467,
+                "maxMm": 100.8533,
+                "zMinMm": -6.6,
+                "zMaxMm": -1.6
+              }
+            ],
+            "board": [
+              {
+                "minMm": 48.825,
+                "maxMm": 102.35
+              }
+            ]
+          },
+          "repaired": {
+            "atMm": 208.4,
+            "lid": [
+              {
+                "id": "lid plate 0",
+                "kind": "LID_PLATE",
+                "minMm": 55.775,
+                "maxMm": 65.125,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid plate 1",
+                "kind": "LID_PLATE",
+                "minMm": 73.125,
+                "maxMm": 102.85,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid plate 3",
+                "kind": "LID_PLATE",
+                "minMm": 65.125,
+                "maxMm": 73.125,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid plate 5",
+                "kind": "LID_PLATE",
+                "minMm": 48.325,
+                "maxMm": 55.775,
+                "zMinMm": 12.5,
+                "zMaxMm": 14.5
+              },
+              {
+                "id": "lid wall north 1",
+                "kind": "LID_WALL",
+                "minMm": 46.325,
+                "maxMm": 48.325,
+                "zMinMm": 6,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "lid wall south",
+                "kind": "LID_WALL",
+                "minMm": 102.85,
+                "maxMm": 104.85,
+                "zMinMm": 6,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "rib B",
+                "kind": "LID_RIB",
+                "minMm": 90.5,
+                "maxMm": 93.5,
+                "zMinMm": 4.4,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "lid boss H2",
+                "kind": "LID_BOSS",
+                "minMm": 57.0463,
+                "maxMm": 62.9037,
+                "zMinMm": 0,
+                "zMaxMm": 12.5
+              },
+              {
+                "id": "lid boss H3",
+                "kind": "LID_BOSS",
+                "minMm": 95.2556,
+                "maxMm": 101.1444,
+                "zMinMm": 0,
+                "zMaxMm": 12.5
+              }
+            ],
+            "base": [
+              {
+                "id": "base floor",
+                "kind": "BASE_FLOOR",
+                "minMm": 46.325,
+                "maxMm": 104.85,
+                "zMinMm": -8.6,
+                "zMaxMm": -6.6
+              },
+              {
+                "id": "base wall north 1",
+                "kind": "BASE_WALL",
+                "minMm": 46.325,
+                "maxMm": 48.325,
+                "zMinMm": -6.6,
+                "zMaxMm": 6
+              },
+              {
+                "id": "base wall south",
+                "kind": "BASE_WALL",
+                "minMm": 102.85,
+                "maxMm": 104.85,
+                "zMinMm": -6.6,
+                "zMaxMm": 6
+              },
+              {
+                "id": "standoff H2",
+                "kind": "BASE_STANDOFF",
+                "minMm": 57.0463,
+                "maxMm": 62.9037,
+                "zMinMm": -6.6,
+                "zMaxMm": -1.6
+              },
+              {
+                "id": "standoff H3",
+                "kind": "BASE_STANDOFF",
+                "minMm": 95.2556,
+                "maxMm": 101.1444,
+                "zMinMm": -6.6,
+                "zMaxMm": -1.6
+              }
+            ],
+            "board": [
+              {
+                "minMm": 48.825,
+                "maxMm": 102.35
+              }
+            ]
+          }
         },
         "zStackMm": 0.66,
         "nominalClosureMm": {
@@ -1097,8 +1361,29 @@
       },
       "section": {
         "axis": "x",
-        "cutAtMm": 101.583,
         "boardThicknessMm": 1.5842,
+        "copper": [
+          {
+            "layer": "F.Cu",
+            "topBelowSurfaceMm": 0.01,
+            "thicknessMm": 0.035
+          },
+          {
+            "layer": "In1.Cu",
+            "topBelowSurfaceMm": 0.1444,
+            "thicknessMm": 0.0152
+          },
+          {
+            "layer": "In2.Cu",
+            "topBelowSurfaceMm": 1.4246,
+            "thicknessMm": 0.0152
+          },
+          {
+            "layer": "B.Cu",
+            "topBelowSurfaceMm": 1.5392,
+            "thicknessMm": 0.035
+          }
+        ],
         "part": {
           "shape": "box",
           "heightMm": 0.55,
@@ -1122,14 +1407,145 @@
           "undersideAboveBoardMm": 4,
           "plateMm": 2
         },
-        "boardEdgeMm": {
-          "min": 60.96,
-          "max": 83.82
-        },
-        "caseWallMm": {
-          "min": 60.46,
-          "max": 84.32,
-          "thicknessMm": 2
+        "cuts": {
+          "clash": {
+            "atMm": 101.583,
+            "lid": [
+              {
+                "id": "lid plate 4",
+                "kind": "LID_PLATE",
+                "minMm": 66.97,
+                "maxMm": 77.81,
+                "zMinMm": 4,
+                "zMaxMm": 6
+              },
+              {
+                "id": "lid wall west",
+                "kind": "LID_WALL",
+                "minMm": 58.46,
+                "maxMm": 60.46,
+                "zMinMm": 2,
+                "zMaxMm": 4
+              },
+              {
+                "id": "lid wall east",
+                "kind": "LID_WALL",
+                "minMm": 84.32,
+                "maxMm": 86.32,
+                "zMinMm": 2,
+                "zMaxMm": 4
+              },
+              {
+                "id": "rib A",
+                "kind": "LID_RIB",
+                "minMm": 76.8,
+                "maxMm": 77.1,
+                "zMinMm": 0.15,
+                "zMaxMm": 4
+              }
+            ],
+            "base": [
+              {
+                "id": "base floor",
+                "kind": "BASE_FLOOR",
+                "minMm": 58.46,
+                "maxMm": 86.32,
+                "zMinMm": -8.5842,
+                "zMaxMm": -6.5842
+              },
+              {
+                "id": "base wall west",
+                "kind": "BASE_WALL",
+                "minMm": 58.46,
+                "maxMm": 60.46,
+                "zMinMm": -6.5842,
+                "zMaxMm": 2
+              },
+              {
+                "id": "base wall east",
+                "kind": "BASE_WALL",
+                "minMm": 84.32,
+                "maxMm": 86.32,
+                "zMinMm": -6.5842,
+                "zMaxMm": 2
+              }
+            ],
+            "board": [
+              {
+                "minMm": 60.96,
+                "maxMm": 83.82
+              }
+            ]
+          },
+          "repaired": {
+            "atMm": 101.7,
+            "lid": [
+              {
+                "id": "lid plate 4",
+                "kind": "LID_PLATE",
+                "minMm": 66.97,
+                "maxMm": 77.81,
+                "zMinMm": 4,
+                "zMaxMm": 6
+              },
+              {
+                "id": "lid wall west",
+                "kind": "LID_WALL",
+                "minMm": 58.46,
+                "maxMm": 60.46,
+                "zMinMm": 2,
+                "zMaxMm": 4
+              },
+              {
+                "id": "lid wall east",
+                "kind": "LID_WALL",
+                "minMm": 84.32,
+                "maxMm": 86.32,
+                "zMinMm": 2,
+                "zMaxMm": 4
+              },
+              {
+                "id": "rib A",
+                "kind": "LID_RIB",
+                "minMm": 76.8,
+                "maxMm": 77.1,
+                "zMinMm": 0.15,
+                "zMaxMm": 4
+              }
+            ],
+            "base": [
+              {
+                "id": "base floor",
+                "kind": "BASE_FLOOR",
+                "minMm": 58.46,
+                "maxMm": 86.32,
+                "zMinMm": -8.5842,
+                "zMaxMm": -6.5842
+              },
+              {
+                "id": "base wall west",
+                "kind": "BASE_WALL",
+                "minMm": 58.46,
+                "maxMm": 60.46,
+                "zMinMm": -6.5842,
+                "zMaxMm": 2
+              },
+              {
+                "id": "base wall east",
+                "kind": "BASE_WALL",
+                "minMm": 84.32,
+                "maxMm": 86.32,
+                "zMinMm": -6.5842,
+                "zMaxMm": 2
+              }
+            ],
+            "board": [
+              {
+                "minMm": 60.96,
+                "maxMm": 83.82
+              }
+            ]
+          }
         },
         "zStackMm": 0.41,
         "nominalClosureMm": {
@@ -1184,8 +1600,19 @@
       },
       "section": {
         "axis": "y",
-        "cutAtMm": 122.53,
         "boardThicknessMm": 1.6,
+        "copper": [
+          {
+            "layer": "F.Cu",
+            "topBelowSurfaceMm": 0.01,
+            "thicknessMm": 0.035
+          },
+          {
+            "layer": "B.Cu",
+            "topBelowSurfaceMm": 1.555,
+            "thicknessMm": 0.035
+          }
+        ],
         "part": {
           "shape": "cylinder",
           "heightMm": 11.5,
@@ -1209,14 +1636,241 @@
           "undersideAboveBoardMm": 16,
           "plateMm": 2
         },
-        "boardEdgeMm": {
-          "min": 70.297,
-          "max": 106.07
-        },
-        "caseWallMm": {
-          "min": 69.797,
-          "max": 106.57,
-          "thicknessMm": 2
+        "cuts": {
+          "clash": {
+            "atMm": 122.53,
+            "lid": [
+              {
+                "id": "lid plate 0",
+                "kind": "LID_PLATE",
+                "minMm": 69.797,
+                "maxMm": 81.3571,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 1",
+                "kind": "LID_PLATE",
+                "minMm": 101.94,
+                "maxMm": 106.57,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 3",
+                "kind": "LID_PLATE",
+                "minMm": 97.5971,
+                "maxMm": 101.94,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 4",
+                "kind": "LID_PLATE",
+                "minMm": 81.3571,
+                "maxMm": 82.9216,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 5",
+                "kind": "LID_PLATE",
+                "minMm": 90.0016,
+                "maxMm": 92.3196,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 7",
+                "kind": "LID_PLATE",
+                "minMm": 82.9216,
+                "maxMm": 90.0016,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 9",
+                "kind": "LID_PLATE",
+                "minMm": 92.3196,
+                "maxMm": 97.5971,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid wall north",
+                "kind": "LID_WALL",
+                "minMm": 67.797,
+                "maxMm": 69.797,
+                "zMinMm": 8,
+                "zMaxMm": 16
+              },
+              {
+                "id": "lid wall south",
+                "kind": "LID_WALL",
+                "minMm": 106.57,
+                "maxMm": 108.57,
+                "zMinMm": 8,
+                "zMaxMm": 16
+              },
+              {
+                "id": "rib A",
+                "kind": "LID_RIB",
+                "minMm": 70.3,
+                "maxMm": 71.7,
+                "zMinMm": 10,
+                "zMaxMm": 16
+              }
+            ],
+            "base": [
+              {
+                "id": "base floor",
+                "kind": "BASE_FLOOR",
+                "minMm": 67.797,
+                "maxMm": 108.57,
+                "zMinMm": -8.6,
+                "zMaxMm": -6.6
+              },
+              {
+                "id": "base wall north",
+                "kind": "BASE_WALL",
+                "minMm": 67.797,
+                "maxMm": 69.797,
+                "zMinMm": -6.6,
+                "zMaxMm": 8
+              },
+              {
+                "id": "base wall south",
+                "kind": "BASE_WALL",
+                "minMm": 106.57,
+                "maxMm": 108.57,
+                "zMinMm": -6.6,
+                "zMaxMm": 8
+              }
+            ],
+            "board": [
+              {
+                "minMm": 70.297,
+                "maxMm": 106.07
+              }
+            ]
+          },
+          "repaired": {
+            "atMm": 122.5,
+            "lid": [
+              {
+                "id": "lid plate 0",
+                "kind": "LID_PLATE",
+                "minMm": 69.797,
+                "maxMm": 81.3571,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 1",
+                "kind": "LID_PLATE",
+                "minMm": 101.94,
+                "maxMm": 106.57,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 3",
+                "kind": "LID_PLATE",
+                "minMm": 97.5971,
+                "maxMm": 101.94,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 4",
+                "kind": "LID_PLATE",
+                "minMm": 81.3571,
+                "maxMm": 82.9216,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 5",
+                "kind": "LID_PLATE",
+                "minMm": 90.0016,
+                "maxMm": 92.3196,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 7",
+                "kind": "LID_PLATE",
+                "minMm": 82.9216,
+                "maxMm": 90.0016,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid plate 9",
+                "kind": "LID_PLATE",
+                "minMm": 92.3196,
+                "maxMm": 97.5971,
+                "zMinMm": 16,
+                "zMaxMm": 18
+              },
+              {
+                "id": "lid wall north",
+                "kind": "LID_WALL",
+                "minMm": 67.797,
+                "maxMm": 69.797,
+                "zMinMm": 8,
+                "zMaxMm": 16
+              },
+              {
+                "id": "lid wall south",
+                "kind": "LID_WALL",
+                "minMm": 106.57,
+                "maxMm": 108.57,
+                "zMinMm": 8,
+                "zMaxMm": 16
+              },
+              {
+                "id": "rib A",
+                "kind": "LID_RIB",
+                "minMm": 70.3,
+                "maxMm": 71.7,
+                "zMinMm": 10,
+                "zMaxMm": 16
+              }
+            ],
+            "base": [
+              {
+                "id": "base floor",
+                "kind": "BASE_FLOOR",
+                "minMm": 67.797,
+                "maxMm": 108.57,
+                "zMinMm": -8.6,
+                "zMaxMm": -6.6
+              },
+              {
+                "id": "base wall north",
+                "kind": "BASE_WALL",
+                "minMm": 67.797,
+                "maxMm": 69.797,
+                "zMinMm": -6.6,
+                "zMaxMm": 8
+              },
+              {
+                "id": "base wall south",
+                "kind": "BASE_WALL",
+                "minMm": 106.57,
+                "maxMm": 108.57,
+                "zMinMm": -6.6,
+                "zMaxMm": 8
+              }
+            ],
+            "board": [
+              {
+                "minMm": 70.297,
+                "maxMm": 106.07
+              }
+            ]
+          }
         },
         "zStackMm": 0.86,
         "nominalClosureMm": {

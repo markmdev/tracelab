@@ -47,9 +47,13 @@ data class RepairVerdict(
 ) {
     val pass get() = inBounds && checks.size == CheckId.values().size && checks.all { it.pass }
 
+    // WHY: four green checks on a part that never moved verify the board as it was loaded; a repair needs an edit the router accepted.
+    val repaired get() = pass && reroute?.ok == true
+
     fun feedback(): String = buildString {
         if (!inBounds) append("OUT_OF_BOUNDS: pose ${pose.label()} is outside the allowed target bounds.\n")
         for (c in checks) append("${c.id} ${if (c.pass) "PASS" else "FAIL"}: ${c.measured}${if (c.details.isEmpty()) "" else " | " + c.details.joinToString("; ")}\n")
+        if (pass && reroute == null) append("UNCHANGED: the part is still at its designed pose ${pose.label()}, so nothing was repaired. Propose a move.\n")
     }.trim()
 }
 
@@ -61,6 +65,9 @@ class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRul
     private val baseCourtyards = board.footprints.associate { it.ref to it.courtyard() }
     private val basePaths = pathsFor(board.tracks, null)
     val baselineFit: FitResult = fit.check(scenario.body())
+
+    // WHY: an unmoved part skips the router, so its pads are checked once against the copper the board was loaded with.
+    val designedCopper: List<String> by lazy { rerouter.openPads(scenario.editable) }
     private val sameSide = board.footprints.filter { it.isBack == board.footprint(scenario.editable).isBack }.map { it.ref }.toSet()
     private val designedCourtyard = baseCourtyards[scenario.editable]
     private val designedOverlapArea: Map<String, Double> = baseCourtyards.filter { (r, c) -> r != scenario.editable && r in sameSide && c != null && designedCourtyard != null && c.overlaps(designedCourtyard) }
@@ -119,7 +126,7 @@ class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRul
 
         // WHY: at the designed pose nothing moved, so the board keeps its own copper and there is nothing to reroute.
         val reroute = if (pose == scenario.startPose) null else rerouter.reroute(ref, pose)
-        val copperCheck = if (reroute == null) CheckResult(CheckId.COPPER, true, DESIGNED_COPPER, emptyList()) else CheckResult(
+        val copperCheck = if (reroute == null) CheckResult(CheckId.COPPER, designedCopper.isEmpty(), if (designedCopper.isEmpty()) DESIGNED_COPPER else OPEN_COPPER.us(designedCopper.size), designedCopper) else CheckResult(
             CheckId.COPPER,
             reroute.ok,
             "${reroute.reroutedPads} pads rerouted, ${reroute.newTracks.size} new segments, ${reroute.danglingEnds} dangling ends, ${reroute.violations.count { it.rule != Violation.POUR_SPLIT }} clearance violations" +
@@ -177,7 +184,7 @@ class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRul
         val protectedIds = this.paths.protected.map { it.id }.toSet()
         val loopCheck = CheckResult(
             CheckId.LOOP,
-            loopIssues.isEmpty() && reroute?.failures.orEmpty().isEmpty(),
+            loopIssues.isEmpty() && (reroute?.failures ?: designedCopper).isEmpty(),
             "%s routed %s mm (baseline %s, allowance +%.1f); %s unchanged: %s".us(
                 "${output.from.substringBefore('.')}→${output.to.substringBefore('.')}",
                 fmt(outAfter), fmt(outBefore), allowance, this.paths.protectedLabel, if (loopIssues.none { it.substringBefore(' ') in protectedIds }) "yes" else "no",
@@ -206,6 +213,7 @@ class RepairVerifier(val spec: BoardSpec, val board: Board, val rules: DesignRul
 
     companion object {
         const val DESIGNED_COPPER = "designed copper kept, nothing rerouted"
+        const val OPEN_COPPER = "designed copper is open at %d pads, nothing rerouted"
 
         fun signed(v: Double) = (if (v >= 0) "+" else "−") + "%.2f".us(kotlin.math.abs(v))
         fun fmt(v: Double?) = v?.let { "%.2f".us(it) } ?: "unrouted"

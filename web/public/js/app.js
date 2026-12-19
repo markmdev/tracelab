@@ -28,7 +28,7 @@ function wireStage() {
   const flip = (state) => {
     stage.dataset.state = state;
     flips.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === state)));
-    for (const [name, imgs] of Object.entries(shots)) imgs.forEach((img) => img.toggleAttribute("aria-hidden", name !== state));
+    for (const [name, imgs] of Object.entries(shots)) imgs.forEach((img) => (name === state ? img.removeAttribute("aria-hidden") : img.setAttribute("aria-hidden", "true")));
   };
   flips.forEach((b) => b.addEventListener("click", () => flip(b.dataset.f)));
   stage.querySelectorAll(".pick [data-board]").forEach((b) => b.addEventListener("click", () => pickBoard(stage, b.dataset.board)));
@@ -37,6 +37,7 @@ function wireStage() {
 
 const openPanel = () => document.querySelector("dialog[open]");
 const setHash = (hash) => history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+let hashBefore = null;
 
 function showPanel(panel) {
   const other = openPanel();
@@ -45,12 +46,24 @@ function showPanel(panel) {
   panel.showModal();
 }
 
+function settle(panel) {
+  if (openPanel() || document.getElementById(location.hash.slice(1))?.closest("dialog") !== panel) return;
+  setHash(hashBefore ?? "");
+  hashBefore = null;
+}
+
+function shut(panel) {
+  if (!panel) return;
+  panel.close();
+  settle(panel);
+}
+
 function reveal(id, behavior = "auto") {
-  const el = id && document.getElementById(id);
-  if (!el) return;
-  const panel = el.closest("dialog");
+  const el = id ? document.getElementById(id) : null;
+  const panel = el?.closest("dialog");
   if (panel) return showPanel(panel);
-  openPanel()?.close();
+  shut(openPanel());
+  if (!el) return;
   const pane = el.closest(".pane");
   if (pane) pickBoard(pane.closest(".stage"), pane.dataset.board);
   for (let fold = el.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
@@ -60,21 +73,28 @@ function reveal(id, behavior = "auto") {
 
 function wirePanels() {
   document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
-    showPanel(document.getElementById(b.dataset.open));
-    setHash(`#${b.dataset.open}`);
+    const panel = document.getElementById(b.dataset.open);
+    if (!openPanel()) hashBefore = location.hash;
+    showPanel(panel);
+    setHash(`#${panel.id}`);
   }));
   document.querySelectorAll("dialog").forEach((panel) => {
-    panel.querySelector("[data-close]").addEventListener("click", () => panel.close());
+    panel.querySelector("[data-close]").addEventListener("click", () => shut(panel));
     panel.addEventListener("click", (e) => {
       const r = panel.getBoundingClientRect();
-      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      if (!inside || e.target.closest('a[href^="#"]')) panel.close();
+      const backdrop = e.target === panel && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+      if (backdrop || e.target.closest('a[href^="#"]')) shut(panel);
     });
-    panel.addEventListener("close", () => {
-      if (!openPanel() && document.getElementById(location.hash.slice(1))?.closest("dialog") === panel) setHash("");
-    });
+    panel.addEventListener("close", () => settle(panel));
   });
-  addEventListener("hashchange", () => reveal(location.hash.slice(1)));
+  addEventListener("hashchange", () => {
+    hashBefore = null;
+    reveal(location.hash.slice(1));
+  });
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (link && link.getAttribute("href") === location.hash) reveal(location.hash.slice(1));
+  });
 }
 
 function wireCopy() {

@@ -1405,7 +1405,7 @@
         },
         "requestId": {
           "type": "string",
-          "pattern": "…"
+          "pattern": "\u2026"
         },
         "providerMs": {
           "type": "integer",
@@ -1598,13 +1598,12 @@
       "type": "object",
       "required": [
         "axis",
-        "cutAtMm",
         "boardThicknessMm",
+        "copper",
         "part",
         "rib",
         "lid",
-        "boardEdgeMm",
-        "caseWallMm",
+        "cuts",
         "zStackMm",
         "nominalClosureMm"
       ],
@@ -1616,12 +1615,36 @@
             "y"
           ]
         },
-        "cutAtMm": {
-          "type": "number"
-        },
         "boardThicknessMm": {
           "type": "number",
           "minimum": 0.1
+        },
+        "copper": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "layer",
+              "topBelowSurfaceMm",
+              "thicknessMm"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "layer": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]+\\.Cu$"
+              },
+              "topBelowSurfaceMm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "thicknessMm": {
+                "type": "number",
+                "minimum": 0.001
+              }
+            }
+          }
         },
         "part": {
           "type": "object",
@@ -1700,40 +1723,19 @@
             }
           }
         },
-        "boardEdgeMm": {
+        "cuts": {
           "type": "object",
           "required": [
-            "min",
-            "max"
+            "clash",
+            "repaired"
           ],
           "additionalProperties": false,
           "properties": {
-            "min": {
-              "type": "number"
+            "clash": {
+              "$ref": "#/$defs/sectionCut"
             },
-            "max": {
-              "type": "number"
-            }
-          }
-        },
-        "caseWallMm": {
-          "type": "object",
-          "required": [
-            "min",
-            "max",
-            "thicknessMm"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "min": {
-              "type": "number"
-            },
-            "max": {
-              "type": "number"
-            },
-            "thicknessMm": {
-              "type": "number",
-              "minimum": 0.1
+            "repaired": {
+              "$ref": "#/$defs/sectionCut"
             }
           }
         },
@@ -1754,6 +1756,95 @@
             },
             "after": {
               "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "sectionSolid": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "minMm",
+        "maxMm",
+        "zMinMm",
+        "zMaxMm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "LID_PLATE",
+            "LID_RIB",
+            "LID_BOSS",
+            "LID_WALL",
+            "BASE_FLOOR",
+            "BASE_STANDOFF",
+            "BASE_WALL"
+          ]
+        },
+        "minMm": {
+          "type": "number"
+        },
+        "maxMm": {
+          "type": "number"
+        },
+        "zMinMm": {
+          "type": "number"
+        },
+        "zMaxMm": {
+          "type": "number"
+        }
+      }
+    },
+    "sectionCut": {
+      "type": "object",
+      "required": [
+        "atMm",
+        "lid",
+        "base",
+        "board"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "atMm": {
+          "type": "number"
+        },
+        "lid": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sectionSolid"
+          }
+        },
+        "base": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sectionSolid"
+          }
+        },
+        "board": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "minMm",
+              "maxMm"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "minMm": {
+                "type": "number"
+              },
+              "maxMm": {
+                "type": "number"
+              }
             }
           }
         }

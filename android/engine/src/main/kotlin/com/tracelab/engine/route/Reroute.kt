@@ -58,6 +58,16 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
         pad.id to BranchFinder.branches(board, baseModel, pad)
     }
 
+    private fun open(pad: Pad, branches: List<Branch>) = branches.isEmpty() && !pourCuts.reachesOwnFill(pad)
+
+    private fun openMessage(pad: Pad) = "${pad.id} (${board.netName(pad.net)}) has neither tracks nor ${board.netName(pad.net)} fill to follow"
+
+    fun openPads(ref: String): List<String> {
+        val fp = board.footprint(ref)
+        val branches = branchesOf(fp)
+        return fp.pads.filter { it.net != 0 && open(it, branches.getValue(it.id)) }.map(::openMessage)
+    }
+
     fun reroute(ref: String, pose: Pose, maxCandidatesPerAnchor: Int = 4000): RerouteResult {
         val started = System.nanoTime()
         val fp = board.footprint(ref)
@@ -69,10 +79,7 @@ class Rerouter(private val board: Board, private val rules: DesignRules) {
         val zoneOnly = ArrayList<Pad>()
         for (pad in fp.pads.filter { it.net != 0 }) {
             val bs = branches.getValue(pad.id)
-            if (bs.isEmpty()) {
-                if (pourCuts.reachesOwnFill(pad)) zoneOnly += pad
-                else failures += "${pad.id} (${board.netName(pad.net)}) has neither tracks nor ${board.netName(pad.net)} fill to follow"
-            }
+            if (open(pad, bs)) failures += openMessage(pad) else if (bs.isEmpty()) zoneOnly += pad
             bs.filter { it.locked }.forEach { failures += "${pad.id} branch ${it.anchorKind}; locked" }
         }
         val routes = ArrayList<BranchRoute>()

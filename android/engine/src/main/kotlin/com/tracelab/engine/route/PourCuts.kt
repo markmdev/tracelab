@@ -49,7 +49,10 @@ class PourCuts(private val board: Board, private val rules: DesignRules) {
     private val beforeByNet = HashMap<Int, List<Set<String>>>()
     private val baseline by lazy { CopperModel.of(board, includeFills = false) }
 
-    fun reachesOwnFill(pad: Pad): Boolean = pieces(pad.net).any { p -> baselineTouch(p).any { it is CopperItem.PadItem && it.pad === pad } }
+    fun reachesOwnFill(pad: Pad): Boolean {
+        val item = baseline.items.firstOrNull { it is CopperItem.PadItem && it.pad === pad } ?: return false
+        return pieces(pad.net).any { p -> touchByPiece[p.polygon]?.contains(item) ?: touches(p, CopperShape.Area(p.polygon), item) }
+    }
 
     fun check(edited: CopperModel, newItems: List<CopperItem>, zoneOnly: List<Pad>, vacated: List<CopperItem>): FillCheck {
         val cutters = IdentityHashMap<Polygon, List<Cutter>>()
@@ -131,10 +134,11 @@ class PourCuts(private val board: Board, private val rules: DesignRules) {
 
     private fun baselineTouch(piece: Piece): List<CopperItem> = touchByPiece.getOrPut(piece.polygon) {
         val area = CopperShape.Area(piece.polygon)
-        baseline.near(piece.polygon.bounds).filter {
-            it.net == piece.zone.net && piece.layer in it.layers && ShapeDistance.between(it.shape, area) <= TOUCH_EPS
-        }
+        baseline.near(piece.polygon.bounds).filter { touches(piece, area, it) }
     }
+
+    private fun touches(piece: Piece, area: CopperShape.Area, item: CopperItem) =
+        item.net == piece.zone.net && piece.layer in item.layers && ShapeDistance.between(item.shape, area) <= TOUCH_EPS
 
     private fun keyOf(item: CopperItem): Any = when (item) {
         is CopperItem.PadItem -> item.pad

@@ -95,6 +95,7 @@ code,.mono{font-family:var(--mono)}
 .sx-oc,.sx-or,.oc,.or{transition:opacity 240ms var(--ease),visibility 0s linear 240ms}
 .stage[data-state="clash"] .sx-or,.stage[data-state="clash"] .or,.stage[data-state="repaired"] .sx-oc,.stage[data-state="repaired"] .oc{opacity:0;visibility:hidden}
 .stage[data-state="repaired"] .sx-part{transform:translateX(var(--travel))}
+.stage[data-state="clash"] .sx-cut[data-cut="repaired"],.stage[data-state="repaired"] .sx-cut[data-cut="clash"]{visibility:hidden}
 .stage[data-state="repaired"] .sx-or,.stage[data-state="repaired"] .or,.stage[data-state="clash"] .sx-oc,.stage[data-state="clash"] .oc{transition:opacity 280ms var(--ease) 120ms,visibility 0s}
 .stage[data-state="repaired"] .sx-late{transition-delay:520ms,0s}
 .sw{display:grid}

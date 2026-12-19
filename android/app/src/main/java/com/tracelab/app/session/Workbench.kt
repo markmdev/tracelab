@@ -171,8 +171,8 @@ data class WorkbenchState(
     val unedited get() = pose == startPose
     val verified get() = verdict != null && verdictRevision == revision
     val fitPass get() = verdict?.checks?.firstOrNull { it.id == CheckId.FIT }?.pass
-    val repaired get() = verified && verdict?.pass == true
-    val exportReady get() = repaired && verdict?.reroute != null && !dragging && !aiBusy && !evaluating && !searching
+    val repaired get() = verified && verdict?.repaired == true
+    val exportReady get() = repaired && !dragging && !aiBusy && !evaluating && !searching
     val visibleExport get() = export?.takeIf { it.revision == revision }
     val stackupShown get() = ready && stackupVisible(explode, sheetOpen)
     val checksShown get() = ready && !sheetOpen && !stackupVisible(explode, sheetOpen)
@@ -455,8 +455,12 @@ class Workbench(
 
     private fun selectBoard(index: Int) {
         val spec = Boards.ALL.getOrNull(index) ?: return
-        if (spec.id == state.spec.id) return
+        val pending = wanted != state.spec.id
         wanted = spec.id
+        if (spec.id == state.spec.id) {
+            if (pending) state = state.copy(message = null)
+            return
+        }
         if (boards.containsKey(spec.id)) {
             show(spec.id)
             return
@@ -669,7 +673,7 @@ class Workbench(
             a.late -> AttemptKind.LATE
             a.proposal == null -> AttemptKind.SCHEMA
             verdict?.inBounds == false -> AttemptKind.OUT_OF_BOUNDS
-            verdict?.pass == true -> AttemptKind.ACCEPTED
+            verdict?.repaired == true -> AttemptKind.ACCEPTED
             else -> AttemptKind.REJECTED
         }
         val headline = when (kind) {

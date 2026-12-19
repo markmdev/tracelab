@@ -12,7 +12,7 @@ const html = renderPage(data);
 const plain = (h) => h.replace(/<wbr>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const cut = (b) => {
   const board = sections.boards.find((x) => x.id === b.id);
-  return { board, lid: board.lids.find((l) => l.rib.minMm === b.section.rib.minMm && l.lid.undersideAboveBoardMm === b.section.lid.undersideAboveBoardMm) };
+  return { board, lid: board.lids.find((l) => `Lid ${l.id}` === b.fault.lid) };
 };
 const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 const dialog = (id) => html.slice(html.indexOf(`<dialog class="sheetd" id="${id}"`)).split("</dialog>")[0];
@@ -58,35 +58,66 @@ test("reference tables sit in folds that a deep link can open", () => {
   }
   const drc = html.slice(html.indexOf('<section class="sec" id="s-drc"')).split("</section>")[0];
   assert.ok(drc.indexOf('<details class="fold" id="drc-files">') < drc.indexOf('<table class="drc">'));
-  const app = read("../public/js/app.js");
-  assert.match(app, /addEventListener\("hashchange", \(\) => reveal\(location\.hash\.slice\(1\)\)\)/);
-  assert.match(app, /reveal\(location\.hash\.slice\(1\), "instant"\);/);
 });
 
-test("each board's section is the fit check's own geometry, slid by the repair", () => {
+test("each board's section is the engine's own solids, cut at both poses and slid by the repair", () => {
   for (const b of data.boards.filter((x) => !x.pending)) {
     const { board, lid } = cut(b);
     const s = b.section;
-    assert.deepEqual(s, fitSection(lid, board.boardThicknessMm, b.fault, b.repair), b.id);
-    const below = (s.part.clash.minMm + s.part.clash.maxMm) / 2 < (s.rib.minMm + s.rib.maxMm) / 2;
-    const gap = (p) => (below ? s.rib.minMm - p.maxMm : p.minMm - s.rib.maxMm);
-    assert.ok(Math.abs(gap(s.part.clash) - b.fault.planGapMm.before) < 0.0051, `${b.id} clash gap`);
-    assert.ok(Math.abs(gap(s.part.repaired) - b.fault.planGapMm.after) < 0.0051, `${b.id} repaired gap`);
-    assert.ok(Math.abs(s.lid.undersideAboveBoardMm - s.part.heightMm - s.zStackMm - b.fault.closureMm.after) < 0.0051, `${b.id} closure after`);
-    assert.ok(Math.abs(s.rib.bottomAboveBoardMm - s.part.heightMm - s.zStackMm - b.fault.closureMm.before) < 0.0051, `${b.id} closure before`);
+    assert.deepEqual(s, fitSection(lid, board, b.fault, b.repair), b.id);
+    const cross = s.axis === "x" ? "y" : "x";
+    assert.ok(Math.abs(s.cuts.repaired.atMm - s.cuts.clash.atMm - (b.repair.pose[cross] - lid.designedPose[cross])) < 1e-3, `${b.id}: the repaired cut follows the part`);
+    const shown = (drawn, published, what) => assert.ok(Math.abs(drawn - published) <= 0.005 + 1e-9, `${b.id} ${what}: drawn ${drawn}, published ${published}`);
+    for (const [state, part] of [["clash", s.part.clash], ["repaired", s.part.repaired]]) {
+      const rib = s.cuts[state].lid.find((r) => r.kind === "LID_RIB");
+      assert.deepEqual({ minMm: rib.minMm, maxMm: rib.maxMm, bottomAboveBoardMm: rib.zMinMm }, s.rib, `${b.id} ${state} rib`);
+      const below = (part.minMm + part.maxMm) / 2 < (rib.minMm + rib.maxMm) / 2;
+      shown(below ? rib.minMm - part.maxMm : part.minMm - rib.maxMm, state === "clash" ? b.fault.planGapMm.before : b.fault.planGapMm.after, `${state} gap`);
+    }
+    const plate = s.cuts.repaired.lid.filter((r) => r.kind === "LID_PLATE" && r.maxMm > s.part.repaired.minMm && r.minMm < s.part.repaired.maxMm);
+    assert.ok(plate.length > 0, `${b.id}: the lid plate is over the repaired part`);
+    for (const r of plate) shown(r.zMinMm - s.part.heightMm - s.zStackMm, b.fault.closureMm.after, "closure after");
+    shown(s.rib.bottomAboveBoardMm - s.part.heightMm - s.zStackMm, b.fault.closureMm.before, "closure before");
+    assert.deepEqual(s.copper, board.copper);
+    assert.equal(s.copper.length, b.copperLayers);
   }
 });
 
 test("the section refuses geometry that disagrees with the fit check", () => {
   const b = data.boards.find((x) => !x.pending);
   const { board, lid: real } = cut(b);
-  const lid = structuredClone(real);
-  lid.rib.minMm += 0.2;
-  lid.rib.maxMm += 0.2;
-  assert.throws(() => fitSection(lid, board.boardThicknessMm, b.fault, b.repair), /don't match the fit check/);
+  const [lo, hi] = real.axis === "x" ? ["minX", "maxX"] : ["minY", "maxY"];
+  const edited = (edit) => {
+    const lid = structuredClone(real);
+    edit(lid.solids.find((s) => s.kind === "LID_RIB"), lid.designedCut.solids.find((s) => s.id.startsWith("rib ")));
+    return lid;
+  };
+  for (const shift of [0.2, 0.00505]) {
+    const slid = edited((solid, engine) => {
+      solid[lo] += shift;
+      solid[hi] += shift;
+      engine.min += shift;
+      engine.max += shift;
+    });
+    assert.throws(() => fitSection(slid, board, b.fault, b.repair), /drawn gaps .* don't match the fit check/, `rib slid ${shift} mm`);
+  }
+  for (const lift of [0.2, 0.00505]) {
+    const lifted = edited((solid) => { solid.zMinMm += lift; });
+    assert.throws(() => fitSection(lifted, board, b.fault, b.repair), /drawn closures .* don't match the fit check/, `rib bottom raised ${lift} mm`);
+  }
+  const moved = edited((solid) => {
+    solid[lo] += 0.2;
+    solid[hi] += 0.2;
+  });
+  assert.throws(() => fitSection(moved, board, b.fault, b.repair), /differently from the engine/);
   const turned = structuredClone(b.repair);
   turned.pose.rot += 90;
-  assert.throws(() => fitSection(real, board.boardThicknessMm, b.fault, turned), /turns the part/);
+  assert.throws(() => fitSection(real, board, b.fault, turned), /turns the part/);
+});
+
+test("the Clash readout places the fault under the benchmark lid, not in the source board", () => {
+  assert.equal(html.split("As designed<small>Original placement under the benchmark lid</small>").length - 1, data.boards.filter((b) => !b.pending).length);
+  assert.doesNotMatch(plain(html), /fault is in the source board/i);
 });
 
 test("each drawing is to one scale and moves the part by the repair's travel", () => {
@@ -144,4 +175,15 @@ test("the category wording and PICO CLI's role are stated, and every command nam
   }
   for (const no of role.doesNot) assert.ok(text.includes(no), no);
   assert.doesNotMatch(scripts, /pico-cli (input|interact (drag|swipe|pointer))/);
+});
+
+test("every pico-cli command the page prints is one the tool scripts run", () => {
+  const scripts = readdirSync(new URL("../../tools/", import.meta.url)).filter((f) => f.endsWith(".sh")).map((f) => read(`../../tools/${f}`)).join("\n");
+  const printed = [...html.matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g)].map((m) => plain(m[1]).trim()).filter((c) => c.startsWith("pico-cli"));
+  assert.ok(printed.length >= 10);
+  for (const c of printed) {
+    const words = c.split(" ");
+    const command = words.slice(0, 1 + words.slice(1).findIndex((w) => !/^[a-z]+$/.test(w)) || words.length).join(" ");
+    assert.ok(scripts.includes(`${command} `), `"${command}" is printed on the page but no tool script runs it`);
+  }
 });

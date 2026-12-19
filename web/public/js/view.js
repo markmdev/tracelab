@@ -130,7 +130,7 @@ function readout(d, b, asset) {
       <div><dt>Closure, worst case</dt><dd class="mono">${sw(`<b class="red">${sgn(f.closureMm.before)} mm</b>`, `<b class="green">${sgn(f.closureMm.after)} mm</b>`)}<small>needs ≥ ${sgn(f.closureMm.needs)}</small></dd></div>
       <div><dt>Plan gap to the ${esc(f.rib.split(" ").pop())}</dt><dd class="mono">${sw(`<b class="red">${sgn(f.planGapMm.before)} mm</b>`, `<b class="green">${sgn(f.planGapMm.after)} mm</b>`)}<small>needs &gt; ${f.planGapMm.needs.toFixed(2)}</small></dd></div>
       <div><dt>${esc(d.product.kicad)} DRC</dt><dd>${sw(drc.clash, after)}</dd></div>
-      <div><dt>Pose</dt><dd>${sw("As designed<small>the fault is in the source board</small>", `${esc(b.repair.source)}<small>moved ${b.repair.movedMm.toFixed(2)} mm</small>`)}</dd></div>
+      <div><dt>Pose</dt><dd>${sw("As designed<small>Original placement under the benchmark lid</small>", `${esc(b.repair.source)}<small>moved ${b.repair.movedMm.toFixed(2)} mm</small>`)}</dd></div>
     </dl>
   </div>`;
 }
@@ -149,7 +149,7 @@ function stage(d, s, asset) {
       <div class="flip" role="group" aria-label="Before and after"><button type="button" aria-pressed="true" data-f="clash">Clash</button><button type="button" aria-pressed="false" data-f="repaired">Repaired</button></div>
     </div>
     ${panes}
-    <figcaption class="figcap">Section through the moved part, drawn to scale from the fit check’s own geometry. <b>The boards are real open-source designs; each lid is a modeled benchmark lid built against its board, not a shipping enclosure.</b> Run on ${esc(d.product.emulator)} only, not on a headset.</figcaption>
+    <figcaption class="figcap">Section through the moved part’s centre, to scale: the fit check’s own lid and case solids, and the board’s copper at its stack depths. Other parts and drilled holes are left out. <b>The boards are real open-source designs; each lid is a modeled benchmark lid built against its board, not a shipping enclosure.</b> Run on ${esc(d.product.emulator)} only, not on a headset.</figcaption>
   </figure>`;
 }
 

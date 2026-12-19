@@ -4,6 +4,46 @@
       "id": "esp32-fc-rev2",
       "part": "C3",
       "boardThicknessMm": 1.6,
+      "copper": [
+        {
+          "layer": "F.Cu",
+          "topBelowSurfaceMm": 0.01,
+          "thicknessMm": 0.035
+        },
+        {
+          "layer": "In1.Cu",
+          "topBelowSurfaceMm": 0.145,
+          "thicknessMm": 0.035
+        },
+        {
+          "layer": "In2.Cu",
+          "topBelowSurfaceMm": 1.42,
+          "thicknessMm": 0.035
+        },
+        {
+          "layer": "B.Cu",
+          "topBelowSurfaceMm": 1.555,
+          "thicknessMm": 0.035
+        }
+      ],
+      "outline": [
+        [
+          145.35,
+          48.825
+        ],
+        [
+          212.875,
+          48.825
+        ],
+        [
+          212.875,
+          102.35
+        ],
+        [
+          145.35,
+          102.35
+        ]
+      ],
       "lids": [
         {
           "id": "A",
@@ -22,23 +62,373 @@
             "heightPlusMm": 0.3,
             "heightSource": "D x H from footprint name, +0.30 mm assumed tolerance"
           },
-          "rib": {
-            "minMm": 92,
-            "maxMm": 94,
-            "bottomAboveBoardMm": 4.6
-          },
           "lid": {
             "undersideAboveBoardMm": 12.5,
             "plateMm": 2
           },
-          "boardEdgeMm": {
-            "min": 48.825,
-            "max": 102.35
-          },
-          "caseWallMm": {
-            "min": 48.325,
-            "max": 102.85,
-            "thicknessMm": 2
+          "solids": [
+            {
+              "id": "lid plate 0",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 55.775,
+              "maxX": 213.375,
+              "maxY": 65.125,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 1",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 73.125,
+              "maxX": 213.375,
+              "maxY": 102.85,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 2",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 65.125,
+              "maxX": 186.6,
+              "maxY": 73.125,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 3",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 199.6,
+              "minY": 65.125,
+              "maxX": 213.375,
+              "maxY": 73.125,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 4",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 48.325,
+              "maxX": 146.675,
+              "maxY": 55.775,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 5",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 194.675,
+              "minY": 48.325,
+              "maxX": 213.375,
+              "maxY": 55.775,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid wall north 0",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 46.325,
+              "maxX": 146.675,
+              "maxY": 48.325,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall north 1",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 194.675,
+              "minY": 46.325,
+              "maxX": 215.375,
+              "maxY": 48.325,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall south",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 102.85,
+              "maxX": 215.375,
+              "maxY": 104.85,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall west",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 48.325,
+              "maxX": 144.85,
+              "maxY": 102.85,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall east",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 213.375,
+              "minY": 48.325,
+              "maxX": 215.375,
+              "maxY": 102.85,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "rib A",
+              "shell": "lid",
+              "kind": "LID_RIB",
+              "shape": "box",
+              "minX": 201,
+              "minY": 92,
+              "maxX": 213.375,
+              "maxY": 94,
+              "zMinMm": 4.6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid boss H1",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 148.925,
+              "y": 59.65,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid boss H2",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 209.05,
+              "y": 59.975,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid boss H3",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 208.975,
+              "y": 98.2,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "base floor",
+              "shell": "base",
+              "kind": "BASE_FLOOR",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 46.325,
+              "maxX": 215.375,
+              "maxY": 104.85,
+              "zMinMm": -8.6,
+              "zMaxMm": -6.6
+            },
+            {
+              "id": "base wall north 0",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 46.325,
+              "maxX": 146.675,
+              "maxY": 48.325,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall north 1",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 194.675,
+              "minY": 46.325,
+              "maxX": 215.375,
+              "maxY": 48.325,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall south",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 102.85,
+              "maxX": 215.375,
+              "maxY": 104.85,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall west",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 48.325,
+              "maxX": 144.85,
+              "maxY": 102.85,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall east",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 213.375,
+              "minY": 48.325,
+              "maxX": 215.375,
+              "maxY": 102.85,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "standoff H1",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 148.925,
+              "y": 59.65,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            },
+            {
+              "id": "standoff H2",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 209.05,
+              "y": 59.975,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            },
+            {
+              "id": "standoff H3",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 208.975,
+              "y": 98.2,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            }
+          ],
+          "designedCut": {
+            "solids": [
+              {
+                "id": "lid plate 0",
+                "min": 55.775,
+                "max": 65.125
+              },
+              {
+                "id": "lid plate 1",
+                "min": 73.125,
+                "max": 102.85
+              },
+              {
+                "id": "lid plate 3",
+                "min": 65.125,
+                "max": 73.125
+              },
+              {
+                "id": "lid plate 5",
+                "min": 48.325,
+                "max": 55.775
+              },
+              {
+                "id": "lid wall north 1",
+                "min": 46.325,
+                "max": 48.325
+              },
+              {
+                "id": "lid wall south",
+                "min": 102.85,
+                "max": 104.85
+              },
+              {
+                "id": "rib A",
+                "min": 92,
+                "max": 94
+              },
+              {
+                "id": "lid boss H2",
+                "min": 57.3626,
+                "max": 62.5874
+              },
+              {
+                "id": "lid boss H3",
+                "min": 95.5467,
+                "max": 100.853
+              },
+              {
+                "id": "base floor",
+                "min": 46.325,
+                "max": 104.85
+              },
+              {
+                "id": "base wall north 1",
+                "min": 46.325,
+                "max": 48.325
+              },
+              {
+                "id": "base wall south",
+                "min": 102.85,
+                "max": 104.85
+              },
+              {
+                "id": "standoff H2",
+                "min": 57.3626,
+                "max": 62.5874
+              },
+              {
+                "id": "standoff H3",
+                "min": 95.5467,
+                "max": 100.853
+              }
+            ],
+            "board": [
+              {
+                "min": 48.825,
+                "max": 102.35
+              }
+            ]
           },
           "tolerance": {
             "zStackMm": 0.66,
@@ -70,23 +460,373 @@
             "heightPlusMm": 0.3,
             "heightSource": "D x H from footprint name, +0.30 mm assumed tolerance"
           },
-          "rib": {
-            "minMm": 90.5,
-            "maxMm": 93.5,
-            "bottomAboveBoardMm": 4.4
-          },
           "lid": {
             "undersideAboveBoardMm": 12.5,
             "plateMm": 2
           },
-          "boardEdgeMm": {
-            "min": 48.825,
-            "max": 102.35
-          },
-          "caseWallMm": {
-            "min": 48.325,
-            "max": 102.85,
-            "thicknessMm": 2
+          "solids": [
+            {
+              "id": "lid plate 0",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 55.775,
+              "maxX": 213.375,
+              "maxY": 65.125,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 1",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 73.125,
+              "maxX": 213.375,
+              "maxY": 102.85,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 2",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 65.125,
+              "maxX": 186.6,
+              "maxY": 73.125,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 3",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 199.6,
+              "minY": 65.125,
+              "maxX": 213.375,
+              "maxY": 73.125,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 4",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 144.85,
+              "minY": 48.325,
+              "maxX": 146.675,
+              "maxY": 55.775,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid plate 5",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 194.675,
+              "minY": 48.325,
+              "maxX": 213.375,
+              "maxY": 55.775,
+              "zMinMm": 12.5,
+              "zMaxMm": 14.5
+            },
+            {
+              "id": "lid wall north 0",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 46.325,
+              "maxX": 146.675,
+              "maxY": 48.325,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall north 1",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 194.675,
+              "minY": 46.325,
+              "maxX": 215.375,
+              "maxY": 48.325,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall south",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 102.85,
+              "maxX": 215.375,
+              "maxY": 104.85,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall west",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 48.325,
+              "maxX": 144.85,
+              "maxY": 102.85,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid wall east",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 213.375,
+              "minY": 48.325,
+              "maxX": 215.375,
+              "maxY": 102.85,
+              "zMinMm": 6,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "rib B",
+              "shell": "lid",
+              "kind": "LID_RIB",
+              "shape": "box",
+              "minX": 202.5,
+              "minY": 90.5,
+              "maxX": 213.375,
+              "maxY": 93.5,
+              "zMinMm": 4.4,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid boss H1",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 148.925,
+              "y": 59.65,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid boss H2",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 209.05,
+              "y": 59.975,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "lid boss H3",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 208.975,
+              "y": 98.2,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 12.5
+            },
+            {
+              "id": "base floor",
+              "shell": "base",
+              "kind": "BASE_FLOOR",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 46.325,
+              "maxX": 215.375,
+              "maxY": 104.85,
+              "zMinMm": -8.6,
+              "zMaxMm": -6.6
+            },
+            {
+              "id": "base wall north 0",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 46.325,
+              "maxX": 146.675,
+              "maxY": 48.325,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall north 1",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 194.675,
+              "minY": 46.325,
+              "maxX": 215.375,
+              "maxY": 48.325,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall south",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 102.85,
+              "maxX": 215.375,
+              "maxY": 104.85,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall west",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 142.85,
+              "minY": 48.325,
+              "maxX": 144.85,
+              "maxY": 102.85,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "base wall east",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 213.375,
+              "minY": 48.325,
+              "maxX": 215.375,
+              "maxY": 102.85,
+              "zMinMm": -6.6,
+              "zMaxMm": 6
+            },
+            {
+              "id": "standoff H1",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 148.925,
+              "y": 59.65,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            },
+            {
+              "id": "standoff H2",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 209.05,
+              "y": 59.975,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            },
+            {
+              "id": "standoff H3",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 208.975,
+              "y": 98.2,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            }
+          ],
+          "designedCut": {
+            "solids": [
+              {
+                "id": "lid plate 0",
+                "min": 55.775,
+                "max": 65.125
+              },
+              {
+                "id": "lid plate 1",
+                "min": 73.125,
+                "max": 102.85
+              },
+              {
+                "id": "lid plate 3",
+                "min": 65.125,
+                "max": 73.125
+              },
+              {
+                "id": "lid plate 5",
+                "min": 48.325,
+                "max": 55.775
+              },
+              {
+                "id": "lid wall north 1",
+                "min": 46.325,
+                "max": 48.325
+              },
+              {
+                "id": "lid wall south",
+                "min": 102.85,
+                "max": 104.85
+              },
+              {
+                "id": "rib B",
+                "min": 90.5,
+                "max": 93.5
+              },
+              {
+                "id": "lid boss H2",
+                "min": 57.3626,
+                "max": 62.5874
+              },
+              {
+                "id": "lid boss H3",
+                "min": 95.5467,
+                "max": 100.853
+              },
+              {
+                "id": "base floor",
+                "min": 46.325,
+                "max": 104.85
+              },
+              {
+                "id": "base wall north 1",
+                "min": 46.325,
+                "max": 48.325
+              },
+              {
+                "id": "base wall south",
+                "min": 102.85,
+                "max": 104.85
+              },
+              {
+                "id": "standoff H2",
+                "min": 57.3626,
+                "max": 62.5874
+              },
+              {
+                "id": "standoff H3",
+                "min": 95.5467,
+                "max": 100.853
+              }
+            ],
+            "board": [
+              {
+                "min": 48.825,
+                "max": 102.35
+              }
+            ]
           },
           "tolerance": {
             "zStackMm": 0.66,
@@ -107,6 +847,78 @@
       "id": "pico-ice",
       "part": "R25",
       "boardThicknessMm": 1.5842,
+      "copper": [
+        {
+          "layer": "F.Cu",
+          "topBelowSurfaceMm": 0.01,
+          "thicknessMm": 0.035
+        },
+        {
+          "layer": "In1.Cu",
+          "topBelowSurfaceMm": 0.1444,
+          "thicknessMm": 0.0152
+        },
+        {
+          "layer": "In2.Cu",
+          "topBelowSurfaceMm": 1.4246,
+          "thicknessMm": 0.0152
+        },
+        {
+          "layer": "B.Cu",
+          "topBelowSurfaceMm": 1.5392,
+          "thicknessMm": 0.035
+        }
+      ],
+      "outline": [
+        [
+          80.01,
+          134.62
+        ],
+        [
+          64.77,
+          134.62
+        ],
+        [
+          62.1069,
+          133.473
+        ],
+        [
+          60.96,
+          130.81
+        ],
+        [
+          60.96,
+          77.47
+        ],
+        [
+          62.0593,
+          74.7593
+        ],
+        [
+          64.77,
+          73.66
+        ],
+        [
+          80.01,
+          73.66
+        ],
+        [
+          82.7207,
+          74.7593
+        ],
+        [
+          83.82,
+          77.47
+        ],
+        [
+          83.82,
+          130.81
+        ],
+        [
+          82.6731,
+          133.473
+        ]
+      ],
       "lids": [
         {
           "id": "A",
@@ -125,23 +937,324 @@
             "heightPlusMm": 0.05,
             "heightSource": "EIA 0402 chip typical thickness"
           },
-          "rib": {
-            "minMm": 76.8,
-            "maxMm": 77.1,
-            "bottomAboveBoardMm": 0.15
-          },
           "lid": {
             "undersideAboveBoardMm": 4,
             "plateMm": 2
           },
-          "boardEdgeMm": {
-            "min": 60.96,
-            "max": 83.82
-          },
-          "caseWallMm": {
-            "min": 60.46,
-            "max": 84.32,
-            "thicknessMm": 2
+          "solids": [
+            {
+              "id": "lid plate 0",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 60.46,
+              "minY": 73.16,
+              "maxX": 84.32,
+              "maxY": 77.81,
+              "zMinMm": 4,
+              "zMaxMm": 6
+            },
+            {
+              "id": "lid plate 1",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 60.46,
+              "minY": 134.187,
+              "maxX": 84.32,
+              "maxY": 135.12,
+              "zMinMm": 4,
+              "zMaxMm": 6
+            },
+            {
+              "id": "lid plate 2",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 60.46,
+              "minY": 130.47,
+              "maxX": 65.87,
+              "maxY": 134.187,
+              "zMinMm": 4,
+              "zMaxMm": 6
+            },
+            {
+              "id": "lid plate 3",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 78.91,
+              "minY": 130.47,
+              "maxX": 84.32,
+              "maxY": 134.187,
+              "zMinMm": 4,
+              "zMaxMm": 6
+            },
+            {
+              "id": "lid plate 4",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 66.97,
+              "minY": 77.81,
+              "maxX": 77.81,
+              "maxY": 124.692,
+              "zMinMm": 4,
+              "zMaxMm": 6
+            },
+            {
+              "id": "lid wall north",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 71.16,
+              "maxX": 86.32,
+              "maxY": 73.16,
+              "zMinMm": 2,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid wall south",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 135.12,
+              "maxX": 86.32,
+              "maxY": 137.12,
+              "zMinMm": 2,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid wall west",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 73.16,
+              "maxX": 60.46,
+              "maxY": 135.12,
+              "zMinMm": 2,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid wall east",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 84.32,
+              "minY": 73.16,
+              "maxX": 86.32,
+              "maxY": 135.12,
+              "zMinMm": 2,
+              "zMaxMm": 4
+            },
+            {
+              "id": "rib A",
+              "shell": "lid",
+              "kind": "LID_RIB",
+              "shape": "box",
+              "minX": 76.8,
+              "minY": 100.4,
+              "maxX": 77.1,
+              "maxY": 102.8,
+              "zMinMm": 0.15,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid boss H1",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 63.5,
+              "y": 76.2,
+              "radiusMm": 1.8,
+              "zMinMm": 0,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid boss H2",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 81.28,
+              "y": 76.2,
+              "radiusMm": 1.8,
+              "zMinMm": 0,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid boss H3",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 81.28,
+              "y": 132.08,
+              "radiusMm": 1.8,
+              "zMinMm": 0,
+              "zMaxMm": 4
+            },
+            {
+              "id": "lid boss H4",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 63.5,
+              "y": 132.08,
+              "radiusMm": 1.8,
+              "zMinMm": 0,
+              "zMaxMm": 4
+            },
+            {
+              "id": "base floor",
+              "shell": "base",
+              "kind": "BASE_FLOOR",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 71.16,
+              "maxX": 86.32,
+              "maxY": 137.12,
+              "zMinMm": -8.5842,
+              "zMaxMm": -6.5842
+            },
+            {
+              "id": "base wall north",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 71.16,
+              "maxX": 86.32,
+              "maxY": 73.16,
+              "zMinMm": -6.5842,
+              "zMaxMm": 2
+            },
+            {
+              "id": "base wall south",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 135.12,
+              "maxX": 86.32,
+              "maxY": 137.12,
+              "zMinMm": -6.5842,
+              "zMaxMm": 2
+            },
+            {
+              "id": "base wall west",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 58.46,
+              "minY": 73.16,
+              "maxX": 60.46,
+              "maxY": 135.12,
+              "zMinMm": -6.5842,
+              "zMaxMm": 2
+            },
+            {
+              "id": "base wall east",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 84.32,
+              "minY": 73.16,
+              "maxX": 86.32,
+              "maxY": 135.12,
+              "zMinMm": -6.5842,
+              "zMaxMm": 2
+            },
+            {
+              "id": "standoff H1",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 63.5,
+              "y": 76.2,
+              "radiusMm": 1.8,
+              "zMinMm": -6.5842,
+              "zMaxMm": -1.5842
+            },
+            {
+              "id": "standoff H2",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 81.28,
+              "y": 76.2,
+              "radiusMm": 1.8,
+              "zMinMm": -6.5842,
+              "zMaxMm": -1.5842
+            },
+            {
+              "id": "standoff H3",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 81.28,
+              "y": 132.08,
+              "radiusMm": 1.8,
+              "zMinMm": -6.5842,
+              "zMaxMm": -1.5842
+            },
+            {
+              "id": "standoff H4",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 63.5,
+              "y": 132.08,
+              "radiusMm": 1.8,
+              "zMinMm": -6.5842,
+              "zMaxMm": -1.5842
+            }
+          ],
+          "designedCut": {
+            "solids": [
+              {
+                "id": "lid plate 4",
+                "min": 66.97,
+                "max": 77.81
+              },
+              {
+                "id": "lid wall west",
+                "min": 58.46,
+                "max": 60.46
+              },
+              {
+                "id": "lid wall east",
+                "min": 84.32,
+                "max": 86.32
+              },
+              {
+                "id": "rib A",
+                "min": 76.8,
+                "max": 77.1
+              },
+              {
+                "id": "base floor",
+                "min": 58.46,
+                "max": 86.32
+              },
+              {
+                "id": "base wall west",
+                "min": 58.46,
+                "max": 60.46
+              },
+              {
+                "id": "base wall east",
+                "min": 84.32,
+                "max": 86.32
+              }
+            ],
+            "board": [
+              {
+                "min": 60.96,
+                "max": 83.82
+              }
+            ]
           },
           "tolerance": {
             "zStackMm": 0.41,
@@ -162,6 +1275,84 @@
       "id": "ws2812-controller",
       "part": "C3",
       "boardThicknessMm": 1.6,
+      "copper": [
+        {
+          "layer": "F.Cu",
+          "topBelowSurfaceMm": 0.01,
+          "thicknessMm": 0.035
+        },
+        {
+          "layer": "B.Cu",
+          "topBelowSurfaceMm": 1.555,
+          "thicknessMm": 0.035
+        }
+      ],
+      "outline": [
+        [
+          112.759,
+          106.07
+        ],
+        [
+          111.345,
+          105.485
+        ],
+        [
+          110.759,
+          104.07
+        ],
+        [
+          110.759,
+          72.297
+        ],
+        [
+          111.345,
+          70.8828
+        ],
+        [
+          112.759,
+          70.297
+        ],
+        [
+          158.16,
+          70.297
+        ],
+        [
+          159.574,
+          70.8828
+        ],
+        [
+          160.16,
+          72.297
+        ],
+        [
+          160.16,
+          81.6285
+        ],
+        [
+          152.448,
+          81.6285
+        ],
+        [
+          152.448,
+          97.313
+        ],
+        [
+          160.16,
+          97.3141
+        ],
+        [
+          160.16,
+          104.07
+        ],
+        [
+          159.574,
+          105.485
+        ],
+        [
+          158.16,
+          106.07
+        ]
+      ],
       "lids": [
         {
           "id": "A",
@@ -180,23 +1371,394 @@
             "heightPlusMm": 0.5,
             "heightSource": "Ø8 × 11.5 mm 1000 µF can, assumed"
           },
-          "rib": {
-            "minMm": 70.3,
-            "maxMm": 71.7,
-            "bottomAboveBoardMm": 10
-          },
           "lid": {
             "undersideAboveBoardMm": 16,
             "plateMm": 2
           },
-          "boardEdgeMm": {
-            "min": 70.297,
-            "max": 106.07
-          },
-          "caseWallMm": {
-            "min": 69.797,
-            "max": 106.57,
-            "thicknessMm": 2
+          "solids": [
+            {
+              "id": "lid plate 0",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 69.797,
+              "maxX": 160.66,
+              "maxY": 81.3571,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 1",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 101.94,
+              "maxX": 160.66,
+              "maxY": 106.57,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 2",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 97.5971,
+              "maxX": 114.824,
+              "maxY": 101.94,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 3",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 116.824,
+              "minY": 97.5971,
+              "maxX": 160.66,
+              "maxY": 101.94,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 4",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 81.3571,
+              "maxX": 152.803,
+              "maxY": 82.9216,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 5",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 90.0016,
+              "maxX": 152.803,
+              "maxY": 92.3196,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 6",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 82.9216,
+              "maxX": 112.284,
+              "maxY": 90.0016,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 7",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 116.824,
+              "minY": 82.9216,
+              "maxX": 152.803,
+              "maxY": 90.0016,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 8",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 110.259,
+              "minY": 92.3196,
+              "maxX": 114.824,
+              "maxY": 97.5971,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid plate 9",
+              "shell": "lid",
+              "kind": "LID_PLATE",
+              "shape": "box",
+              "minX": 116.824,
+              "minY": 92.3196,
+              "maxX": 152.803,
+              "maxY": 97.5971,
+              "zMinMm": 16,
+              "zMaxMm": 18
+            },
+            {
+              "id": "lid wall north",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 67.797,
+              "maxX": 162.66,
+              "maxY": 69.797,
+              "zMinMm": 8,
+              "zMaxMm": 16
+            },
+            {
+              "id": "lid wall south",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 106.57,
+              "maxX": 162.66,
+              "maxY": 108.57,
+              "zMinMm": 8,
+              "zMaxMm": 16
+            },
+            {
+              "id": "lid wall west",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 69.797,
+              "maxX": 110.259,
+              "maxY": 106.57,
+              "zMinMm": 8,
+              "zMaxMm": 16
+            },
+            {
+              "id": "lid wall east 0",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 160.66,
+              "minY": 69.797,
+              "maxX": 162.66,
+              "maxY": 81.3571,
+              "zMinMm": 8,
+              "zMaxMm": 16
+            },
+            {
+              "id": "lid wall east 1",
+              "shell": "lid",
+              "kind": "LID_WALL",
+              "shape": "box",
+              "minX": 160.66,
+              "minY": 97.5971,
+              "maxX": 162.66,
+              "maxY": 106.57,
+              "zMinMm": 8,
+              "zMaxMm": 16
+            },
+            {
+              "id": "rib A",
+              "shell": "lid",
+              "kind": "LID_RIB",
+              "shape": "box",
+              "minX": 112,
+              "minY": 70.3,
+              "maxX": 160.66,
+              "maxY": 71.7,
+              "zMinMm": 10,
+              "zMaxMm": 16
+            },
+            {
+              "id": "lid boss H1",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 114.237,
+              "y": 73.7616,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 16
+            },
+            {
+              "id": "lid boss H2",
+              "shell": "lid",
+              "kind": "LID_BOSS",
+              "shape": "circle",
+              "x": 156.718,
+              "y": 102.616,
+              "radiusMm": 3,
+              "zMinMm": 0,
+              "zMaxMm": 16
+            },
+            {
+              "id": "base floor",
+              "shell": "base",
+              "kind": "BASE_FLOOR",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 67.797,
+              "maxX": 162.66,
+              "maxY": 108.57,
+              "zMinMm": -8.6,
+              "zMaxMm": -6.6
+            },
+            {
+              "id": "base wall north",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 67.797,
+              "maxX": 162.66,
+              "maxY": 69.797,
+              "zMinMm": -6.6,
+              "zMaxMm": 8
+            },
+            {
+              "id": "base wall south",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 106.57,
+              "maxX": 162.66,
+              "maxY": 108.57,
+              "zMinMm": -6.6,
+              "zMaxMm": 8
+            },
+            {
+              "id": "base wall west",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 108.259,
+              "minY": 69.797,
+              "maxX": 110.259,
+              "maxY": 106.57,
+              "zMinMm": -6.6,
+              "zMaxMm": 8
+            },
+            {
+              "id": "base wall east 0",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 160.66,
+              "minY": 69.797,
+              "maxX": 162.66,
+              "maxY": 81.3571,
+              "zMinMm": -6.6,
+              "zMaxMm": 8
+            },
+            {
+              "id": "base wall east 1",
+              "shell": "base",
+              "kind": "BASE_WALL",
+              "shape": "box",
+              "minX": 160.66,
+              "minY": 97.5971,
+              "maxX": 162.66,
+              "maxY": 106.57,
+              "zMinMm": -6.6,
+              "zMaxMm": 8
+            },
+            {
+              "id": "standoff H1",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 114.237,
+              "y": 73.7616,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            },
+            {
+              "id": "standoff H2",
+              "shell": "base",
+              "kind": "BASE_STANDOFF",
+              "shape": "circle",
+              "x": 156.718,
+              "y": 102.616,
+              "radiusMm": 3,
+              "zMinMm": -6.6,
+              "zMaxMm": -1.6
+            }
+          ],
+          "designedCut": {
+            "solids": [
+              {
+                "id": "lid plate 0",
+                "min": 69.797,
+                "max": 81.3571
+              },
+              {
+                "id": "lid plate 1",
+                "min": 101.94,
+                "max": 106.57
+              },
+              {
+                "id": "lid plate 3",
+                "min": 97.5971,
+                "max": 101.94
+              },
+              {
+                "id": "lid plate 4",
+                "min": 81.3571,
+                "max": 82.9216
+              },
+              {
+                "id": "lid plate 5",
+                "min": 90.0016,
+                "max": 92.3196
+              },
+              {
+                "id": "lid plate 7",
+                "min": 82.9216,
+                "max": 90.0016
+              },
+              {
+                "id": "lid plate 9",
+                "min": 92.3196,
+                "max": 97.5971
+              },
+              {
+                "id": "lid wall north",
+                "min": 67.797,
+                "max": 69.797
+              },
+              {
+                "id": "lid wall south",
+                "min": 106.57,
+                "max": 108.57
+              },
+              {
+                "id": "rib A",
+                "min": 70.3,
+                "max": 71.7
+              },
+              {
+                "id": "base floor",
+                "min": 67.797,
+                "max": 108.57
+              },
+              {
+                "id": "base wall north",
+                "min": 67.797,
+                "max": 69.797
+              },
+              {
+                "id": "base wall south",
+                "min": 106.57,
+                "max": 108.57
+              }
+            ],
+            "board": [
+              {
+                "min": 70.297,
+                "max": 106.07
+              }
+            ]
           },
           "tolerance": {
             "zStackMm": 0.86,

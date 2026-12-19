@@ -27,7 +27,9 @@ test("Screen 1 says the lids are modeled and the run was emulator-only, before a
   const text = plain(stage);
   assert.match(text, /each lid is a modeled benchmark lid built against its board, not a shipping enclosure/);
   assert.ok(text.includes(`Run on ${data.product.emulator} only, not on a headset`));
-  assert.equal(stage.split(">modeled benchmark lid<").length - 1, data.boards.length * 2, "the lid is labelled inside every drawing");
+  const drawings = stage.split('<svg class="sx"').slice(1).map((x) => x.split("</svg>")[0]);
+  assert.equal(drawings.length, data.boards.length * 2);
+  for (const drawing of drawings) assert.ok(drawing.includes(">modeled benchmark lid<"), "the lid is labelled inside every drawing");
 });
 
 test("Screen 1 carries no section index, install block or checksum ledger", () => {
