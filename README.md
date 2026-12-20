@@ -42,14 +42,22 @@ Then:
 - **Fix fit and copper in one loop.** Move the part and all four checks re-run on that exact pose. New 45° copper draws in place, and Export turns on only when everything passes.
 - **Built for agents too.** The app publishes its controls as semantic `pico-cli interact` actions (`board_1`, `replay_trial_2`, `export_board`, `run_ray_probes`, and more). Our own verification drives the app through them.
 
+## AI tools and models
+
+| Tool and model | Where | What it did |
+|---|---|---|
+| Claude Sonnet 5.5, through the Anthropic API | In the app | Proposes a repair pose for the part under the lid. It never accepts one: the four Kotlin checks do. Replay plays a recorded Sonnet 5.5 run offline, and Try live asks the model again through the optional relay. |
+| Claude Code, running Claude Opus 5.5 and Claude Fable 5.2 | Development | Wrote the Kotlin engine, the PICO app, the tools and the results sheet, and ran the PICO CLI loop below. |
+| OpenAI Codex, running GPT-6.2 Sol and GPT-6.3 Astra | Development | Reviewed the plan and the code, and tested each release cold from the public download and the results sheet. |
+
 ## How agents built TRACELAB with PICO CLI
 
-Coding agents wrote the Kotlin engine and the PICO app, then checked their work with this loop:
+Claude Code wrote the Kotlin engine and the PICO app, then checked its work with this loop:
 
 1. **Build** the APK and run the unit tests.
 2. **Drive** it with `tools/verify-tracelab.sh`: install on PICO Emulator 6.2.1, cold-launch, then step through `pico-cli interact` actions, reading the app's state back after each one and hashing the exported file on the device.
 3. **Measure** with `tools/measure-tracelab.sh`, which moves the part and switches loads to write `bench/emulator/interactive-metrics.json`.
-4. **Check in KiCad** with `tools/kicad/verify.sh` on an AWS host running KiCad 8.0.9: refill zones, run DRC, and pair every finding with the baseline by UUID in `drc_diff.py`.
+4. **Check in KiCad** with `tools/kicad/verify.sh` on an AWS host running KiCad 8.0.9: refill zones, run DRC, and match every finding against the baseline in `drc_diff.py`, by UUID first and then by position.
 
 PICO CLI's part in that loop is to drive and observe. It installs and launches each build, presses the app's published actions, reads the app's state back, captures the spatial view and runs shell commands on the device. It does not write code, build the APK or check the board, and it has no pointer injection, so no hand or pointer drag was recorded.
 
@@ -99,7 +107,7 @@ The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`.
 | Results page in Chromium | `cd web && npm install && npx playwright install chromium && npm run test:browser` |
 | Full emulator pass (install, cold launch, replay, export, explode, three boards, stress) | `tools/verify-tracelab.sh tracelab-debug.apk <evidence-dir>` |
 
-`verify.sh` treats any `kicad-cli` exit other than 0 or 5, or a missing or unreadable report, as an invalid run. `drc_diff.py` pairs findings by KiCad item UUID and falls back to type, severity, description and position only when a UUID is missing.
+`verify.sh` treats any `kicad-cli` exit other than 0 or 5, or a missing or unreadable report, as an invalid run. `drc_diff.py` pairs findings by KiCad item UUID first. It then retries every finding still unpaired, whether its UUID is missing or KiCad regenerated it, by type, severity, description and item positions rounded to 0.001 mm. Only a finding that neither pass pairs counts as new.
 
 ## Layout
 
