@@ -1,5 +1,6 @@
 package com.tracelab.app.session
 
+import com.tracelab.app.content.aiStatus
 import com.tracelab.app.content.receipt
 import com.tracelab.app.session.Workbench.Command
 import com.tracelab.engine.pipeline.BoardFiles
@@ -122,5 +123,71 @@ class PanelTruthTest {
         assertFalse(r.ok)
         assertTrue(r.next, r.next.startsWith("The board was not saved."))
         assertEquals(emptyList<String>(), t.files())
+    }
+
+    @Test
+    fun aDragOffAnAcceptedReplayDropsItsAcceptance() {
+        val t = TestBench()
+        t.acceptTrial2()
+        assertTrue(aiStatus(t.state), aiStatus(t.state).startsWith("Accepted on call 3"))
+        val start = t.state.startPose
+        t.send(Command.DragBy(start.x - t.state.pose.x, start.y - t.state.pose.y))
+        t.send(Command.DragEnd)
+        t.verify()
+        assertFalse("back under the rib the checks fail", t.state.verdict!!.pass)
+        assertNull("a clashing pose is still credited to the replay: ${aiStatus(t.state)}", t.state.ai)
+    }
+
+    @Test
+    fun aLocalSearchStartedAfterAnAcceptedReplayShowsTheSearchNotTheReplay() {
+        val t = TestBench()
+        t.acceptTrial2()
+        t.send(Command.NearestClear)
+        assertTrue(t.state.searching)
+        assertTrue(aiStatus(t.state), aiStatus(t.state).startsWith("Searching the allowed box"))
+    }
+
+    @Test
+    fun aDragThatInterruptsAReplayKeepsSayingWhyItStopped() {
+        val t = TestBench()
+        t.send(Command.ReplayRecorded("trial-2"))
+        t.lanes.settle(t.lanes.ai)
+        assertTrue(t.state.aiBusy)
+        t.send(Command.DragBy(-0.5, 0.0))
+        t.send(Command.DragBy(-0.5, 0.0))
+        t.send(Command.DragEnd)
+        assertFalse(t.state.aiBusy)
+        assertEquals("Stopped: the part was moved by hand", aiStatus(t.state))
+    }
+
+    @Test
+    fun aProbeResultNeverCarriesOverToAnotherPoseUnderTheSameLid() {
+        val t = TestBench()
+        val probes = ProbeReport(12, 12, 0.004)
+        t.send(Command.ProbesMeasured(probes))
+        t.send(Command.Reset)
+        assertEquals("the part did not move", probes, t.state.probes)
+        t.acceptTrial2()
+        assertEquals("B", t.state.lid.id)
+        assertNull("probes measured at the designed pose are shown for the replayed pose", t.state.probes)
+        t.send(Command.ProbesMeasured(probes))
+        t.send(Command.DragBy(-0.5, 0.0))
+        assertNull("probes measured before the drag are shown for the dragged pose", t.state.probes)
+    }
+
+    @Test
+    fun aSaveThatLandsAfterANewerSearchLeavesTheSearchResultAlone() {
+        val t = TestBench()
+        t.acceptTrial2()
+        t.send(Command.Export)
+        t.send(Command.NearestClear)
+        t.lanes.settle(t.lanes.search)
+        val found = t.state.message
+        assertTrue("$found", found!!.startsWith("Nearest clear pose"))
+        t.verify()
+        assertTrue(File(t.exportDir, "$heroLidB.kicad_pcb").isFile)
+        assertEquals("the late save wiped the newer search's status", found, t.state.message)
+        assertNotNull(t.state.nearest)
+        assertNull(t.state.visibleExport)
     }
 }

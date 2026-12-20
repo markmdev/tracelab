@@ -502,6 +502,7 @@ class Workbench(
             evaluating = false,
             searching = false,
             nearest = null,
+            probes = state.probes.takeIf { p == state.pose },
             message = null,
             liveFit = fit ?: quickFit(p),
         )
@@ -509,12 +510,16 @@ class Workbench(
     }
 
     private fun cancelAi(reason: String?) {
-        if (state.aiRunId == null) return
         aiStopped.set(true)
+        val run = state.ai
         state = state.copy(
             aiBusy = false,
             aiRunId = null,
-            ai = state.ai?.takeIf { reason != null }?.copy(status = "Stopped: $reason", accepted = false),
+            ai = when {
+                run == null || reason == null -> null
+                state.aiRunId != null -> run.copy(status = "Stopped: $reason", accepted = false)
+                else -> run.takeUnless { it.accepted }
+            },
         )
     }
 
@@ -618,7 +623,6 @@ class Workbench(
                     commitPose(verdict.pose, "Nearest clear pose")
                     applyVerdict(state.revision, verdict, "Nearest clear pose", tracks)
                     state = state.copy(
-                        ai = null,
                         nearest = NearestView(verdict.pose, verdict.pass, search.posesTried, search.fullEvaluations, search.millis, verdict.fit?.lateralGapToNearestRib, verdict.fit?.worstCaseMargin),
                         message = "Nearest clear pose: ${search.posesTried} poses screened, ${search.fullEvaluations} fully verified in ${"%.0f".us(search.millis)} ms",
                     )
@@ -844,7 +848,7 @@ class Workbench(
                 e.message ?: e.javaClass.simpleName
             }
             post {
-                if (state.spec.id != job.revision.boardId) return@post
+                if (state.revision != job.revision) return@post
                 state = state.copy(
                     export = ExportView(job.revision, job.pose, job.pcbName, "$EXPORT_PATH/${job.pcbName}", job.sha256.takeIf { boardWritten }, job.removed, job.added, error),
                     message = null,
