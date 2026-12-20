@@ -80,7 +80,10 @@ export function headline(d, s) {
 const kicadMajor = (d) => d.product.kicad.replace(/\.\d+\.\d+$/, "");
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
 const shortSha = (sha) => `${sha.slice(0, 8)}…${sha.slice(-6)}`;
-const feature = (rib) => rib.split(" ").pop().replace(/^./, (c) => c.toUpperCase());
+const ribNoun = (rib) => rib.split(" ").pop();
+const feature = (rib) => ribNoun(rib).replace(/^./, (c) => c.toUpperCase());
+const tally = (c) => `${int(c.warnings)} ${plural(c.warnings, "warning")} · ${int(c.errors)} ${plural(c.errors, "error")}`;
+const GET = `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>`;
 
 const perBoard = (s, text) => s.stageBoards.map((b, j) => `<span class="bd" data-board="${j}"${b === s.heroBoard ? "" : " hidden"}>${text(b)}</span>`).join("");
 
@@ -100,7 +103,7 @@ function hero(d, s) {
     <h1>${perBoard(s, (b) => opener(s, b)[0])}</h1>
     <p class="lede">${perBoard(s, (b) => `${opener(s, b)[1]} Move it in PICO space, watch the copper reroute, and export a ${esc(kicadMajor(d))} board with no new DRC findings.`)}</p>
     <div class="get">
-      <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK<span class="ver">${esc(d.product.tag)}</span></a>
+      <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}">${GET}Download APK<span class="ver">${esc(d.product.tag)}</span></a>
       <p class="apkline">${mb(i.apkBytes)} · debug-signed · SHA-256 <code>${esc(shortSha(i.apkSha256))}</code></p>
     </div>
     <p class="more"><button type="button" class="lnk" data-open="s-install" aria-haspopup="dialog">Install and verify</button><a class="lnk" href="${esc(d.product.repo)}">Source on GitHub</a></p>
@@ -113,8 +116,8 @@ function drcLine(d, b) {
   if (!base || !fixed) return { clash: "KiCad run pending", repaired: "KiCad run pending", same: true };
   const hits = fixed.newFindings + fixed.newUnconnected;
   return {
-    clash: `${int(base.refilled.warnings)} ${plural(base.refilled.warnings, "warning")} · ${int(base.refilled.errors)} ${plural(base.refilled.errors, "error")}<small>the baseline: DRC can’t see a lid</small>`,
-    repaired: `<a href="#s-drc">${hits === 0 ? "No new findings" : `${hits} new ${plural(hits, "finding")}`}</a><small>after refill · ${int(fixed.refilled.warnings)} ${plural(fixed.refilled.warnings, "warning")} · ${int(fixed.refilled.errors)} ${plural(fixed.refilled.errors, "error")}, same as the baseline</small>`,
+    clash: `${tally(base.refilled)}<small>the baseline: DRC can’t see a lid</small>`,
+    repaired: `<a href="#s-drc">${hits === 0 ? "No new findings" : `${hits} new ${plural(hits, "finding")}`}</a><small>after refill · ${tally(fixed.refilled)}, same as the baseline</small>`,
     same: fixed.refilled.warnings === base.refilled.warnings && fixed.refilled.errors === base.refilled.errors
   };
 }
@@ -138,10 +141,10 @@ function readout(d, b, asset) {
       </dl>`;
   return `<div class="rd">
     ${shot}
-    <p class="verdict">${sw(`<b class="red">Clash</b>${f.planGapMm.before < 0 ? `${feature(f.rib)} cuts ${fix(Math.abs(f.closureMm.before))} mm into ${ref}` : `${feature(f.rib)} sits ${fix(f.planGapMm.before)} mm from ${ref}, inside the ${f.planGapMm.needs.toFixed(2)} mm limit`}`, `<b class="green">Clear</b>${fix(f.planGapMm.after)} mm past the ${esc(f.rib.split(" ").pop())}`)}</p>
+    <p class="verdict">${sw(`<b class="red">Clash</b>${f.planGapMm.before < 0 ? `${feature(f.rib)} cuts ${fix(Math.abs(f.closureMm.before))} mm into ${ref}` : `${feature(f.rib)} sits ${fix(f.planGapMm.before)} mm from ${ref}, inside the ${f.planGapMm.needs.toFixed(2)} mm limit`}`, `<b class="green">Clear</b>${fix(f.planGapMm.after)} mm past the ${esc(ribNoun(f.rib))}`)}</p>
     <dl class="nums">
       <div><dt>Closure, worst case</dt><dd class="mono">${sw(`<b class="red">${sgn(f.closureMm.before)} mm</b>`, `<b class="green">${sgn(f.closureMm.after)} mm</b>`)}<small>needs ≥ ${sgn(f.closureMm.needs)}</small></dd></div>
-      <div><dt>Plan gap to the ${esc(f.rib.split(" ").pop())}</dt><dd class="mono">${sw(`<b class="red">${sgn(f.planGapMm.before)} mm</b>`, `<b class="green">${sgn(f.planGapMm.after)} mm</b>`)}<small>needs &gt; ${f.planGapMm.needs.toFixed(2)}</small></dd></div>
+      <div><dt>Plan gap to the ${esc(ribNoun(f.rib))}</dt><dd class="mono">${sw(`<b class="red">${sgn(f.planGapMm.before)} mm</b>`, `<b class="green">${sgn(f.planGapMm.after)} mm</b>`)}<small>needs &gt; ${f.planGapMm.needs.toFixed(2)}</small></dd></div>
       <div><dt>${esc(d.product.kicad)} DRC</dt><dd>${sw(drc.clash, after)}</dd></div>
       <div><dt>Pose</dt><dd>${sw("As designed<small>Original placement under the benchmark lid</small>", `${esc(b.repair.source)}<small>moved ${b.repair.movedMm.toFixed(2)} mm</small>`)}</dd></div>
     </dl>
@@ -272,7 +275,7 @@ function boards(d) {
 
 const COLS = 7;
 const findingLine = (f) => `${esc(f.severity)} · ${f.type === "unconnected_items" ? "unconnected" : esc(f.type)}${f.count > 1 ? ` × ${f.count}` : ""} · ${f.items.map(esc).join(" ↔ ")}`;
-const tally = (c) => `<span class="nw"><b>${int(c.warnings)}</b> ${plural(c.warnings, "warning")}</span> · <span class="nw"><b>${int(c.errors)}</b> ${plural(c.errors, "error")}</span><span class="sub">${c.unconnected} unconnected · exit ${c.exit}</span>`;
+const tallyCell = (c) => `<span class="nw"><b>${int(c.warnings)}</b> ${plural(c.warnings, "warning")}</span> · <span class="nw"><b>${int(c.errors)}</b> ${plural(c.errors, "error")}</span><span class="sub">${c.unconnected} unconnected · exit ${c.exit}</span>`;
 
 function drcRow(r) {
   const v = verdict(r);
@@ -289,7 +292,7 @@ function drcRow(r) {
   return `<tr data-v="${v}" data-row="${esc(r.board)}/${esc(r.id)}">
     <td data-l="File"><b>${esc(r.label)}</b><a class="path" href="${esc(r.links.board)}"><code>${esc(r.boardPath).replace(/\//g, "/<wbr>")}</code></a><span class="lk">${links}</span></td>
     <td data-l="Kind">${KIND[r.kind]}<span>${esc(r.source)}</span></td>
-    <td data-l="After refill" class="tal">${tally(r.refilled)}</td>
+    <td data-l="After refill" class="tal">${tallyCell(r.refilled)}</td>
     <td class="r big num" data-l="New findings">${n(r.newFindings)}</td>
     <td class="r big num" data-l="New unconnected">${n(r.newUnconnected)}</td>
     <td data-l="Verdict"><span class="res ${v}"><i></i>${VERDICT[v]}</span></td>
@@ -312,7 +315,7 @@ function drc(d, s) {
     const head = `<tr class="grp"><th colspan="${COLS}" scope="colgroup">${esc(b.name)}<span>${rows.length ? `${rows.length} ${plural(rows.length, "file")}` : "no files yet"}</span></th></tr>`;
     return head + (rows.length ? rows.map(drcRow).join("") : `<tr class="pendrow"><td colspan="${COLS}">KiCad run pending</td></tr>`);
   }).join("");
-  const counts = s.baselines.map((r) => `<li><span>${esc(name(r.board))}</span><span>${int(r.refilled.warnings)} ${plural(r.refilled.warnings, "warning")} · ${int(r.refilled.errors)} ${plural(r.refilled.errors, "error")} · exit ${r.refilled.exit}</span></li>`).join("");
+  const counts = s.baselines.map((r) => `<li><span>${esc(name(r.board))}</span><span>${tally(r.refilled)} · exit ${r.refilled.exit}</span></li>`).join("");
   return `<section class="sec" id="s-drc" aria-labelledby="s-drc-h">
     ${sech("05 · KICAD DRC", `All ${files} files went back through KiCad.`, `${files} ${plural(files, "file")} from ${designs} ${plural(designs, "design")}: ${s.baselines.length} baselines, ${s.repairs.length} checked repairs and ${s.controls.length} negative controls. Each was reopened in ${esc(d.product.kicad)}, zones refilled, and checked with every severity on. ${esc(d.drc.matching)}`, "s-drc")}
     <div class="zero">
@@ -623,20 +626,22 @@ function footer(d) {
   </footer>`;
 }
 
+const panelHead = (id, title, close) => `<div class="dh"><h2 id="${id}-h">${title}</h2><button type="button" class="shut" data-close aria-label="${close}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4 4 14"/></svg></button></div>`;
+
 function panels(d) {
   const i = d.install;
   const sig = i.signature;
   const rows = INDEX.map(([id, t, sub], j) => `<li><a href="#${id}"><span class="pn">${String(j + 1).padStart(2, "0")}</span><b>${t}</b><small>${sub}</small></a></li>`).join("");
   return `<dialog class="sheetd" id="s-index" aria-labelledby="s-index-h">
-    <div class="dh"><h2 id="s-index-h">Sheet index</h2><button type="button" class="shut" data-close aria-label="Close index"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4 4 14"/></svg></button></div>
+    ${panelHead("s-index", "Sheet index", "Close index")}
     <ol class="toc">${rows}</ol>
     <p class="toc-x"><button type="button" class="lnk" data-open="s-install">Install and verify the APK</button><a class="lnk" href="#s-receipt">Verification receipt</a></p>
   </dialog>
   <dialog class="sheetd" id="s-install" aria-labelledby="s-install-h">
-    <div class="dh"><h2 id="s-install-h">Install and verify</h2><button type="button" class="shut" data-close aria-label="Close install panel"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4 4 14"/></svg></button></div>
+    ${panelHead("s-install", "Install and verify", "Close install panel")}
     <p class="dl">You need a PICO OS 6 device or ${esc(d.product.emulator)}, and <code>pico-cli</code>. No account, key or network. TRACELAB has only been run on the emulator.</p>
     <ol class="steps">
-      <li><b>Download</b><a class="btn sm" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>${esc(i.apkFile)}<span class="ver">${esc(d.product.tag)}</span></a></li>
+      <li><b>Download</b><a class="btn sm" href="${esc(i.apkReleaseUrl)}">${GET}${esc(i.apkFile)}<span class="ver">${esc(d.product.tag)}</span></a></li>
       <li><b>Check the file</b><div class="cmd"><pre><code>shasum -a 256 ${esc(i.apkFile)}</code></pre></div><p class="hash">It should print the SHA-256 below.</p></li>
       <li><b>Install and launch</b><div class="cmd"><pre><code id="cmd">${i.commands.map((c) => c.split(" ").map((w) => `<span class="nw">${esc(w)}</span>`).join(" ")).join("\n")}</code></pre><button type="button" id="copy">Copy</button></div><p class="copy-msg" id="copyMsg" role="status"></p></li>
     </ol>
