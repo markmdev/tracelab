@@ -40,73 +40,6 @@
       "net2": "GND"
     }
   },
-  "stackup": [
-    {
-      "layer": "F.Cu",
-      "role": "Signal + GND pour",
-      "cuUm": 35,
-      "segments": 848,
-      "nets": 50,
-      "routedMm": 1653.4,
-      "note": "848 track segments"
-    },
-    {
-      "gap": "Prepreg FR4",
-      "mm": 0.1
-    },
-    {
-      "layer": "In1.Cu",
-      "role": "No routed copper",
-      "cuUm": 35,
-      "segments": 0,
-      "nets": 0,
-      "routedMm": 0,
-      "note": "via and through-hole copper only"
-    },
-    {
-      "gap": "Core FR4",
-      "mm": 1.24
-    },
-    {
-      "layer": "In2.Cu",
-      "role": "No routed copper",
-      "cuUm": 35,
-      "segments": 0,
-      "nets": 0,
-      "routedMm": 0,
-      "note": "via and through-hole copper only"
-    },
-    {
-      "gap": "Prepreg FR4",
-      "mm": 0.1
-    },
-    {
-      "layer": "B.Cu",
-      "role": "Signal + GND pour",
-      "cuUm": 35,
-      "segments": 145,
-      "nets": 18,
-      "routedMm": 747.2,
-      "note": "145 track segments"
-    }
-  ],
-  "viaBarrels": 45,
-  "lids": [
-    {
-      "id": "A",
-      "label": "Lid A · rib at y 93.0",
-      "nominalMm": -1.2,
-      "worstMm": -1.86,
-      "ribGapMm": -1.78
-    },
-    {
-      "id": "B",
-      "label": "Lid B · wide rib at y 92.0",
-      "nominalMm": -1.4,
-      "worstMm": -2.06,
-      "ribGapMm": -3.28
-    }
-  ],
   "views": {
     "clash": {
       "frame": "01-board-1-clash.png",
@@ -164,12 +97,6 @@
       "explode": 1,
       "note": "Same repaired board as the retry view, layers separated along Z"
     }
-  },
-  "checks": {
-    "FIT": "worst-case closure margin, needs ≥ +0.30 mm; body leaves the rib shadow only when plan gap exceeds 0.45 mm",
-    "COPPER": "2 pads rerouted, 8 new segments, 0 dangling ends, 0 clearance violations",
-    "RULES": "0 courtyard overlaps, 0 silkscreen-over-pad conflicts, antenna keep-out clear",
-    "LOOP": "L1→C3 routed path vs 19.30 mm baseline, allowance +4.5 mm (a TRACELAB rule, not a datasheet number)"
   },
   "trials": [
     {
@@ -839,12 +766,6 @@
       }
     ]
   },
-  "tests": {
-    "total": 101,
-    "engine": 76,
-    "app": 25,
-    "clashCases": "24/24"
-  },
   "limits": [
     "Negative controls are repaired exports with the new copper to one pad left out. KiCad catches all 4. A footprint moved without rerouting is not a reliable control, because stale copper can still overlap the moved pads.",
     "The lids are TRACELAB benchmark fixtures modeled against the real boards, not their shipping enclosures. No EMI or manufacturing claim is made.",
@@ -855,86 +776,6 @@
     "Pour connectivity is checked on a 25 µm raster before export. KiCad's own refill is the final word, and every file above went through it.",
     "The Flight Controller baseline is a cosmetic derivative of the upstream file, with one logo footprint removed."
   ],
-  "hud": {
-    "frame": [
-      1920,
-      1080
-    ],
-    "plateBox": {
-      "x": 538,
-      "y": 170,
-      "w": 942,
-      "h": 606
-    },
-    "anchors": {
-      "clash": {
-        "c3Box": [
-          1150,
-          578,
-          1283,
-          658
-        ],
-        "ribBar": [
-          628,
-          448,
-          1223,
-          468
-        ]
-      },
-      "retry": {
-        "c3Box": [
-          1150,
-          578,
-          1283,
-          658
-        ],
-        "newCopper": [
-          [
-            1105,
-            622
-          ],
-          [
-            1150,
-            640
-          ],
-          [
-            1190,
-            655
-          ],
-          [
-            1130,
-            700
-          ]
-        ]
-      },
-      "exploded": {
-        "c3Box": [
-          1195,
-          355,
-          1370,
-          465
-        ],
-        "layers": {
-          "F.Cu": [
-            1326,
-            560
-          ],
-          "In1.Cu": [
-            1300,
-            662
-          ],
-          "In2.Cu": [
-            1281,
-            712
-          ],
-          "B.Cu": [
-            1259,
-            750
-          ]
-        }
-      }
-    }
-  },
   "install": {
     "apkFile": "tracelab-debug.apk",
     "apkReleaseUrl": "https://github.com/markmdev/tracelab/releases/download/v1.0.1/tracelab-debug.apk",

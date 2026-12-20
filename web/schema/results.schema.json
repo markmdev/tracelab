@@ -7,11 +7,7 @@
     "product",
     "install",
     "board",
-    "stackup",
-    "viaBarrels",
-    "lids",
     "views",
-    "checks",
     "trials",
     "aiLimits",
     "aiSpendUsd",
@@ -21,9 +17,7 @@
     "drc",
     "thermal",
     "gateA",
-    "tests",
     "limits",
-    "hud",
     "boards",
     "drcFiles",
     "agents"
@@ -166,15 +160,6 @@
         "sha"
       ]
     },
-    "stackup": {
-      "type": "array"
-    },
-    "viaBarrels": {
-      "type": "integer"
-    },
-    "lids": {
-      "type": "array"
-    },
     "views": {
       "type": "object",
       "required": [
@@ -194,9 +179,6 @@
           }
         }
       }
-    },
-    "checks": {
-      "type": "object"
     },
     "trials": {
       "type": "array",
@@ -706,13 +688,6 @@
         }
       }
     },
-    "tests": {
-      "type": "object",
-      "required": [
-        "total",
-        "clashCases"
-      ]
-    },
     "limits": {
       "type": "array",
       "minItems": 1,
@@ -720,9 +695,6 @@
         "type": "string",
         "minLength": 1
       }
-    },
-    "hud": {
-      "type": "object"
     },
     "boards": {
       "type": "array",
