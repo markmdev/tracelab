@@ -23,10 +23,11 @@ function pickBoard(j) {
 
 function wireStage() {
   const stage = document.getElementById("fit");
+  const stated = document.querySelectorAll("[data-state]");
   const flips = [...stage.querySelectorAll("[data-f]")];
   const shots = { clash: stage.querySelectorAll(".cap img.a"), repaired: stage.querySelectorAll(".cap img.b") };
   const flip = (state) => {
-    stage.dataset.state = state;
+    stated.forEach((el) => (el.dataset.state = state));
     flips.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === state)));
     for (const [name, imgs] of Object.entries(shots)) imgs.forEach((img) => (name === state ? img.removeAttribute("aria-hidden") : img.setAttribute("aria-hidden", "true")));
   };

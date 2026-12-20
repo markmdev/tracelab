@@ -87,21 +87,31 @@ const GET = `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 
 
 const perBoard = (s, text) => s.stageBoards.map((b, j) => `<span class="bd" data-board="${j}"${b === s.heroBoard ? "" : " hidden"}>${text(b)}</span>`).join("");
 
+const sw = (clash, repaired) => `<span class="sw"><span class="oc">${clash}</span><span class="or">${repaired}</span></span>`;
+
 function opener(s, b) {
   const f = b.fault;
   const depth = fix(Math.abs(f.closureMm.before));
-  if (b === s.heroBoard) return ["This drone’s case won’t close.", `A capacitor sticks ${depth} mm into a modeled benchmark lid.`];
+  const drone = b === s.heroBoard;
   const ref = esc(b.part.ref);
-  return f.planGapMm.before < 0
-    ? ["This board’s case won’t close.", `${ref} sticks ${depth} mm into a modeled benchmark lid.`]
+  const whose = drone ? "drone" : "board";
+  const clash = drone || f.planGapMm.before < 0
+    ? [`This ${whose}’s case won’t close.`, `${drone ? "A capacitor" : ref} sticks ${depth} mm into a modeled benchmark lid.`]
     : ["This board’s case may not close.", `${ref} sits ${fix(f.planGapMm.before)} mm from a modeled benchmark lid, inside the ${f.planGapMm.needs.toFixed(2)} mm limit.`];
+  const repaired = [`This ${whose}’s case now closes.`, `${drone ? "The capacitor" : ref} now sits ${fix(f.planGapMm.after)} mm clear of a modeled benchmark lid.`];
+  return { clash, repaired };
 }
 
 function hero(d, s) {
   const i = d.install;
-  return `<div class="hero">
-    <h1>${perBoard(s, (b) => opener(s, b)[0])}</h1>
-    <p class="lede">${perBoard(s, (b) => `${opener(s, b)[1]} Move it in PICO space, watch the copper reroute, and export a ${esc(kicadMajor(d))} board with no new DRC findings.`)}</p>
+  const pitch = `Move it in PICO space, watch the copper reroute, and export a ${esc(kicadMajor(d))} board with no new DRC findings.`;
+  const said = (line, tail = "") => perBoard(s, (b) => {
+    const o = opener(s, b);
+    return sw(o.clash[line] + tail, o.repaired[line] + tail);
+  });
+  return `<div class="hero" data-state="clash">
+    <h1>${said(0)}</h1>
+    <p class="lede">${said(1, ` ${pitch}`)}</p>
     <div class="get">
       <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}">${GET}Download APK<span class="ver">${esc(d.product.tag)}</span></a>
       <p class="apkline">${mb(i.apkBytes)} · debug-signed · SHA-256 <code>${esc(shortSha(i.apkSha256))}</code></p>
@@ -121,8 +131,6 @@ function drcLine(d, b) {
     same: fixed.refilled.warnings === base.refilled.warnings && fixed.refilled.errors === base.refilled.errors
   };
 }
-
-const sw = (clash, repaired) => `<span class="sw"><span class="oc">${clash}</span><span class="or">${repaired}</span></span>`;
 
 function readout(d, b, asset) {
   const f = b.fault;
