@@ -24,8 +24,12 @@ class FitVerifier(private val enclosure: Enclosure, private val tolerances: Tole
     private val lidBvh = SolidBvh(enclosure.lid)
     private val baseBvh = SolidBvh(enclosure.base)
 
+    fun planLimit(body: BodyProxy) = tolerances.xyStack(body.planTolerance)
+
+    fun zTolerances(body: BodyProxy): List<Pair<String, Double>> = body.height?.let(tolerances::lines).orEmpty()
+
     fun check(body: BodyProxy): FitResult {
-        val xyTol = tolerances.xyStack(body.planTolerance)
+        val xyTol = planLimit(body)
         val probe = body.plan.inflated(xyTol)
         val bvh = if (body.bottomSide) baseBvh else lidBvh
         val overlapping = bvh.query(probe.bounds).filter { Planar.distance(body.plan, it.plan) < xyTol }
@@ -33,7 +37,7 @@ class FitVerifier(private val enclosure: Enclosure, private val tolerances: Tole
         val h = body.height
         if (overlapping.isEmpty()) return FitResult(body.ref, FitStatus.UNCOVERED, null, null, null, null, ribGap, h?.let { enclosure.boardTop + it.nominal })
         if (h == null) return FitResult(body.ref, FitStatus.UNKNOWN, overlapping.minByOrNull { it.zMin }, null, null, null, ribGap, null)
-        val stack = tolerances.zStack(h.plusTolerance)
+        val stack = tolerances.zStack(h)
         val margins = overlapping.map { s ->
             s to if (body.bottomSide) (-h.nominal) - s.zMax else s.zMin - (enclosure.boardTop + h.nominal)
         }

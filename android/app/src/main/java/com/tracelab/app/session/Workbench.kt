@@ -25,7 +25,6 @@ import com.tracelab.engine.mech.Enclosure
 import com.tracelab.engine.mech.FitResult
 import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.mech.LidVariant
-import com.tracelab.engine.mech.ToleranceStack
 import com.tracelab.engine.pipeline.BoardFiles
 import com.tracelab.engine.repair.CheckId
 import com.tracelab.engine.repair.NearestClearPose
@@ -150,6 +149,7 @@ data class WorkbenchState(
     val dragging: Boolean = false,
     val liveFit: FitResult? = null,
     val xyLimitMm: Double = 0.0,
+    val zTolerances: List<Pair<String, Double>> = emptyList(),
     val verdict: RepairVerdict? = null,
     val verdictRevision: Revision? = null,
     val evaluating: Boolean = false,
@@ -201,6 +201,7 @@ class LoadedBoard(
     val verifiers: Map<String, RepairVerifier>,
     val fits: Map<String, FitVerifier>,
     val xyLimitMm: Double,
+    val zTolerances: List<Pair<String, Double>>,
     val stats: List<LayerStats>,
     val scale: Double,
 ) {
@@ -321,7 +322,9 @@ class Workbench(
         val rules = BoardFiles.rules(assets("$dir/${spec.stem}.kicad_pro"), parsed)
         val verifiers = spec.lids.associate { it.id to RepairVerifier(spec, parsed, rules, it) }
         val fits = verifiers.mapValues { (_, v) -> FitVerifier(v.scenario.enclosure) }
-        return LoadedBoard(spec, parsed, rules, verifiers, fits, ToleranceStack().xyStack(verifiers.values.first().scenario.body().planTolerance), BoardGeometry.layerStats(parsed).values.toList(), scale)
+        val body = verifiers.values.first().scenario.body()
+        val fit = fits.values.first()
+        return LoadedBoard(spec, parsed, rules, verifiers, fits, fit.planLimit(body), fit.zTolerances(body), BoardGeometry.layerStats(parsed).values.toList(), scale)
     }
 
     private fun loadedOnMain(id: String) {
@@ -356,6 +359,7 @@ class Workbench(
             revision = nextRevision(spec, lid),
             dragging = false,
             xyLimitMm = b.xyLimitMm,
+            zTolerances = b.zTolerances,
             verdict = null,
             verdictRevision = null,
             evaluating = false,
@@ -434,7 +438,7 @@ class Workbench(
             }
             Command.Reset -> {
                 commitPose(verifier.scenario.startPose, "As designed")
-                state = state.copy(ai = null, nearest = null)
+                state = state.copy(ai = null)
                 evaluate("As designed")
             }
             Command.NearestClear -> nearestClear()
@@ -472,7 +476,7 @@ class Workbench(
     private fun selectLid(variant: LidVariant) {
         if (variant.id == state.lid.id) return
         cancelAi(null)
-        state = state.copy(lid = variant, ai = null)
+        state = state.copy(lid = variant, ai = null, probes = null)
         commitPose(state.pose, state.poseSource)
         evaluate(state.poseSource)
     }
@@ -495,6 +499,8 @@ class Workbench(
             verdictRevision = null,
             evaluating = false,
             searching = false,
+            nearest = null,
+            message = null,
             liveFit = fit ?: quickFit(p),
         )
         publishScene(current!!.board.tracks, p, null)
@@ -609,6 +615,7 @@ class Workbench(
                     commitPose(verdict.pose, "Nearest clear pose")
                     applyVerdict(state.revision, verdict, "Nearest clear pose", tracks)
                     state = state.copy(
+                        ai = null,
                         nearest = NearestView(verdict.pose, verdict.pass, search.posesTried, search.fullEvaluations, search.millis, verdict.fit?.lateralGapToNearestRib, verdict.fit?.worstCaseMargin),
                         message = "Nearest clear pose: ${search.posesTried} poses screened, ${search.fullEvaluations} fully verified in ${"%.0f".us(search.millis)} ms",
                     )
@@ -641,7 +648,6 @@ class Workbench(
         state = state.copy(
             aiBusy = true,
             aiRunId = id,
-            nearest = null,
             ai = AiRun(source, trialId, goal, emptyList(), RepairLoop.MAX_CALLS, if (source == LIVE) "Asking Claude Sonnet 5.5 through the local relay" else "Replaying ${trialId.replace('-', ' ')}", false, false, recordedMillis, 0.0),
         )
         evaluate("As designed")
@@ -818,9 +824,11 @@ class Workbench(
         )
         val job = ExportJob(s.revision, verdict.pose, "$stem.kicad_pcb", bytes, "$stem.json", sidecar, sha, patched.summary.removedSegments, patched.summary.addedSegments)
         worker.execute {
+            var boardWritten = false
             val error = try {
                 exportDir.mkdirs()
                 File(exportDir, job.pcbName).writeBytes(job.pcbBytes)
+                boardWritten = true
                 File(exportDir, job.sidecarName).writeText(job.sidecar)
                 null
             } catch (e: IOException) {
@@ -833,7 +841,7 @@ class Workbench(
             post {
                 if (state.spec.id != job.revision.boardId) return@post
                 state = state.copy(
-                    export = ExportView(job.revision, job.pose, job.pcbName, "$EXPORT_PATH/${job.pcbName}", job.sha256.takeIf { error == null }, job.removed, job.added, error),
+                    export = ExportView(job.revision, job.pose, job.pcbName, "$EXPORT_PATH/${job.pcbName}", job.sha256.takeIf { boardWritten }, job.removed, job.added, error),
                     message = null,
                 )
                 onCue(if (error == null) Cue.SAVED else Cue.REJECT)

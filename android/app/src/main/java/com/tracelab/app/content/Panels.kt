@@ -60,7 +60,6 @@ import com.tracelab.app.session.us
 import com.tracelab.engine.mech.FitStatus
 import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.mech.SolidKind
-import com.tracelab.engine.mech.ToleranceStack
 import com.tracelab.engine.ai.RepairLoop
 import com.tracelab.engine.repair.CheckId
 import com.tracelab.engine.scenario.Boards
@@ -197,7 +196,8 @@ fun ToolBar(state: WorkbenchState, send: (Command) -> Unit) {
             }
             Divider()
             Caps("Lid", Foundry.CERAMIC_INK_3)
-            state.spec.lids.forEach { v -> CeramicChoice(v.id, selected = state.lid.id == v.id) { send(Command.SelectLid(v.id)) } }
+            val only = soleLid(state)
+            if (only != null) T(only, 15.sp, Foundry.CERAMIC_INK, MONO) else state.spec.lids.forEach { v -> CeramicChoice(v.id, selected = state.lid.id == v.id) { send(Command.SelectLid(v.id)) } }
             Divider()
             Caps("Z-explode", Foundry.CERAMIC_INK_3)
             Slider(value = state.explode, onValueChange = { send(Command.Explode(it)) }, modifier = Modifier.width(150.dp).semantics { contentDescription = "Z-explode" }, valueRange = 0f..1f)
@@ -208,12 +208,18 @@ fun ToolBar(state: WorkbenchState, send: (Command) -> Unit) {
     }
 }
 
+fun soleLid(state: WorkbenchState): String? = state.spec.lids.singleOrNull()?.let { "${it.id} · modeled" }
+
 data class Receipt(val ok: Boolean, val title: String, val file: String, val detail: String, val next: String)
 
 fun receipt(state: WorkbenchState): Receipt? {
     val e = state.visibleExport ?: return null
-    if (!e.ok) return Receipt(false, "Couldn't save the board", e.fileName, e.error ?: "Unknown error", "Nothing was written. Check storage and export again.")
-    return Receipt(true, "Saved · KiCad 8 board", e.fileName, "SHA-256 ${e.sha256!!.take(12)}", "Refill zones (B) in KiCad before DRC")
+    val hash = e.sha256?.let { "SHA-256 ${it.take(12)}" }
+    return when {
+        hash == null -> Receipt(false, "Couldn't save the board", e.fileName, e.error ?: "Unknown error", "The board was not saved. Check storage and export again.")
+        e.ok -> Receipt(true, "Saved · KiCad 8 board", e.fileName, hash, "Refill zones (B) in KiCad before DRC")
+        else -> Receipt(false, "Board saved · JSON companion failed", e.fileName, hash, "The board file was written. Export again for its .json.")
+    }
 }
 
 @Composable
@@ -262,6 +268,10 @@ fun LeftColumn(state: WorkbenchState, send: (Command) -> Unit) {
     }
 }
 
+const val AI_IDLE = "Replay needs no key. Try live needs the optional local relay."
+
+fun aiStatus(state: WorkbenchState) = state.ai?.status ?: state.message ?: AI_IDLE
+
 fun trialLabel(run: AiRun?) = when {
     run == null -> "Trial 2"
     run.live -> "Live run"
@@ -282,6 +292,7 @@ private fun AiCard(state: WorkbenchState, send: (Command) -> Unit) {
             MaskButton("Trial 1", enabled = !state.aiBusy) { send(Command.ReplayRecorded("trial-1")) }
             MaskButton("Try live · relay", enabled = !state.aiBusy) { send(Command.TryLive) }
         }
+        SearchRow(state, send, primary = false)
         val seconds = run?.proposalToExportMillis?.takeIf { run.accepted }
         T(
             if (seconds != null) (if (run.live) "Proposal to accept %.1f s · $%.4f" else "Proposal to export %.1f s · $%.4f").us(seconds / 1000, run.costUsd)
@@ -291,7 +302,7 @@ private fun AiCard(state: WorkbenchState, send: (Command) -> Unit) {
             MONO,
         )
         T(
-            run?.status ?: "Replay needs no key. Try live needs the optional local relay.",
+            aiStatus(state),
             14.sp,
             when {
                 run?.needsRelay == true -> Foundry.COPPER_LIGHT
@@ -395,11 +406,16 @@ private fun RepairCard(state: WorkbenchState, send: (Command) -> Unit) {
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MaskButton(if (state.searching) "Searching…" else "Find nearest clear", primary = true, enabled = !state.searching) { send(Command.NearestClear) }
-            MaskButton("Reset ${spec.editable.ref}") { send(Command.Reset) }
-        }
+        SearchRow(state, send, primary = true)
         T(state.message ?: " ", 14.sp, Foundry.MASK_INK_3)
+    }
+}
+
+@Composable
+private fun SearchRow(state: WorkbenchState, send: (Command) -> Unit, primary: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        MaskButton(if (state.searching) "Searching…" else "Find nearest clear", primary = primary, enabled = !state.searching) { send(Command.NearestClear) }
+        MaskButton("Reset ${state.spec.editable.ref}") { send(Command.Reset) }
     }
 }
 
@@ -596,8 +612,7 @@ private fun VerificationCard(state: WorkbenchState, onProbe: () -> Unit) {
         }
         CopperRule(0.35f)
         Caps("Tolerance stack · Z", Foundry.MASK_INK_2)
-        val stack = ToleranceStack()
-        stack.lines(FitVerifier.REQUIRED_MARGIN).chunked(2).forEach { pair ->
+        state.zTolerances.chunked(2).forEach { pair ->
             Row {
                 pair.forEach { (label, mm) ->
                     T(label, 13.sp, Foundry.MASK_INK_3, modifier = Modifier.width(170.dp))

@@ -45,6 +45,24 @@ class BenchmarkBoardsTest {
     }
 
     @Test
+    fun theToleranceTableEveryLidExplainsIsTheStackItsFitCheckSubtracts() {
+        val expected = mapOf(Boards.FLIGHT_CONTROLLER to (0.30 to 0.66), Boards.PICO_ICE to (0.05 to 0.41), Boards.WS2812_CONTROLLER to (0.50 to 0.86))
+        for (b in boards) {
+            val (packageMm, stackMm) = expected.getValue(b.spec)
+            for (v in b.verifiers) {
+                val fit = FitVerifier(v.scenario.enclosure)
+                val body = v.scenario.body()
+                val lines = fit.zTolerances(body)
+                val where = "${b.spec.id} lid ${v.variant.id}"
+                assertEquals(where, "Package height", lines.last().first)
+                assertEquals(where, packageMm, lines.last().second, 1e-9)
+                assertEquals(where, stackMm, lines.sumOf { it.second }, 1e-9)
+                assertEquals(where, fit.check(body).zStack!!, lines.sumOf { it.second }, 0.0)
+            }
+        }
+    }
+
+    @Test
     fun benchmarkBoardsCoverFourLayerAndPowerDesigns() {
         assertEquals(3, boards.size)
         val pico = boards.single { it.spec == Boards.PICO_ICE }.board
