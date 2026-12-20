@@ -15,6 +15,7 @@ const VIEWS = [
 ];
 const TABLET = [
   { name: "820 × 960", viewport: { width: 820, height: 960 } },
+  { name: "768 × 960", viewport: { width: 768, height: 960 } },
   { name: "620 × 960", viewport: { width: 620, height: 960 } }
 ];
 const WIDE = [{ name: "1728 × 1000", viewport: { width: 1728, height: 1000 } }];
@@ -278,6 +279,69 @@ test("at tablet width a click on pico-ice leaves that tab under the pointer", as
     assert.equal(new URL(page.url()).origin, origin, `${view}: the second click left the sheet`);
     assert.equal(await tab.getAttribute("aria-pressed"), "true", view);
   }, "/", TABLET);
+});
+
+const timeline = (page) => page.evaluate(async () => {
+  await document.fonts.ready;
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return { text: el.innerText.replace(/\s+/g, " ").trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  };
+  return {
+    track: box(document.querySelector("#trial .tl")),
+    labels: [...document.querySelectorAll("#trial .tl span")].map(box),
+    overflow: document.documentElement.scrollWidth - innerWidth
+  };
+});
+
+function crowded({ track, labels }) {
+  const found = [];
+  labels.forEach((a, i) => {
+    if (a.right - a.left < 1) found.push(`"${a.text}" is not drawn`);
+    if (a.left < track.left - 0.5 || a.right > track.right + 0.5) found.push(`"${a.text}" runs off the timeline, ${a.left} to ${a.right} on a ${track.left} to ${track.right} track`);
+    for (const b of labels.slice(i + 1)) {
+      if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) <= 0) continue;
+      const gap = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+      if (gap < 2) found.push(`"${a.text}" (${a.left} to ${a.right}) and "${b.text}" (${b.left} to ${b.right}) sit ${gap.toFixed(4)} px apart on one line`);
+    }
+  });
+  return found;
+}
+
+test("no two labels on an AI trace timeline touch, in any trial", async () => {
+  await eachView(async ({ page, view }) => {
+    await page.locator('[data-open="s-index"]').first().click();
+    await page.click('#s-index a[href="#s-ai"]');
+    await settle(page);
+    const trials = await page.locator('#s-ai [role="tab"]').count();
+    assert.equal(trials, 3, view);
+    for (let t = 0; t < trials; t++) {
+      await page.click(`#tab-${t}`);
+      await settle(page);
+      const seen = await timeline(page);
+      assert.equal(seen.labels.filter((l) => /^(call \d+ · )?\d+\.\d\d s$/.test(l.text)).length, 3, `${view} trial ${t + 1}: one duration per call, drew ${seen.labels.map((l) => l.text).join(" | ")}`);
+      assert.deepEqual(crowded(seen), [], `${view} trial ${t + 1}`);
+      assert.ok(seen.overflow <= 0, `${view} trial ${t + 1}: the page scrolls ${seen.overflow} px sideways`);
+    }
+  }, "/", [...VIEWS, ...TABLET, ...WIDE]);
+});
+
+test("the timeline labels stay apart at every width between a phone and a wide desktop", async () => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 960 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${origin}/#s-ai`);
+    await page.waitForSelector("#trial .tl");
+    for (let width = 320; width <= 1728; width += 16) {
+      await page.setViewportSize({ width, height: 960 });
+      for (let t = 0; t < 3; t++) {
+        await page.click(`#tab-${t}`);
+        assert.deepEqual(crowded(await timeline(page)), [], `${width} px wide, trial ${t + 1}`);
+      }
+    }
+  } finally {
+    await context.close();
+  }
 });
 
 test("Copy from the keyboard copies both commands and leaves Install open", async () => {
