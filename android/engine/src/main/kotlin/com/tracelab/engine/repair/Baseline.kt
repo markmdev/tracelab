@@ -3,7 +3,7 @@ package com.tracelab.engine.repair
 import com.tracelab.engine.scenario.Pose
 import kotlin.math.hypot
 
-data class BaselineResult(val verdict: RepairVerdict?, val posesTried: Int, val fullEvaluations: Int, val millis: Double, val cancelled: Boolean = false)
+data class BaselineResult(val verdict: RepairVerdict?, val posesInBounds: Int, val posesTried: Int, val fullEvaluations: Int, val millis: Double, val cancelled: Boolean = false)
 
 object NearestClearPose {
     const val STEP = 0.1
@@ -24,14 +24,17 @@ object NearestClearPose {
             x += step
         }
         val ordered = poses.sortedWith(compareBy<Pose> { hypot(it.x - start.x, it.y - start.y) }.thenBy { if (it.rotation == start.rotation) 0 else 1 })
+        var tried = 0
         var full = 0
+        fun result(verdict: RepairVerdict?, stopped: Boolean = false) = BaselineResult(verdict, poses.size, tried, full, (System.nanoTime() - started) / 1e6, stopped)
         for (p in ordered) {
-            if (cancelled()) return BaselineResult(null, poses.size, full, (System.nanoTime() - started) / 1e6, cancelled = true)
+            if (cancelled()) return result(null, stopped = true)
+            tried++
             if (verifier.placementBlocked(p)) continue
             full++
             val v = verifier.evaluate(p)
-            if (v.repaired) return BaselineResult(v, poses.size, full, (System.nanoTime() - started) / 1e6)
+            if (v.repaired) return result(v)
         }
-        return BaselineResult(null, poses.size, full, (System.nanoTime() - started) / 1e6)
+        return result(null)
     }
 }

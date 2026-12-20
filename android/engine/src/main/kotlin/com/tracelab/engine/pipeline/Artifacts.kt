@@ -173,7 +173,7 @@ private fun repairVariant(
         "startPose" to verifier.scenario.startPose.let { linkedMapOf("x" to it.x, "y" to it.y, "rotation" to it.rotation) },
         "baselinePose" to poseJson(verdict),
         "repairedFit" to linkedMapOf("status" to verdict.fit?.status?.name, "worstCaseMarginMm" to verdict.fit?.worstCaseMargin, "nominalMarginMm" to verdict.fit?.nominalMargin, "planGapMm" to verdict.fit?.lateralGapToNearestRib, "governing" to verdict.fit?.governing?.id),
-        "baselineSearch" to linkedMapOf("posesInBounds" to baseline.posesTried, "fullEvaluations" to baseline.fullEvaluations, "millis" to baseline.millis),
+        "baselineSearch" to linkedMapOf("posesInBounds" to baseline.posesInBounds, "fullEvaluations" to baseline.fullEvaluations, "millis" to baseline.millis),
         "checks" to verdict.checks.map { linkedMapOf("id" to it.id.name, "pass" to it.pass, "measured" to it.measured, "details" to it.details) },
         "rerouted" to linkedMapOf(
             "pads" to reroute.reroutedPads,
