@@ -32,7 +32,8 @@ export function summarize(d) {
   const controls = d.drcFiles.filter((r) => r.kind === "negative-control");
   const heroTrial = d.trials.find((t) => t.exportSha.startsWith(d.views.retry.exportSha));
   if (!heroTrial) throw new Error(`No trial exported ${d.views.retry.exportSha}`);
-  const heroBoard = d.boards.find((b) => b.images && !b.pending);
+  const stageBoards = d.boards.filter((b) => !b.pending && b.section);
+  const heroBoard = stageBoards.find((b) => b.images);
   if (!heroBoard) throw new Error("No checked board has captures");
   return {
     repairs,
@@ -44,6 +45,7 @@ export function summarize(d) {
     designsChecked: new Set(repairs.map((r) => r.board)).size,
     heroTrial,
     heroBoard,
+    stageBoards,
     accepted: d.trials.filter((t) => t.accepted).length
   };
 }
@@ -80,12 +82,23 @@ const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) 
 const shortSha = (sha) => `${sha.slice(0, 8)}…${sha.slice(-6)}`;
 const feature = (rib) => rib.split(" ").pop().replace(/^./, (c) => c.toUpperCase());
 
+const perBoard = (s, text) => s.stageBoards.map((b, j) => `<span class="bd" data-board="${j}"${b === s.heroBoard ? "" : " hidden"}>${text(b)}</span>`).join("");
+
+function opener(s, b) {
+  const f = b.fault;
+  const depth = fix(Math.abs(f.closureMm.before));
+  if (b === s.heroBoard) return ["This drone’s case won’t close.", `A capacitor sticks ${depth} mm into a modeled benchmark lid.`];
+  const ref = esc(b.part.ref);
+  return f.planGapMm.before < 0
+    ? ["This board’s case won’t close.", `${ref} sticks ${depth} mm into a modeled benchmark lid.`]
+    : ["This board’s case may not close.", `${ref} sits ${fix(f.planGapMm.before)} mm from a modeled benchmark lid, inside the ${f.planGapMm.needs.toFixed(2)} mm limit.`];
+}
+
 function hero(d, s) {
-  const b = s.heroBoard;
   const i = d.install;
   return `<div class="hero">
-    <h1>This drone’s case won’t close.</h1>
-    <p class="lede">A capacitor sticks ${fix(Math.abs(b.fault.closureMm.before))} mm into a modeled benchmark lid. Move it in PICO space, watch the copper reroute, and export a ${esc(kicadMajor(d))} board with no new DRC findings.</p>
+    <h1>${perBoard(s, (b) => opener(s, b)[0])}</h1>
+    <p class="lede">${perBoard(s, (b) => `${opener(s, b)[1]} Move it in PICO space, watch the copper reroute, and export a ${esc(kicadMajor(d))} board with no new DRC findings.`)}</p>
     <div class="get">
       <a class="btn" id="apk" href="${esc(i.apkReleaseUrl)}"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v10M4.5 8 9 12.5 13.5 8M3 16h12"/></svg>Download APK<span class="ver">${esc(d.product.tag)}</span></a>
       <p class="apkline">${mb(i.apkBytes)} · debug-signed · SHA-256 <code>${esc(shortSha(i.apkSha256))}</code></p>
@@ -136,7 +149,7 @@ function readout(d, b, asset) {
 }
 
 function stage(d, s, asset) {
-  const boards = d.boards.filter((b) => !b.pending && b.section);
+  const boards = s.stageBoards;
   const hero = boards.indexOf(s.heroBoard);
   const tabs = boards.map((b, j) => `<button type="button" aria-pressed="${j === hero}" data-board="${j}">${esc(b.name)}<small>${esc(b.part.ref)} · ${esc(b.fault.lid)}</small></button>`).join("");
   const panes = boards.map((b, j) => `<div class="pane" data-board="${j}"${j === hero ? "" : " hidden"}>
@@ -159,7 +172,7 @@ function receipt(d, s) {
   const items = [
     [`${(median(g.coldLaunchMs) / 1000).toFixed(1)}<small>s</small>`, "cold launch", `median of ${g.coldLaunchMs.length}, offline`],
     [`${g.fpsMedian}<small>fps</small>`, "median frame rate", `over ${int(g.frames)} frames`],
-    [`${esc(s.heroTrial.exportSha.slice(0, 8))}`, "export hash", "same bytes KiCad checked"],
+    [perBoard(s, (b) => esc(b.repair.exportSha.slice(0, 8))), "export hash", "same bytes KiCad checked"],
     [`${r.passed}/${r.total}`, "PICO ray probes agree", esc(r.scope)]
   ];
   return `<section class="receipt" id="s-receipt" aria-label="Verification receipt">

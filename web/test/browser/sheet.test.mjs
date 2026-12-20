@@ -165,6 +165,40 @@ test("only the emulator capture for the shown state reaches assistive technology
   });
 });
 
+test("picking a board makes the opener and the receipt's export hash that board's own", async () => {
+  await eachView(async ({ page, view, desktop }) => {
+    const boards = await page.evaluate(async () => (await (await fetch("./data/results.json")).json()).boards.filter((b) => !b.pending && b.section));
+    const sha = (b) => b.repair.exportSha.slice(0, 8);
+    const number = (b) => `${(b.fault.planGapMm.before < 0 ? Math.abs(b.fault.closureMm.before) : b.fault.planGapMm.before).toFixed(2)} mm`;
+    const seen = () => page.evaluate(() => ({
+      h1: document.querySelector(".hero h1").innerText.replace(/\s+/g, " ").trim(),
+      lede: document.querySelector(".hero .lede").innerText.replace(/\s+/g, " ").trim(),
+      receipt: document.getElementById("s-receipt").innerText.replace(/\s+/g, " "),
+      verdict: document.querySelector("#fit .pane:not([hidden]) .verdict").innerText.replace(/\s+/g, " "),
+      stageTop: document.getElementById("fit").getBoundingClientRect().top + scrollY
+    }));
+    const opened = await seen();
+    assert.equal(opened.h1, "This drone’s case won’t close.", `${view}: the page opens on the drone`);
+    assert.ok(opened.lede.startsWith("A capacitor sticks 2.06 mm into a modeled benchmark lid."), `${view}: ${opened.lede}`);
+    assert.ok(opened.receipt.includes(sha(boards[0])), `${view}: the receipt opens on the drone's export`);
+    for (const b of [...boards.slice(1), boards[0]]) {
+      await show(page, b.id, "clash");
+      const now = await seen();
+      const where = `${view} ${b.id}`;
+      assert.ok(now.verdict.includes(b.part.ref), `${where}: the stage shows ${now.verdict}`);
+      assert.ok(now.lede.includes(number(b)), `${where}: the opener says "${now.lede}"`);
+      assert.ok(now.receipt.includes(sha(b)), `${where}: the receipt doesn't show ${sha(b)}`);
+      for (const other of boards.filter((x) => x !== b)) {
+        assert.ok(!now.receipt.includes(sha(other)), `${where}: the receipt shows ${other.id}'s export hash ${sha(other)}`);
+        assert.ok(!now.lede.includes(number(other)), `${where}: the opener quotes ${other.id}'s ${number(other)}`);
+      }
+      if (b !== boards[0]) assert.doesNotMatch(`${now.h1} ${now.lede}`, /drone|capacitor/, where);
+      else assert.deepEqual([now.h1, now.lede], [opened.h1, opened.lede], `${where}: back to the opener it loaded with`);
+      if (desktop) assert.ok(Math.abs(now.stageTop - opened.stageTop) < 1, `${where}: the board tabs moved ${now.stageTop - opened.stageTop} px under the pointer`);
+    }
+  });
+});
+
 test("Copy from the keyboard copies both commands and leaves Install open", async () => {
   await eachView(async ({ page, view, desktop }) => {
     await page.locator('[data-open="s-install"]').first().click();
