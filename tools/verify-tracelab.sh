@@ -177,7 +177,7 @@ expect "recorded AI run: rejected, retried with measured feedback, then accepted
 shot 04-ai-accepted
 
 act export_board
-expect "export writes the repaired board with the same bytes KiCad checked and shows a receipt" busy=false "export=$TRIAL2_EXPORT" "exportFile=Android/data/$PKG/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb"
+expect "export writes the repaired board with the same bytes KiCad checked and shows a receipt" busy=false "export=$TRIAL2_EXPORT" "exportFile=Android/data/$PKG/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb" exportError=
 device_sha="$(pico-cli shell "sha256sum /sdcard/Android/data/$PKG/files/exports/flight_controller_rev2-tracelab-lid-b.kicad_pcb" 2>>"$LOG" | awk '{print $1}' | tail -1)"
 [ "${device_sha:0:12}" == "$TRIAL2_EXPORT" ] || fail "exported file on the device hashes to '${device_sha}', not $TRIAL2_EXPORT"
 say "PASS: the exported file on the device hashes to $device_sha"
