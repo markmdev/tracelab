@@ -220,7 +220,7 @@ function agents(d) {
     ["Build", "Coding agents write the Kotlin engine and PICO app, run the unit tests, and build the APK."],
     ["Drive", `<code>tools/verify-tracelab.sh</code> installs it on ${esc(d.product.emulator)}, cold-launches it, and drives it through <code>pico-cli interact</code>, reading the app’s state back after every action and hashing the exported file on the device.`],
     ["Measure", "<code>tools/measure-tracelab.sh</code> moves the part and switches loads to record the emulator timings on this page."],
-    ["Check in KiCad", `<code>tools/kicad/verify.sh</code> sends each exported board through ${esc(d.product.kicad)} on an AWS host: refill zones, run DRC, and <code>drc_diff.py</code> pairs every finding with the baseline by UUID.`]
+    ["Check in KiCad", `<code>tools/kicad/verify.sh</code> sends each exported board through ${esc(d.product.kicad)} on an AWS host: refill zones, run DRC, and <code>drc_diff.py</code> matches every finding against the baseline, by UUID first and then by position.`]
   ];
   return `<section class="sec" id="s-agents" aria-labelledby="s-agents-h">
     ${sech("07 · AGENTIC WORKFLOW", "Agents wrote it. PICO CLI let them see it run.", "Coding agents wrote the Kotlin and checked each build in a four-step loop: build, drive the real app in the emulator, measure, and check each exported board in KiCad. Below: PICO CLI’s exact part in that loop, then three bugs it surfaced.", "s-agents")}
