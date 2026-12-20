@@ -40,6 +40,7 @@ import com.tracelab.engine.thermal.ThermalSystem
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.ceil
 
@@ -239,6 +240,7 @@ class Workbench(
     private var serial = 0
     @Volatile private var liveSerial = 0
     private var aiSerial = 0
+    private var aiStopped = AtomicBoolean()
     private var boardEpoch = 0
     private val thermalWanted = AtomicReference<ThermalRequest?>(null)
     @Volatile private var thermalSolved: ThermalRequest? = null
@@ -508,6 +510,7 @@ class Workbench(
 
     private fun cancelAi(reason: String?) {
         if (state.aiRunId == null) return
+        aiStopped.set(true)
         state = state.copy(
             aiBusy = false,
             aiRunId = null,
@@ -645,6 +648,8 @@ class Workbench(
         val b = current!!
         commitPose(v.scenario.startPose, "As designed")
         val id = ++aiSerial
+        val stopped = AtomicBoolean(false)
+        aiStopped = stopped
         state = state.copy(
             aiBusy = true,
             aiRunId = id,
@@ -653,7 +658,7 @@ class Workbench(
         evaluate("As designed")
         ai.execute {
             val result = try {
-                val outcome = RepairLoop(v, transport, deadlineMillis = deadline).run(trialId, goal)
+                val outcome = RepairLoop(v, transport, deadlineMillis = deadline, cancelled = { closed || stopped.get() }).run(trialId, goal)
                 Result.success(outcome to outcome.accepted?.verdict?.let { tracksFor(b, it) })
             } catch (e: Exception) {
                 Log.e(TAG, "AI run failed", e)

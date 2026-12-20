@@ -54,4 +54,25 @@ class RepairLoopLifecycleTest {
         assertFalse(run(1L to reply("Thinking about the rib"), 1L to accept).first.rejectThenAccept)
         assertFalse(run(1L to pose(10.0, 10.0), 1L to accept).first.rejectThenAccept)
     }
+
+    @Test
+    fun aRunCancelledBeforeItsFirstCallSendsNothing() {
+        val clock = longArrayOf(0L)
+        val t = Scripted(clock, listOf(1L to accept))
+        val outcome = RepairLoop(verifier, t, clock = { clock[0] }, cancelled = { true }).run("t", "goal")
+        assertEquals(emptyList<Long>(), t.budgets)
+        assertEquals(0, outcome.calls)
+        assertNull(outcome.accepted)
+        assertEquals("cancelled", outcome.stoppedBecause)
+    }
+
+    @Test
+    fun aRunCancelledDuringACallSendsNoRetry() {
+        val clock = longArrayOf(0L)
+        val t = Scripted(clock, listOf(1L to fitReject, 1L to accept))
+        val outcome = RepairLoop(verifier, t, clock = { clock[0] }, cancelled = { t.budgets.isNotEmpty() }).run("t", "goal")
+        assertEquals(1, t.budgets.size)
+        assertNull(outcome.accepted)
+        assertEquals("cancelled", outcome.stoppedBecause)
+    }
 }

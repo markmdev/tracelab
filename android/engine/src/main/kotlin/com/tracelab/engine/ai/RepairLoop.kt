@@ -93,6 +93,7 @@ class RepairLoop(
     private val maxCalls: Int = MAX_CALLS,
     private val deadlineMillis: Long = DEADLINE_MS,
     private val clock: () -> Long = System::nanoTime,
+    private val cancelled: () -> Boolean = { false },
 ) {
     fun run(trialId: String, goal: String): TrialOutcome {
         val started = clock()
@@ -103,6 +104,10 @@ class RepairLoop(
         var accepted: Attempt? = null
         var reason = "call budget spent"
         while (attempts.size < maxCalls) {
+            if (cancelled()) {
+                reason = "cancelled"
+                break
+            }
             val remaining = deadlineMillis - (clock() - started) / 1_000_000
             if (remaining <= 0) {
                 reason = "deadline"
