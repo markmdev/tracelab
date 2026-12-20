@@ -540,6 +540,7 @@ table.t.drag caption{font-family:var(--sans);text-transform:none;letter-spacing:
   .calls{grid-template-columns:minmax(0,1fr)}
   .cc{border-left:0;border-top:1.5px solid var(--ink)}
   .cc:first-child{border-top:0}
+  .tl .dur em{display:none}
   .tsum{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tsum>div{border-top:1.5px solid var(--ink)}
   .tsum>div:nth-child(odd){border-left:0}
@@ -635,7 +636,6 @@ table.t.drag caption{font-family:var(--sans);text-transform:none;letter-spacing:
   .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .tabs button{padding:0 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.15;height:56px}
   .tabs button small{margin-left:0;font-size:11.5px}
-  .tl .dur em{display:none}
   .tl .dur{font-size:11.5px}
   .cc .pose{font-size:27px}
   .gate>div{padding:20px 16px}
