@@ -145,7 +145,7 @@ test("the stage flips every board between its clash and its repair, with the KiC
   const stage = html.slice(html.indexOf('<figure class="stage" id="fit" data-state="clash">')).split("</figure>\n  </div>")[0];
   const checked = data.boards.filter((b) => !b.pending);
   assert.equal(stage.split('<div class="pane"').length - 1, checked.length);
-  assert.equal(stage.split(' hidden>').length - 1, checked.length - 1, "one board shows at a time");
+  assert.equal((stage.match(/<div class="pane" data-board="\d+" hidden>/g) ?? []).length, checked.length - 1, "one board shows at a time");
   assert.match(stage, /<button type="button" aria-pressed="true" data-f="clash">Clash<\/button><button type="button" aria-pressed="false" data-f="repaired">Repaired<\/button>/);
   checked.forEach((b, j) => {
     const pane = stage.split('<div class="pane"')[j + 1];

@@ -42,6 +42,9 @@ code,.mono{font-family:var(--mono)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h h" "l g" "m g";gap:0 56px;padding:24px 0 16px}
 .hero h1{grid-area:h;font-size:clamp(38px,4vw,58px);line-height:.98;font-stretch:112%;font-weight:850;letter-spacing:-.03em}
 .hero .lede{grid-area:l;margin-top:12px;font-size:17.5px;line-height:1.42;max-width:41em}
+.hero h1,.hero .lede{display:grid}
+.hero .bd{grid-area:1/1;min-width:0}
+.hero .bd[hidden]{display:block;visibility:hidden}
 .hero .get{grid-area:g;align-self:end}
 .hero .more{grid-area:m}
 .zero{display:flex;align-items:flex-end;gap:28px;margin-top:28px;padding-bottom:28px}
@@ -93,10 +96,10 @@ code,.mono{font-family:var(--mono)}
 .sx-ref{font-family:var(--sans);font-size:13px;font-stretch:108%;font-weight:800}
 .sx-part{transition:transform 760ms cubic-bezier(.3,1.16,.4,1)}
 .sx-oc,.sx-or,.oc,.or{transition:opacity 240ms var(--ease),visibility 0s linear 240ms}
-.stage[data-state="clash"] .sx-or,.stage[data-state="clash"] .or,.stage[data-state="repaired"] .sx-oc,.stage[data-state="repaired"] .oc{opacity:0;visibility:hidden}
+.stage[data-state="clash"] .sx-or,[data-state="clash"] .or,.stage[data-state="repaired"] .sx-oc,[data-state="repaired"] .oc{opacity:0;visibility:hidden}
 .stage[data-state="repaired"] .sx-part{transform:translateX(var(--travel))}
 .stage[data-state="clash"] .sx-cut[data-cut="repaired"],.stage[data-state="repaired"] .sx-cut[data-cut="clash"]{visibility:hidden}
-.stage[data-state="repaired"] .sx-or,.stage[data-state="repaired"] .or,.stage[data-state="clash"] .sx-oc,.stage[data-state="clash"] .oc{transition:opacity 280ms var(--ease) 120ms,visibility 0s}
+.stage[data-state="repaired"] .sx-or,[data-state="repaired"] .or,.stage[data-state="clash"] .sx-oc,[data-state="clash"] .oc{transition:opacity 280ms var(--ease) 120ms,visibility 0s}
 .stage[data-state="repaired"] .sx-late{transition-delay:520ms,0s}
 .sw{display:grid}
 .sw>*{grid-area:1/1;min-width:0}
@@ -193,7 +196,7 @@ code,.mono{font-family:var(--mono)}
 .rc{display:flex;flex-direction:column;padding:18px;border-left:1.5px solid var(--ink);min-width:0}
 .rc b{font-size:34px;line-height:1;font-stretch:112%;font-weight:850;letter-spacing:-.02em;white-space:nowrap}
 .rc b small{font-size:.45em;margin-left:3px;font-weight:800;letter-spacing:0}
-.rc span{margin-top:8px;font-size:14.5px;font-weight:700;line-height:1.2}
+.rc>span{margin-top:8px;font-size:14.5px;font-weight:700;line-height:1.2}
 .rc small{margin-top:2px;font-size:12.5px;color:var(--ink3);line-height:1.3}
 .rc:nth-child(4) b{font-family:var(--mono);font-weight:500;font-size:28px;letter-spacing:-.01em;padding-top:3px}
 

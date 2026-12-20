@@ -16,22 +16,23 @@ function showError(err) {
   document.getElementById("retry").addEventListener("click", () => location.reload());
 }
 
-function pickBoard(stage, j) {
-  stage.querySelectorAll(".pane").forEach((p) => p.toggleAttribute("hidden", p.dataset.board !== j));
-  stage.querySelectorAll(".pick [data-board]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.board === j)));
+function pickBoard(j) {
+  document.querySelectorAll(".pane, .bd").forEach((p) => p.toggleAttribute("hidden", p.dataset.board !== j));
+  document.querySelectorAll(".pick [data-board]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.board === j)));
 }
 
 function wireStage() {
   const stage = document.getElementById("fit");
+  const stated = document.querySelectorAll("[data-state]");
   const flips = [...stage.querySelectorAll("[data-f]")];
   const shots = { clash: stage.querySelectorAll(".cap img.a"), repaired: stage.querySelectorAll(".cap img.b") };
   const flip = (state) => {
-    stage.dataset.state = state;
+    stated.forEach((el) => (el.dataset.state = state));
     flips.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === state)));
     for (const [name, imgs] of Object.entries(shots)) imgs.forEach((img) => (name === state ? img.removeAttribute("aria-hidden") : img.setAttribute("aria-hidden", "true")));
   };
   flips.forEach((b) => b.addEventListener("click", () => flip(b.dataset.f)));
-  stage.querySelectorAll(".pick [data-board]").forEach((b) => b.addEventListener("click", () => pickBoard(stage, b.dataset.board)));
+  stage.querySelectorAll(".pick [data-board]").forEach((b) => b.addEventListener("click", () => pickBoard(b.dataset.board)));
   flip(stage.dataset.state);
 }
 
@@ -65,7 +66,7 @@ function reveal(id, behavior = "auto") {
   shut(openPanel());
   if (!el) return;
   const pane = el.closest(".pane");
-  if (pane) pickBoard(pane.closest(".stage"), pane.dataset.board);
+  if (pane) pickBoard(pane.dataset.board);
   for (let fold = el.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
   if (el.matches("section")) el.querySelectorAll("details.fold").forEach((fold) => { fold.open = true; });
   el.scrollIntoView({ behavior });

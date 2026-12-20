@@ -25,7 +25,6 @@ import com.tracelab.engine.mech.Enclosure
 import com.tracelab.engine.mech.FitResult
 import com.tracelab.engine.mech.FitVerifier
 import com.tracelab.engine.mech.LidVariant
-import com.tracelab.engine.mech.ToleranceStack
 import com.tracelab.engine.pipeline.BoardFiles
 import com.tracelab.engine.repair.CheckId
 import com.tracelab.engine.repair.NearestClearPose
@@ -41,6 +40,7 @@ import com.tracelab.engine.thermal.ThermalSystem
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.ceil
 
@@ -150,6 +150,7 @@ data class WorkbenchState(
     val dragging: Boolean = false,
     val liveFit: FitResult? = null,
     val xyLimitMm: Double = 0.0,
+    val zTolerances: List<Pair<String, Double>> = emptyList(),
     val verdict: RepairVerdict? = null,
     val verdictRevision: Revision? = null,
     val evaluating: Boolean = false,
@@ -201,6 +202,7 @@ class LoadedBoard(
     val verifiers: Map<String, RepairVerifier>,
     val fits: Map<String, FitVerifier>,
     val xyLimitMm: Double,
+    val zTolerances: List<Pair<String, Double>>,
     val stats: List<LayerStats>,
     val scale: Double,
 ) {
@@ -238,6 +240,7 @@ class Workbench(
     private var serial = 0
     @Volatile private var liveSerial = 0
     private var aiSerial = 0
+    private var aiStopped = AtomicBoolean()
     private var boardEpoch = 0
     private val thermalWanted = AtomicReference<ThermalRequest?>(null)
     @Volatile private var thermalSolved: ThermalRequest? = null
@@ -321,7 +324,9 @@ class Workbench(
         val rules = BoardFiles.rules(assets("$dir/${spec.stem}.kicad_pro"), parsed)
         val verifiers = spec.lids.associate { it.id to RepairVerifier(spec, parsed, rules, it) }
         val fits = verifiers.mapValues { (_, v) -> FitVerifier(v.scenario.enclosure) }
-        return LoadedBoard(spec, parsed, rules, verifiers, fits, ToleranceStack().xyStack(verifiers.values.first().scenario.body().planTolerance), BoardGeometry.layerStats(parsed).values.toList(), scale)
+        val body = verifiers.values.first().scenario.body()
+        val fit = fits.values.first()
+        return LoadedBoard(spec, parsed, rules, verifiers, fits, fit.planLimit(body), fit.zTolerances(body), BoardGeometry.layerStats(parsed).values.toList(), scale)
     }
 
     private fun loadedOnMain(id: String) {
@@ -356,6 +361,7 @@ class Workbench(
             revision = nextRevision(spec, lid),
             dragging = false,
             xyLimitMm = b.xyLimitMm,
+            zTolerances = b.zTolerances,
             verdict = null,
             verdictRevision = null,
             evaluating = false,
@@ -434,7 +440,7 @@ class Workbench(
             }
             Command.Reset -> {
                 commitPose(verifier.scenario.startPose, "As designed")
-                state = state.copy(ai = null, nearest = null)
+                state = state.copy(ai = null)
                 evaluate("As designed")
             }
             Command.NearestClear -> nearestClear()
@@ -472,7 +478,7 @@ class Workbench(
     private fun selectLid(variant: LidVariant) {
         if (variant.id == state.lid.id) return
         cancelAi(null)
-        state = state.copy(lid = variant, ai = null)
+        state = state.copy(lid = variant, ai = null, probes = null)
         commitPose(state.pose, state.poseSource)
         evaluate(state.poseSource)
     }
@@ -495,17 +501,25 @@ class Workbench(
             verdictRevision = null,
             evaluating = false,
             searching = false,
+            nearest = null,
+            probes = state.probes.takeIf { p == state.pose },
+            message = null,
             liveFit = fit ?: quickFit(p),
         )
         publishScene(current!!.board.tracks, p, null)
     }
 
     private fun cancelAi(reason: String?) {
-        if (state.aiRunId == null) return
+        aiStopped.set(true)
+        val run = state.ai
         state = state.copy(
             aiBusy = false,
             aiRunId = null,
-            ai = state.ai?.takeIf { reason != null }?.copy(status = "Stopped: $reason", accepted = false),
+            ai = when {
+                run == null || reason == null -> null
+                state.aiRunId != null -> run.copy(status = "Stopped: $reason", accepted = false)
+                else -> run.takeUnless { it.accepted }
+            },
         )
     }
 
@@ -638,16 +652,17 @@ class Workbench(
         val b = current!!
         commitPose(v.scenario.startPose, "As designed")
         val id = ++aiSerial
+        val stopped = AtomicBoolean(false)
+        aiStopped = stopped
         state = state.copy(
             aiBusy = true,
             aiRunId = id,
-            nearest = null,
             ai = AiRun(source, trialId, goal, emptyList(), RepairLoop.MAX_CALLS, if (source == LIVE) "Asking Claude Sonnet 5.5 through the local relay" else "Replaying ${trialId.replace('-', ' ')}", false, false, recordedMillis, 0.0),
         )
         evaluate("As designed")
         ai.execute {
             val result = try {
-                val outcome = RepairLoop(v, transport, deadlineMillis = deadline).run(trialId, goal)
+                val outcome = RepairLoop(v, transport, deadlineMillis = deadline, cancelled = { closed || stopped.get() }).run(trialId, goal)
                 Result.success(outcome to outcome.accepted?.verdict?.let { tracksFor(b, it) })
             } catch (e: Exception) {
                 Log.e(TAG, "AI run failed", e)
@@ -818,9 +833,11 @@ class Workbench(
         )
         val job = ExportJob(s.revision, verdict.pose, "$stem.kicad_pcb", bytes, "$stem.json", sidecar, sha, patched.summary.removedSegments, patched.summary.addedSegments)
         worker.execute {
+            var boardWritten = false
             val error = try {
                 exportDir.mkdirs()
                 File(exportDir, job.pcbName).writeBytes(job.pcbBytes)
+                boardWritten = true
                 File(exportDir, job.sidecarName).writeText(job.sidecar)
                 null
             } catch (e: IOException) {
@@ -831,9 +848,9 @@ class Workbench(
                 e.message ?: e.javaClass.simpleName
             }
             post {
-                if (state.spec.id != job.revision.boardId) return@post
+                if (state.revision != job.revision) return@post
                 state = state.copy(
-                    export = ExportView(job.revision, job.pose, job.pcbName, "$EXPORT_PATH/${job.pcbName}", job.sha256.takeIf { error == null }, job.removed, job.added, error),
+                    export = ExportView(job.revision, job.pose, job.pcbName, "$EXPORT_PATH/${job.pcbName}", job.sha256.takeIf { boardWritten }, job.removed, job.added, error),
                     message = null,
                 )
                 onCue(if (error == null) Cue.SAVED else Cue.REJECT)

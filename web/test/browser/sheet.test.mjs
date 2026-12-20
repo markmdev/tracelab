@@ -13,6 +13,11 @@ const VIEWS = [
   { name: "1280 × 800", viewport: { width: 1280, height: 800 } },
   { name: "390 × 844", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
 ];
+const TABLET = [
+  { name: "820 × 960", viewport: { width: 820, height: 960 } },
+  { name: "620 × 960", viewport: { width: 620, height: 960 } }
+];
+const WIDE = [{ name: "1728 × 1000", viewport: { width: 1728, height: 1000 } }];
 const SOLID = "enclosure";
 const AIR = "air";
 const BOARD = "board";
@@ -51,8 +56,8 @@ after(async () => {
   await new Promise((done) => server.close(done));
 });
 
-async function eachView(run, path = "/") {
-  for (const { name, ...options } of VIEWS) {
+async function eachView(run, path = "/", views = VIEWS) {
+  for (const { name, ...options } of views) {
     const context = await browser.newContext({ ...options, reducedMotion: "reduce", permissions: ["clipboard-read", "clipboard-write"] });
     const page = await context.newPage();
     const errors = [];
@@ -163,6 +168,116 @@ test("only the emulator capture for the shown state reaches assistive technology
       assert.deepEqual(attrs, [["a", hidden === "a" ? null : "true"], ["b", hidden === "b" ? null : "true"]], `${view} ${state}`);
     }
   });
+});
+
+const stageBoards = (page) => page.evaluate(async () => (await (await fetch("./data/results.json")).json()).boards.filter((b) => !b.pending && b.section));
+const mm = (v) => `${Math.abs(v).toFixed(2)} mm`;
+const clashNumber = (b) => mm(b.fault.planGapMm.before < 0 ? b.fault.closureMm.before : b.fault.planGapMm.before);
+const opening = (page) => page.evaluate(() => {
+  const text = (el) => el.innerText.replace(/\s+/g, " ").trim();
+  return {
+    h1: text(document.querySelector(".hero h1")),
+    lede: text(document.querySelector(".hero .lede")),
+    receipt: text(document.getElementById("s-receipt")),
+    verdict: text(document.querySelector("#fit .pane:not([hidden]) .verdict")),
+    tabsTop: document.querySelector("#fit .pick").getBoundingClientRect().top + scrollY,
+    flipTop: document.querySelector("#fit .flip").getBoundingClientRect().top + scrollY
+  };
+});
+
+test("picking a board makes the opener and the receipt's export hash that board's own", async () => {
+  await eachView(async ({ page, view }) => {
+    const boards = await stageBoards(page);
+    const sha = (b) => b.repair.exportSha.slice(0, 8);
+    const opened = await opening(page);
+    assert.equal(opened.h1, "This drone’s case won’t close.", `${view}: the page opens on the drone`);
+    assert.ok(opened.lede.startsWith("A capacitor sticks 2.06 mm into a modeled benchmark lid."), `${view}: ${opened.lede}`);
+    assert.ok(opened.receipt.includes(sha(boards[0])), `${view}: the receipt opens on the drone's export`);
+    for (const b of [...boards.slice(1), boards[0]]) {
+      await show(page, b.id, "clash");
+      const now = await opening(page);
+      const where = `${view} ${b.id}`;
+      assert.ok(now.verdict.includes(b.part.ref), `${where}: the stage shows ${now.verdict}`);
+      assert.ok(now.lede.includes(clashNumber(b)), `${where}: the opener says "${now.lede}"`);
+      assert.ok(now.receipt.includes(sha(b)), `${where}: the receipt doesn't show ${sha(b)}`);
+      for (const other of boards.filter((x) => x !== b)) {
+        assert.ok(!now.receipt.includes(sha(other)), `${where}: the receipt shows ${other.id}'s export hash ${sha(other)}`);
+        assert.ok(!now.lede.includes(clashNumber(other)), `${where}: the opener quotes ${other.id}'s ${clashNumber(other)}`);
+      }
+      if (b !== boards[0]) assert.doesNotMatch(`${now.h1} ${now.lede}`, /drone|capacitor/, where);
+      else assert.deepEqual([now.h1, now.lede], [opened.h1, opened.lede], `${where}: back to the opener it loaded with`);
+    }
+  });
+});
+
+test("the opener states the selected board's clash under Clash and its repair under Repaired", async () => {
+  const CLASH = {
+    "esp32-fc-rev2": ["This drone’s case won’t close.", "A capacitor sticks 2.06 mm into a modeled benchmark lid."],
+    "pico-ice": ["This board’s case may not close.", "R25 sits 0.17 mm from a modeled benchmark lid, inside the 0.45 mm limit."],
+    "ws2812-controller": ["This board’s case won’t close.", "C3 sticks 2.36 mm into a modeled benchmark lid."]
+  };
+  await eachView(async ({ page, view }) => {
+    const boards = await stageBoards(page);
+    assert.deepEqual(boards.map((b) => b.id), Object.keys(CLASH));
+    for (const state of ["repaired", "clash"]) {
+      for (const b of boards) {
+        await show(page, b.id, state);
+        const now = await opening(page);
+        const said = `${now.h1} ${now.lede}`;
+        const where = `${view} ${b.id} ${state}`;
+        if (state === "clash") {
+          assert.equal(now.h1, CLASH[b.id][0], where);
+          assert.ok(now.lede.startsWith(CLASH[b.id][1]), `${where}: ${now.lede}`);
+          assert.equal(now.h1.includes("may not close"), b.fault.planGapMm.before >= 0, `${where}: only a part inside the limit, not into the lid, gets "may not close"`);
+          assert.match(now.verdict, /^clash/i, where);
+        } else {
+          assert.match(now.verdict, /^clear/i, where);
+          assert.doesNotMatch(said, /won’t close|may not close|sticks|inside the/, `${where}: the opener still states the clash above "${now.verdict}"`);
+          assert.match(now.h1, /now closes\.$/, where);
+          assert.ok(now.lede.includes(`now sits ${mm(b.fault.planGapMm.after)} clear of a modeled benchmark lid.`), `${where}: ${now.lede}`);
+          assert.ok(now.verdict.includes(mm(b.fault.planGapMm.after)), `${where}: opener and verdict quote one gap`);
+          assert.ok(b.fault.planGapMm.after > b.fault.planGapMm.needs && b.fault.closureMm.after >= b.fault.closureMm.needs, `${where}: the repair passes both fit limits`);
+          assert.ok(!said.includes(clashNumber(b)), `${where}: the opener quotes the clash's ${clashNumber(b)}`);
+        }
+        assert.equal(b.id === "esp32-fc-rev2", /drone|capacitor/.test(said), where);
+        assert.ok(now.lede.endsWith("Move it in PICO space, watch the copper reroute, and export a KiCad 8 board with no new DRC findings."), `${where}: ${now.lede}`);
+      }
+    }
+  });
+});
+
+test("no board tab or Clash/Repaired pick moves the controls it sits in", async () => {
+  await eachView(async ({ page, view }) => {
+    const boards = await stageBoards(page);
+    const opened = await opening(page);
+    for (const state of ["clash", "repaired"]) {
+      for (const b of boards) {
+        await show(page, b.id, state);
+        const now = await opening(page);
+        for (const row of ["tabsTop", "flipTop"]) assert.ok(Math.abs(now[row] - opened[row]) <= 1, `${view} ${b.id} ${state}: ${row} moved ${(now[row] - opened[row]).toFixed(2)} px`);
+      }
+    }
+  }, "/", [...VIEWS, ...TABLET, ...WIDE]);
+});
+
+test("at tablet width a click on pico-ice leaves that tab under the pointer", async () => {
+  await eachView(async ({ page, view }) => {
+    const tab = page.locator("#fit .pick [data-board]", { hasText: "pico-ice Rev 3" });
+    const before = await tab.boundingBox();
+    const at = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+    const under = () => page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest("button, a")?.innerText.replace(/\s+/g, " ").trim(), at);
+    assert.match(await under(), /^pico-ice Rev 3/, view);
+    await page.mouse.click(at.x, at.y);
+    await settle(page);
+    assert.equal(await tab.getAttribute("aria-pressed"), "true", `${view}: the click picked pico-ice`);
+    const after = await tab.boundingBox();
+    assert.ok(Math.abs(after.y - before.y) <= 1, `${view}: the tab moved ${(after.y - before.y).toFixed(2)} px out from under the pointer`);
+    assert.match(await under(), /^pico-ice Rev 3/, `${view}: a second click at the same point would land on "${await under()}"`);
+    await page.mouse.click(at.x, at.y);
+    await settle(page);
+    assert.equal(new URL(page.url()).origin, origin, `${view}: the second click left the sheet`);
+    assert.equal(await tab.getAttribute("aria-pressed"), "true", view);
+  }, "/", TABLET);
 });
 
 test("Copy from the keyboard copies both commands and leaves Install open", async () => {

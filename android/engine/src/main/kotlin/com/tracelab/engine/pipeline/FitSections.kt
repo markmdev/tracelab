@@ -109,7 +109,7 @@ object FitSections {
                         "solids" to shells.mapNotNull { (s, _) -> chord(s.plan, axis, cutAt)?.let { linkedMapOf("id" to s.id) + range(it) } },
                         "board" to boardSpans(board.outline, axis, cutAt).map(::range),
                     ),
-                    "tolerance" to linkedMapOf("zStackMm" to mm(tolerances.zStack(height.plusTolerance)), "planLimitMm" to mm(tolerances.xyStack(body.planTolerance)), "requiredClosureMm" to FitVerifier.REQUIRED_MARGIN),
+                    "tolerance" to linkedMapOf("zStackMm" to mm(tolerances.zStack(height)), "planLimitMm" to mm(tolerances.xyStack(body.planTolerance)), "requiredClosureMm" to FitVerifier.REQUIRED_MARGIN),
                     "designed" to linkedMapOf("status" to fit.status.name, "governing" to fit.governing?.id, "nominalClosureMm" to mm(fit.nominalMargin), "worstClosureMm" to mm(fit.worstCaseMargin!!), "planGapMm" to mm(fit.lateralGapToNearestRib)),
                 )
             },

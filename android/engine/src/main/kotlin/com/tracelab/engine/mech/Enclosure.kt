@@ -13,17 +13,17 @@ data class ToleranceStack(
     val boardFloatXY: Double = 0.10,
     val featureXY: Double = 0.05,
 ) {
-    fun zStack(packagePlus: Double) = boardThickness + standoffHeight + lidSeat + lidMachining + solderAndPlacementZ + packagePlus
+    fun zStack(height: PackageHeight) = lines(height).sumOf { it.second }
 
     fun xyStack(bodyPlan: Double) = placementXY + boardFloatXY + featureXY + bodyPlan
 
-    fun lines(packagePlus: Double): List<Pair<String, Double>> = listOf(
+    fun lines(height: PackageHeight): List<Pair<String, Double>> = listOf(
         "Board thickness" to boardThickness,
         "Standoff height" to standoffHeight,
         "Lid seat" to lidSeat,
         "Lid machining" to lidMachining,
         "Solder and placement (Z)" to solderAndPlacementZ,
-        "Package height" to packagePlus,
+        "Package height" to height.plusTolerance,
     )
 }
 

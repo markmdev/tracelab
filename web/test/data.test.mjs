@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { validate } from "./validate.mjs";
+import { renderPage, renderTrial } from "../public/js/view.js";
+import { build } from "../scripts/sync-results.mjs";
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const schema = read("../schema/results.schema.json");
@@ -62,4 +64,20 @@ test("board images exist", () => {
   for (const b of data.boards.filter((x) => x.images)) {
     for (const p of [b.images.clash, b.images.repaired]) assert.ok(existsSync(new URL(`../public/${p}`, import.meta.url)), p);
   }
+});
+
+test("results.json carries no top-level key that neither the page nor the sync reads", () => {
+  const trials = (d) => d.trials.map((_, i) => renderTrial(d, i)).join("");
+  const dead = Object.keys(data).filter((k) => {
+    const d = structuredClone(data);
+    delete d[k];
+    try {
+      assert.deepEqual(build(d), d);
+      return renderPage(d) === renderPage(data) && trials(d) === trials(data);
+    } catch (e) {
+      if (e instanceof TypeError || e instanceof assert.AssertionError) return false;
+      throw e;
+    }
+  });
+  assert.deepEqual(dead, []);
 });
