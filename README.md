@@ -47,8 +47,9 @@ Then:
 | Tool and model | Where | What it did |
 |---|---|---|
 | Claude Sonnet 5.5, through the Anthropic API | In the app | Proposes a repair pose for the part under the lid. It never accepts one: the four Kotlin checks do. Replay plays a recorded Sonnet 5.5 run offline, and Try live asks the model again through the optional relay. |
+| Google Gemini 4 Neon | Ideation & coordination | Proposed the spatial PCB workbench during ideation and coordinated build, review, and release steps. |
 | Claude Code, running Claude Opus 5.5 and Claude Fable 5.2 | Development | Wrote the Kotlin engine, the PICO app, the tools and the results sheet, and ran the PICO CLI loop below. |
-| OpenAI Codex, running GPT-6.2 Sol and GPT-6.3 Astra | Development | Reviewed the plan and the code, and tested each release cold from the public download and the results sheet. |
+| OpenAI Codex, running GPT-6.2 Sol and GPT-6.3 Astra | Review & verification | Reviewed the plan and code, verified public APK downloads, and tested the results sheet cold. |
 
 ## How agents built TRACELAB with PICO CLI
 
